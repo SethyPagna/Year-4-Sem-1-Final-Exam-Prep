@@ -29,6 +29,8 @@ The weights "may be adjusted". Final exam = 70% of the course grade.
 | [2 - Mock Exam A.md](2%20-%20Mock%20Exam%20A.md) | Full 3-hour paper, the most likely question types, with marked solutions | Sun 6 Dec |
 | [3 - Mock Exam B.md](3%20-%20Mock%20Exam%20B.md) | Full 3-hour paper, the question types that were never asked before | Tue 8 Dec |
 | [4 - Past Papers Worked Solutions.md](4%20-%20Past%20Papers%20Worked%20Solutions.md) | Every past long question with the answer and where the full working is | Sat 5 Dec |
+| [5 - Calculation Drills.md](5%20-%20Calculation%20Drills.md) | 42 calculation problems with full working, grouped by method (t-tests, ID3, Apriori, k-means, regression and more) | After each BI note. Redo the wrong ones two days later. |
+| [Question bank](Question%20bank) | Ten files, one per lecture. Each has 40 MCQ, 25 True/False, 15 short questions, 4 long questions and 6 "understand it" questions, all with explained answers (about 900 questions) | After each note |
 | [Lecture notes](Lecture%20notes) | Ten notes, one per lecture, from zero knowledge | Days 1–7 |
 
 The ten lecture notes, in teaching order:
@@ -107,20 +109,27 @@ These come from every lecture, about evenly. Past MCQs were mostly "which term f
 
 ## 5. The 12-day plan
 
-About 3–4 hours a day. Each day: read the note, then close it and do its "Test yourself" section, then redo by hand any calculation you got wrong.
+About 3–4 hours a day. Each day has the same four steps:
+
+1. Read the note.
+2. Close it and do its "Test yourself" section.
+3. Open the lecture's file in the [Question bank](Question%20bank) and do Section A (MCQ) and Section B (True/False). Read the reason for every wrong answer.
+4. For the BI lectures, do the matching topics of the [Calculation Drills](5%20-%20Calculation%20Drills.md) on paper.
+
+Sections C, D and E of each question bank (short, long and "understand it" questions) are the deeper layer. Do them on the repair day and whenever you finish a day early. Each bank ends with a list of its ten most likely questions; do at least those.
 
 | Day | Date | Work | Done when |
 |---|---|---|---|
 | 1 | Sat 28 Nov | Read this page. Skim the cheat sheet. Start note 07 (levels of measurement, frequency table). | You can name the four levels and give an example of each |
-| 2 | Sun 29 Nov | Note 07 (BI2) rest + note 08 (BI3) | You can do a paired t-test from memory of the steps |
-| 3 | Mon 30 Nov | Note 09 (BI4): regression, logistic regression, ID3 | You can do the 2025-26 hiking tree by hand |
-| 4 | Tue 1 Dec | Note 10 (BI5): k-means, Apriori, recommenders | You can do the 2025-26 Apriori question by hand |
-| 5 | Wed 2 Dec | Note 01 (BI1) + note 02 (CRM1) | You can write the CRM definition and the five components |
-| 6 | Thu 3 Dec | Note 03 (CRM2) + note 04 (CRM3) | You can do the segment profit case by hand |
-| 7 | Fri 4 Dec | Note 05 (CRM4) + note 06 (CRM5) | You can list the nine disruption models |
+| 2 | Sun 29 Nov | Note 07 (BI2) rest + note 08 (BI3). Question banks 07 and 08. Drills topics 1–6. | You can do a paired t-test from memory of the steps |
+| 3 | Mon 30 Nov | Note 09 (BI4): regression, logistic regression, ID3. Question bank 09. Drills topics 7–9. | You can do the 2025-26 hiking tree by hand |
+| 4 | Tue 1 Dec | Note 10 (BI5): k-means, Apriori, recommenders. Question bank 10. Drills topics 10–12. | You can do the 2025-26 Apriori question by hand |
+| 5 | Wed 2 Dec | Note 01 (BI1) + note 02 (CRM1). Question banks 01 and 02. | You can write the CRM definition and the five components |
+| 6 | Thu 3 Dec | Note 03 (CRM2) + note 04 (CRM3). Question banks 03 and 04. Drills topic 13. | You can do the segment profit case by hand |
+| 7 | Fri 4 Dec | Note 05 (CRM4) + note 06 (CRM5). Question banks 05 and 06. | You can list the nine disruption models |
 | 8 | Sat 5 Dec | File 4: redo every past long question with the answers covered | Your numbers match |
 | 9 | Sun 6 Dec | **Mock Exam A**, 3 hours, timed, only the cheat sheet. Mark it. | Score written down |
-| 10 | Mon 7 Dec | Repair day: redo every lost mark. Add anything missing to the cheat sheet. Print it. | Sheet printed |
+| 10 | Mon 7 Dec | Repair day: redo every lost mark. Do the "ten most likely" questions of each question bank and the drills you got wrong. Add anything missing to the cheat sheet. Print it. | Sheet printed |
 | 11 | Tue 8 Dec | **Mock Exam B**, 3 hours, timed. Mark it. | Score written down |
 | 12 | Wed 9 Dec | Light day: read the cheat sheet twice, read every "Easy to mix up" and "Memory hooks" section. Pack. Sleep early. | Bag packed |
 | — | Thu 10 Dec | Exam, 08:45, SH2. Arrive by 08:20. | — |
