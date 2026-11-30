@@ -1,10 +1,11 @@
 # Year 4 Sem 1 — Final Exam Prep
 
-Study notes, cheat sheets and mock exams for two PolyU courses.
+Study notes, cheat sheets and mock exams for three PolyU courses.
 
 | Folder | Course | Start with |
 |---|---|---|
 | [CHC1CM04 - Contemporary Chinese History and Culture](CHC1CM04%20-%20Contemporary%20Chinese%20History%20and%20Culture) | CHC1CM04 | `Final Exam Prep/0 - Start Here (cheat sheet).md` |
+| [Comp 2121 - E-Business](Comp%202121%20-%20E-Business) | COMP2121 | `Final Exam Prep/0 - Start Here.md` |
 | [Comp 3134 - Business Intelligence and Customer Relationship Management](Comp%203134%20-%20Business%20Intelligence%20and%20Customer%20Relationship%20Management) | COMP3134 | `Final Exam Prep/0 - Start Here.md` |
 
 ## COMP3134 contents
