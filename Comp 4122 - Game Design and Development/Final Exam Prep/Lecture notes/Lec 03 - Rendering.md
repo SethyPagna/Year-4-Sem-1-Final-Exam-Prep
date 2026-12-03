@@ -5,6 +5,378 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A game stores a 3D world as lists of numbers. Your screen is flat and made of coloured dots. **Rendering** is the work of turning those numbers into one flat picture, about 60 times every second.
+
+Think of a photo studio. You place a statue on the floor. You stand the camera somewhere and point it. Then you press the button and get a flat photo. A game engine does the same three jobs with maths: place, look, press.
+
+This is the most important lecture. A 17 to 20 mark question on it has been in every past paper: follow one point through world space, view space, NDC and pixel, then say if the camera can see it. Colour, lights, textures and speed tricks give the shorter questions.
+
+```
+numbers (model)  --move/turn/resize-->  world  --camera view-->  view
+      --lens squeeze-->  NDC (cube -1..1)  --stretch-->  pixels
+                                  |
+                  triangles -> fragments -> z-buffer -> shading -> picture
+```
+
+### 2. What you need before you start
+
+- Coordinates (x, y, z), vectors, dot and cross product: `0a - Basics From Zero.md`, sections 2, 3, 5 and 6.
+- Angles, sin, cos, tan and your calculator in degree mode: section 4.
+- Matrices, and moving, turning and resizing with them: sections 7 and 8.
+- Mixing values with weights (for barycentric weights): section 9. Greek letters such as θ: section 10. Mesh, vertex, normal, texture, shader: section 12.
+
+### 3. The ideas, one at a time
+
+**Idea 1: Two ways to draw a 3D world**
+
+First way: take each triangle and ask "which pixels does it cover?" The official word is **rasterization**. It is fast, so game engines such as Unity use it (real-time rendering). Second way: take each pixel and ask "what does a light ray through it hit?" The official word is **ray tracing**. It gives better reflections and shadows but is slow, so tools such as Blender use it (offline rendering). The two can be mixed, as in Unreal's real-time ray tracing. This lecture teaches rasterization.
+
+Tiny example: a game needs 60 pictures every second, so it uses rasterization. A film frame that may take one hour can use ray tracing.
+
+In the exam: "Name this process. What is the other method? How do they differ?" (2 marks).
+Full detail: Part 1 below.
+
+**Idea 2: A point gets a fourth number, so one matrix does everything**
+
+A **mesh** is the shape of a model, built from triangles. A **vertex** is a corner of a triangle, stored as (x, y, z). We move, turn and resize vertices with **matrices**. A 3×3 matrix cannot move a point, because moving is an addition. The fix: add a fourth number that is always 1, giving (x, y, z, 1). This is the **homogeneous form**, and the matrix is a **4×4 matrix**. Now moving is also a multiplication.
+
+- **Scale** S: multiplies each coordinate by its own factor. S = diag(sx, sy, sz, 1) (diag: these numbers on the diagonal, zeros elsewhere).
+- **Translation** T: moves the point. The offsets tx, ty, tz sit in the last column.
+- **Rotation** R: turns the point about an axis. Rx, Ry, Rz are in Part 2.
+
+Tiny example: move the point (8, 10.2, 15.1) by (−2, 0, −2). Each matrix row gives one output number: multiply the row with x, y, z, 1 and add. The 1 picks up the last column. The result is (6, 10.2, 13.1).
+
+Hook for rotation: the axis you turn about keeps a plain 1 in its own row and column. **Ry is the odd one**: its minus sign is at the bottom-left, not the top-right.
+
+In the exam: you build these matrices inside the long calculation.
+Full detail: Part 2 below.
+
+**Idea 3: Which way is "clockwise"? The sign of θ**
+
+The letter θ (say "theta") is the angle you put into the rotation matrix. This lecture uses a **left-handed** system, like Unity: x right, y up, z forward into the screen. In it, Rx, Ry, Rz turn **clockwise** when θ is positive. So:
+
+- "rotate clockwise by α" means θ = +α.
+- "rotate counter-clockwise (anti-clockwise) by α" means θ = −α.
+
+Tiny example: "counter-clockwise 10° about z" gives θ = −10°, so cos θ = 0.9848 and sin θ = −0.1736.
+
+In the exam: a wrong sign ruins every later number. Write the rule at the top of your answer.
+Full detail: Part 2 below.
+
+**Idea 4: Order matters (TRS)**
+
+In a chain of matrices, the one on the **far right** is applied first. Unity's Transform is a **TRS** matrix: L = T·R·S. Scale first, rotate second, translate last. Scaling and rotating happen about the origin, so moving must come last.
+
+Tiny example: v = (1, 0, 0), scale by 2, rotate 90° about z, move by (1, 0, 0). The steps give (2, 0, 0), then (0, 2, 0), then (1, 2, 0). The opposite order (S·R·T) gives (0, 4, 0).
+
+In the exam: use the order the question states. "Rotate, then scale, then move" is T·S·R, not T·R·S.
+Full detail: Part 2 and Part 3 below.
+
+**Idea 5: A child sits inside its parent (local and world transform)**
+
+An object can be a child of another object. Its **local transform** L is its place measured from its parent. This is what the Unity Inspector shows. Its **world transform** W is its place measured from the world origin. Multiply the local transforms from the root down to the object: W = L(parent) · L(child). The object's own L is on the right, because the vertex goes through it first.
+
+Tiny example: parent T(5, 0, 0)·S(2, 2, 2), child T(0, 3, 0), child vertex (1, 0, 0). Child first: (1, 3, 0). Parent scale: (2, 6, 0). Parent move: (7, 6, 0). The offset 3 became 6, because the parent's scale also applies.
+
+In the exam: skeleton joints are chains of parents. Short questions ask why we need local and world space.
+Full detail: Part 3 below.
+
+**Idea 6: Undoing a transform (inverse)**
+
+The **inverse** of a matrix undoes it. Translation: negate the offsets. Scale: use 1/s. Rotation: flip the sign of θ (or transpose, which means swap rows and columns; R⁻¹ = Rᵀ). For a chain, invert each matrix **and reverse the order**: (A·B)⁻¹ = B⁻¹·A⁻¹. Hook: you put on socks, then shoes; to undo, shoes come off first.
+
+Tiny example: M = T(1, 2, 3)·Rz(90°) turns, then moves. So M⁻¹ = Rz(−90°)·T(−1, −2, −3) moves back, then turns back.
+
+In the exam: you need this for the view matrix.
+Full detail: Part 4 below.
+
+**Idea 7: Model space, world space, view space (the photo studio)**
+
+A **space** is a way of measuring positions: from which origin, along which axes. The same statue has different numbers in different spaces.
+
+- **Model space** (local or object space): the sculptor measures the statue from its own base. These are the numbers stored in the mesh.
+- **World space**: you put the statue on the studio floor. Now every position is measured from one mark on the floor, shared by all objects, lights and the camera. v_world = W·v_local.
+- **View space**: you stand the camera. Now everything is measured from the lens: camera at the origin, looking along +z, +x to its right, +y above.
+
+The **view matrix** takes world to view. It is the inverse of the camera matrix: v_view = C⁻¹·v_world. C is the camera's world transform. Why the inverse? If the camera moves 3 to the right, the world looks 3 to the left. So you undo the camera's own placement.
+
+A camera has a position and a rotation, no scale. For "rotated, then moved": C = T_c·R_c, so C⁻¹ = R_c⁻¹·T_c⁻¹. In words: **subtract the camera position first, then rotate back by the opposite angle.**
+
+In the exam: "Calculate the view space coordinate", and "difference between object, world, view and NDC space".
+Full detail: Part 5 below.
+
+**Idea 8: The camera has a seeing box (frustum, near, far, FOV)**
+
+A camera sees a pyramid with the top cut off. The official word is **viewing frustum**. The letters:
+
+- **n**: the near plane, the closest depth drawn. **f**: the far plane, the farthest depth drawn.
+- **FOV**: field of view, the opening angle. **HFOV** is horizontal, **VFOV** vertical. A bigger angle sees more.
+- **r**: distance from the centre to the right edge on the near plane. **t**: distance to the top edge. The box is symmetric, so the left edge is −r and the bottom is −t.
+- **W**, **H**: screen width and height in pixels. The aspect ratio is W/H.
+
+```
+r = n · tan(HFOV / 2)
+t = r / (W / H)
+(with a vertical FOV instead:  t = n · tan(VFOV / 2),  r = t · (W / H))
+```
+
+Halve the angle first. Keep the calculator in degree mode.
+
+Tiny example: HFOV = 90°, n = 0.5, screen 1600 × 900. r = 0.5 · tan(45°) = 0.5. Aspect ratio = 1600 / 900 = 1.7778. t = 0.5 / 1.7778 = 0.28125.
+
+*Orthographic* projection keeps far objects the same size (a box, not a frustum). Games use *perspective*, where far objects look smaller.
+
+In the exam: you compute r and t at the start of the projection step.
+Full detail: Part 6 below.
+
+**Idea 9: Squeeze the box into a cube (clip, NDC, pixel, seeable)**
+
+The lens squeezes the frustum into a standard cube in three steps.
+
+1. **Clip space.** v_clip = P · v_view, with four numbers (x, y, z, w). The fourth, w_clip, equals z_view, the depth.
+
+```
+P = [ n/r  0    0             0          ]
+    [ 0    n/t  0             0          ]
+    [ 0    0    (f+n)/(f−n)  −2fn/(f−n)  ]
+    [ 0    0    1             0          ]
+```
+
+2. **NDC (normalized device coordinates).** Divide x, y, z by w. The official word is **perspective division**. The result is a cube from −1 to +1 on every axis, the same for every camera: x = −1 left edge, +1 right edge; y = −1 bottom, +1 top; z = −1 near plane, +1 far plane.
+3. **Pixel.** The **viewport transform** stretches the cube to the screen: ((x_NDC + 1)/2 · W, (y_NDC + 1)/2 · H).
+
+A vertex is **seeable** only if **−1 ≤ x_NDC, y_NDC, z_NDC ≤ 1**. All three must pass.
+
+Tiny example (new numbers): n = 1, f = 11, r = 1, t = 1, screen 100 × 100, view coordinate (1, 0, 2). x_clip = 1, y_clip = 0, z_clip = (12/10)·2 − 22/10 = 0.2, w_clip = 2. NDC = (0.5, 0, 0.1), all inside −1…1, so seeable. Pixel = (75, 50).
+
+In the exam: this ends the big calculation, followed by "is it seeable?".
+Full detail: Part 7 below, and the section "The pipeline calculation, step by step".
+
+**Idea 10: From triangles to pixels (fragments and the z-buffer)**
+
+Each projected triangle covers some pixels. Each covered piece is a **fragment**, a "potential pixel". The **edge function** is a sign test for which side of a triangle edge a point lies on. If all three tests are positive, the point is inside. The corner order is the **winding order**: Unity clockwise, Unreal counter-clockwise.
+
+Many fragments land on one pixel. The **z-buffer** keeps, per pixel, the depth of the nearest fragment so far. A new fragment replaces it only if it is closer. Object order does not matter.
+
+Tiny example: depths 0.6, 0.2, 0.4 arrive (smaller is closer). The buffer holds 0.6, then 0.2, and 0.4 is thrown away.
+
+**Z-fighting** is flicker where two surfaces have almost the same depth. Stored depth has limited precision, and z_NDC depends on 1/z, so precision is poor far away. Reduce it by making the distance between n and f smaller, mainly by pushing the near plane out.
+
+In the exam: "What causes z-fighting and how do you reduce it?"
+Full detail: Part 8 below.
+
+**Idea 11: Smoothing jagged edges (anti-aliasing)**
+
+One sample per pixel gives all-or-nothing edges that look like stairs. **Anti-aliasing** smooths them by sampling more.
+
+- **SSAA** (super-sampling): draw a bigger image, then shrink it. Best, most expensive. Hook: Size.
+- **MSAA** (multisample): several sample points per pixel, averaged: C_final = (1/N)·ΣC_i (Σ means add up all N sample colours C_i). Medium cost. Hook: Many points.
+- **FXAA** (fast approximate): find edges in the finished picture and blur them. Cheapest. Hook: Filter afterwards.
+
+Tiny example: 4 samples, a red triangle (1, 0, 0) covers 2, white (1, 1, 1) covers 2. The average is (4, 2, 2)/4 = (1, 0.5, 0.5), a pink.
+
+In the exam: "Name the types of anti-aliasing and how they differ."
+Full detail: Part 10 below.
+
+**Idea 12: Colour from light (shading and illumination)**
+
+**Shading** means working out a surface colour, usually from light. The **normal** N is the unit vector the surface faces. L is the unit vector toward the light.
+
+- **Lambert** (matt): final colour = k_d · (L · N) · I. k_d is the surface colour (**albedo**), I the light strength, L · N the cosine of the angle between L and N.
+- **Phong** adds a highlight: I = k_a·I_a + k_d·(L·N)·I_d + k_s·(R·V)ⁿ·I_s. R is the reflection vector, V the view direction. Parts: ambient (constant glow), diffuse (Lambert), specular (highlight).
+- **Blinn-Phong** swaps (R·V) for (N·H), with H = (L + V)/‖L + V‖, the half-way vector (‖ ‖ means length).
+- **PBR** simulates real light (parameters: metallic, smoothness). **Toon shading** snaps light to a few fixed levels.
+
+Tiny example (Lambert): N = (0, 1, 0), L = (0.7071, 0.7071, 0), k_d = (1, 0.2, 0.2), I = 1. L · N = 0.7071, so the colour is (0.7071, 0.1414, 0.1414).
+
+**Local illumination** is direct light only: cheap, less realistic. **Global illumination** adds bounced light: realistic, expensive. A **lightmap** is bounced light computed in advance ("baked") into a texture for static scenery. Moving objects are not in it, so we also bake **light probes**, stored as **spherical harmonics**.
+
+In the exam: MCQ (multiple-choice question) on the shading formulas, lights and lightmaps.
+Full detail: Part 11 and Part 12 below.
+
+**Idea 13: Material, shader, texture, UV and normals (and the cube problem)**
+
+A **shader** is the program that computes position and colour. A **material** is one shader plus one set of values. A **texture** is an image used as one of those values. Think: recipe, one dish, one ingredient. Tiny example: ten crates share one material, a gold statue has another, both use the Standard shader: 1 shader, 2 materials.
+
+A **UV coordinate** (u, v) says which point of the image belongs to a vertex, both from 0 to 1. A **vertex normal** is the normal stored at a vertex.
+
+The cube problem (a past question): with 8 shared vertices each corner holds one averaged normal, so lighting blends across faces like a blurry ball. Fix: 4 own vertices per face, so **24 vertices**, each with its face normal.
+
+In the exam: "Why does the lighting of my generated cube look strange?" and "material vs shader vs texture".
+Full detail: Part 13 below.
+
+**Idea 14: Shaders, barycentric weights and fake detail**
+
+The **vertex shader** runs once per vertex and decides its position. The **fragment shader** (pixel shader) runs once per fragment and decides its colour. Vertex values are **interpolated**: blended between the three corners.
+
+The blend uses **barycentric coordinates**: three weights (u, v, w) that sum to 1, one per corner. Each is the share of the triangle's area opposite its corner.
+
+Tiny example: corners (0,0), (4,0), (0,4), point P = (1, 1). The weights are (0.5, 0.25, 0.25). Check: 0.5·(0,0) + 0.25·(4,0) + 0.25·(0,4) = (1, 1).
+
+A **normal map** is a texture of small fake normals: it changes the lighting, not the shape. It needs **tangent space** (a small frame T, B, N on the surface): n_final = n_map.x·T + n_map.y·B + n_map.z·N. A **displacement map** really moves vertices along their normals. A **parallax map** shifts the texture look-up.
+
+In the exam: shader code is a reading question; barycentric weights are a short calculation.
+Full detail: Part 14 and Part 15 below.
+
+**Idea 15: Fewer triangles when you can (LOD, tessellation, Nanite)**
+
+Far objects cover few pixels, so thousands of triangles are a waste.
+
+- **LOD** (level of detail): the artist makes several meshes; the engine swaps to a simpler one when far.
+- **Tessellation**: the GPU (graphics chip) adds triangles to a coarse mesh where detail is needed.
+- **Geometry shader**: an optional stage that turns a primitive (a point, line or triangle) into a new set, for example spikes.
+- **Nanite** (Unreal): from the most detailed model, the engine builds a hierarchy of triangle clusters and picks the right level per cluster. It is not LOD modelling and not tessellation.
+
+Hook: LOD is many models by hand. Tessellation is coarse in, detail out. Nanite is detail in, right amount out.
+
+In the exam: "purpose of LOD and tessellation", and an MCQ comparing the three.
+Full detail: Part 16 and Part 18 below.
+
+**Idea 16: When to compute colour (forward vs deferred)**
+
+**Forward**: rasterize, shade every fragment, then z-buffer. Hidden fragments are shaded for nothing. **Deferred**: first find the seeable fragments and store position, normal, albedo and specular in a **G-buffer**; then light each visible pixel once. Deferred handles many lights better, but needs more memory and is worse with transparent objects. Unity uses forward by default, Unreal deferred.
+
+In the exam: "Difference between forward and deferred? Benefit of deferred?" (1.5 marks).
+Full detail: Part 17 below.
+
+**Smaller topics you should recognise**
+
+- Orthographic matrix: no division by depth, so size stays the same (Part 6).
+- OpenGL is right-handed (camera looks along −z); DirectX is left-handed. The exam uses the left-handed matrix with +1 in the bottom row (Part 9). OpenGL, DirectX and Vulkan are the graphics libraries engines call (Part 9).
+- Sorting problem: objects that overlap in a cycle have no correct order, so the z-buffer works per fragment (Part 8).
+- Skeleton: a joint's world transform is a chain of its parents' local transforms (Part 3).
+- Vertex attributes: position, normal, UV, colour, bone weights, bone indices, tangent (Part 13).
+- Lights: directional (sun), point and spot (local), ambient (even background) (Part 11).
+- Shader languages (the languages shaders are written in): Cg, HLSL, GLSL, ShaderLab, node editors (Part 16).
+- Slides 11 to 13 are motivation only (Part 1). The lecturer's recap list is in Part 19.
+
+### 4. How to answer the exam questions, step by step
+
+**Question type 1: The pipeline calculation (17 to 20 marks)**
+
+Write one labelled block per step, so you keep marks for method even after a slip in arithmetic. Keep four decimals until the end.
+
+Steps in small pieces:
+
+1. Write the givens: v, the object's operations in order, the camera's operations in order, HFOV, n, f, W, H.
+2. Write: "Left-handed system, column vectors." Turn each rotation into a signed θ: clockwise α is +α, counter-clockwise α is −α.
+3. **World.** One 4×4 matrix per operation. The first operation goes on the far right, next to v. Apply them one by one from right to left and write the vector after each.
+4. **View.** Build C (for "rotated, then moved": C = T_c·R_c). Invert: C⁻¹ = R_c⁻¹·T_c⁻¹. Subtract the camera position from v_world, then rotate by the opposite angle.
+5. **Letters.** r = n·tan(HFOV/2), t = r/(W/H). Then n/r, n/t, (f+n)/(f−n) and −2fn/(f−n).
+6. **Clip.** x_clip = (n/r)·x_view, y_clip = (n/t)·y_view, z_clip = ((f+n)/(f−n))·z_view − 2fn/(f−n), w_clip = z_view.
+7. **NDC.** Divide x_clip, y_clip, z_clip by w_clip.
+8. **Pixel.** ((x_NDC + 1)/2·W, (y_NDC + 1)/2·H).
+9. **Seeable?** Check all three NDC numbers against −1 and 1. Name the one that fails and give a fix.
+
+Worked example, copied from the note (Math Tutorial question 5). v = (1, 2, 7). Order for the object: (1) rotate clockwise about y by 45°; (2) scale by (0.5, 1, 0.5); (3) move by (5, 8, 3). The camera has HFOV 90°, n = 0.5, f = 50. It is rotated counter-clockwise about z by 10°, then moved by (1, 1, −1). Screen 1600 × 900.
+
+```
+Signs:   object: clockwise 45° about y      → θ = +45°   (cos 45° = sin 45° = 0.7071)
+         camera: counter-clockwise 10° about z → θ = −10°   (cos 10° = 0.9848, sin 10° = 0.1736)
+
+World:   v_world = T·S·R·v   (rotate first, so R is on the right)
+         R·v:      (5.6569, 2, 4.2426, 1)
+         S·(R·v):  (2.8284, 2, 2.1213, 1)
+         T·(S·R·v):(7.8284, 10, 5.1213, 1)
+         v_world = (7.8284, 10, 5.1213)
+
+View:    C = T_c · Rz(−10°),   C⁻¹ = Rz(+10°) · T(−1, −1, +1)
+         T_c⁻¹·v_world = (6.8284, 9, 6.1213, 1)
+         x = 0.9848·6.8284 − 0.1736·9 = 5.1619
+         y = 0.1736·6.8284 + 0.9848·9 = 10.0490
+         z = 6.1213
+         v_view = (5.1619, 10.0490, 6.1213)
+
+Letters: r = 0.5·tan(45°) = 0.5          t = 0.5 / 1.7778 = 0.28125
+         n/r = 1   n/t = 1.7778   (f+n)/(f−n) = 1.0202   −2fn/(f−n) = −1.0101
+
+Clip:    x_clip = 5.1619
+         y_clip = 1.7778 · 10.0490 = 17.8649
+         z_clip = 1.0202 · 6.1213 − 1.0101 = 5.2349
+         w_clip = 6.1213
+NDC:     (0.8433, 2.9185, 0.8552)
+Pixel:   x = (0.8433 + 1)/2 · 1600 = 1474.61    y = (2.9185 + 1)/2 · 900 = 1763.31
+Seeable? y_NDC = 2.9185 > 1 → NOT seeable (above the top of the screen).
+```
+
+Self-check: w_clip must equal z_view.
+
+How to make it seeable without moving the vertex or the camera position:
+
+- x or y outside −1…1: increase the FOV, or rotate the camera toward the vertex.
+- z_NDC > 1 (beyond far): increase f. z_NDC < −1 (before near): decrease n.
+- w_clip ≤ 0 (behind the camera): rotate the camera to face the vertex. No FOV can fix it.
+
+For the example above, tan(HFOV/2) must be at least 2.9185, so HFOV ≥ 142.2°. Changing n or f would not help, because the failing number is y, not z.
+
+**Question type 2: "Difference between object, world, view and NDC space" (2 marks)**
+
+Frame: "Object space is measured from ___. World space from ___. View space from ___. NDC space is ___."
+
+Model answer: Object space uses the object's own origin. World space uses one global origin shared by all objects, lights and the camera. View space uses the camera as origin, looking along +z. NDC space is a cube from −1 to 1, the same for every camera, used to decide visibility.
+
+**Question type 3: Rasterization vs ray tracing (2 marks)**
+
+Frame: "The process is ___. It starts from ___ and is used for ___. The other method is ___. It starts from ___."
+
+Model answer: Projecting triangles to the screen and filling the pixels they cover is rasterization. It starts from triangles, is fast, and is used for real-time games. The other method is ray tracing. It starts from pixels: a ray goes through each one. It is more realistic but slower, so it is used offline.
+
+**Question type 4: Forward vs deferred (1.5 marks)**
+
+Frame: "Forward ___. Deferred ___. Benefit ___. Cost ___."
+
+Model answer: Forward shades every fragment, then the z-buffer keeps the nearest, so hidden fragments are shaded for nothing. Deferred first finds the visible fragments (stored in a G-buffer), then lights each visible pixel once. Benefit: many lights are affordable. Cost: more memory and trouble with transparent objects.
+
+**Question type 5: The strange cube, and z-fighting (short questions)**
+
+Cube frame: "Each vertex stores ___ normal. With 8 shared vertices ___. Fix: ___."
+
+Model answer: Each vertex stores one normal. With 8 shared vertices each corner normal is the average of three faces, so lighting blends across faces like a ball. Fix: 4 own vertices per face (24 in total), each with its face normal.
+
+Z-fighting answer: two surfaces have almost the same depth, and the depth buffer has limited precision, worst far away because z_NDC depends on 1/z. Reduce it by making the distance between near and far smaller, mainly by pushing the near plane out.
+
+### 5. Quick check
+
+1. In the left-handed system, what θ do you use for "rotate counter-clockwise by 30°"?
+Answer: θ = −30°.
+
+2. What is the matrix order for "rotate, then scale, then move"?
+Answer: T·S·R. The first operation, rotate, is on the right.
+
+3. A camera is rotated, then moved. Write the view matrix.
+Answer: C⁻¹ = R_c⁻¹·T_c⁻¹. Subtract the camera position first, then rotate back.
+
+4. HFOV = 90° and n = 0.5. What is r?
+Answer: r = 0.5·tan(45°) = 0.5.
+
+5. A vertex has NDC (0.3, −0.2, 1.4). Is it seeable? What do you change?
+Answer: No. z_NDC = 1.4 is more than 1, beyond the far plane. Increase f.
+
+6. NDC (0, 0.5) on an 800 × 600 screen. Which pixel?
+Answer: ((0 + 1)/2·800, (0.5 + 1)/2·600) = (400, 450).
+
+7. Why is object order irrelevant for the z-buffer?
+Answer: It works per fragment and keeps the nearest depth per pixel, in any order.
+
+8. How many vertices should a cube have, and why?
+Answer: 24, four per face, so each face has its own normal.
+
+### 6. Where to go next
+
+1. Read these ★ Parts first, in this order: Part 2 (matrices and the sign of θ), Part 3 (TRS and world transform), Part 4 (inverses), Part 5 (view space), Part 6 and Part 7 (projection, NDC, pixel), then the section "The pipeline calculation, step by step".
+2. Read the ★ items of Part 8, Part 10, Part 13 and Part 17 next, then the rest of the Parts.
+3. Practice: do Group B (Transformations) and Group C (Rendering pipeline) in `5 - Calculation Drills.md`.
+4. Practice: do the section "Lecture 3 — Rendering" in `6 - MC Question Bank.md`.
+5. Check your method on the three past pipeline questions solved in `2 - Past Papers Worked Solutions.md`. Use the worked example above to learn the method first.
+
+---
+
 ## The lecture in one minute
 
 - Rendering turns numbers that describe a 3D scene into a 2D picture made of coloured pixels. There are two ways: **rasterization** (real-time, game engines) and **ray tracing** (offline, 3D modelling tools). This lecture is about rasterization.
@@ -88,6 +460,10 @@
 
 ## Part 1 — What rendering is; rasterization vs ray tracing (slides 1–13)
 
+> **In plain words.** This part says what rendering is: turning numbers that describe a 3D scene into a flat picture of coloured pixels. There are two ways to do it. Rasterization starts from the triangles and is fast. Ray tracing starts from the pixels and is slow but realistic. The exam asks you to name the process and the other method, and say how they differ.
+>
+> **Words in this part.** *rendering* = turning scene numbers into a picture. *mesh* = the shape of a model, made of triangles. *vertex* = a corner point of a triangle, stored as (x, y, z). *rasterization* = project each triangle to the screen, then fill the pixels it covers. *ray tracing* = send a ray through each pixel and see what it hits. *real-time rendering* = drawing fast enough to play a game. *offline rendering* = drawing slowly, ahead of time, for films. *pixel* = one coloured dot of the screen. *shadow ray* = a ray from a hit point toward the light.
+
 **Recall (slides 3–4).** A 3D model stands for a "physical" object. Its geometry is a **mesh**, and a mesh is made of triangles. A triangle has three **vertices**. Each vertex position is a 3D vector (x, y, z). The slide draws a dolphin mesh and one triangle with v0 = (8, 10.2, 15.1), another corner (4, −0.2, 9.3) and a third (12.5, 0.1, 17.8).
 
 **The problem (slide 5).** "How does a computer produce images? Especially since we begin with only numbers." Answer: "It uses a rendering pipeline that project 3D objects onto the 2D screen." Input: numbers representing a 3D scene. Output: a 2D plane with coloured pixels.
@@ -135,6 +511,10 @@ RASTERIZATION                            RAY TRACING
 ---
 
 ## Part 2 — Homogeneous matrices: scale, translate, rotate (slides 14–20)
+
+> **In plain words.** This part shows how to move, resize and turn a point using one kind of grid of numbers, the 4×4 matrix. A fourth number, always 1, lets moving work as a multiplication too. It also fixes the sign rule for rotation in the left-handed system. Every long exam calculation starts with these matrices.
+>
+> **Words in this part.** *homogeneous form* = a point written with a fourth number, always 1. *matrix* = a grid of numbers that changes a point when multiplied. *S* = the scale matrix, which resizes. *T* = the translation matrix, which moves. *R* = the rotation matrix, which turns. *tx, ty, tz* = how far to move along x, y and z. *sx, sy, sz* = the scale factors for x, y and z. *θ* (say 'theta') = an angle. *cos, sin* = functions that give the numbers in a turn. *left-handed system* = x right, y up, z forward into the screen. *right-handed system* = same, but z points toward you. *clockwise* = the way clock hands turn. *Rx, Ry, Rz* = turns about the x, y and z axes.
 
 ### Why 4×4 (slide 15)
 
@@ -184,6 +564,8 @@ The other two corners go from (6.05, 0, 0) to (3.025, 0, 0) and from (−0.3, 0,
 The 1 in the fourth slot of the point is what picks up the last column of T. That is the whole trick.
 
 ### ★ Rotation (slide 18)
+
+> **How to read this.** This gives the three turn matrices. Pick the axis you turn about. That axis keeps a plain 1 in its row and column. The other two axes share the block cos θ, −sin θ, sin θ, cos θ. Ry is the odd one: its minus sign is at the bottom-left. Put in θ, using +α for clockwise and −α for counter-clockwise in the left-handed system. Then multiply each row with (x, y, z, 1).
 
 ```
 Rx(θ) = [ 1  0     0     0 ]   Ry(θ) = [  cosθ 0 sinθ 0 ]   Rz(θ) = [ cosθ −sinθ 0 0 ]
@@ -256,7 +638,13 @@ You do not need to memorise the expanded form. Remember the order **Z, X, Y** an
 
 ## Part 3 — TRS, local transform, world transform (slides 21–27)
 
+> **In plain words.** This part joins scale, rotate and move into one matrix, L = T·R·S, and shows how a child object follows its parent. The local transform is the place measured from the parent. The world transform is the place measured from the world origin. The exam asks for the right matrix order and for why local space exists.
+>
+> **Words in this part.** *TRS* = move, turn, resize, in the matrix product T·R·S. *local transform (L)* = an object's place measured from its parent. *world transform (W)* = an object's place measured from the world origin. *parent, child* = an object that carries another, and the one it carries. *origin* = the point (0, 0, 0). *skeleton* = a tree of joints in a character. *joint* = a bone connection that can turn. *T-pose* = the arms-out rest pose of a character. *Inspector* = the Unity panel that shows Position, Rotation, Scale. *product* = the result of multiplying matrices.
+
 ### ★ The TRS matrix (slides 21–22)
+
+> **How to read this.** L = T·R·S has three parts. S resizes about the origin. R turns about the origin. T moves. Read from right to left: scale first, rotate second, translate last. To use it, write S, R and T as 4×4 matrices and multiply the point by S, then R, then T. If the question names another order, use that order instead.
 
 "Recall the Transform component in Unity? What is the order of transformation? It is using a TRS matrix, it is aggregated from translation, rotation and scale matrix."
 
@@ -291,6 +679,8 @@ So the order changes the result. **In the exam, use the order the question state
 "Local transformation L defines it relative to its **parent object** (which can be the world). Again, in games and most 3D software, each L is a TRS matrix." The picture shows a cube 3 units above its parent's origin, and the Unity Inspector with Position (0, 3, 0), Rotation (0, 0, 0), Scale (1, 1, 1). The Inspector numbers are the local transform.
 
 ### ★ World transformation (slides 24–26)
+
+> **How to read this.** W = L(K−1) · … · L1 · L0. Each L is one local transform in the line of parents. L0 is the object itself, on the far right. The root is on the far left. To use it, find the parents up to the root, write their L matrices with the root on the left, and multiply the vertex by the product. Then v_world = W·v_local.
 
 "World space uses a global frame of reference to determine the **absolute** coordinate." "Local space uses a local frame of reference (within a global frame of reference) to determine the **relative** coordinate." "Ultimately, everything is related to each other in world space. Notice that each object can have its own local space."
 
@@ -336,6 +726,10 @@ B_BigLUpperArm = L_BipRoot · L_BipSpine · L_BipSpine1 · L_BipSpine2 · L_BipS
 
 ## Part 4 — Inverse transforms (slides 28–32)
 
+> **In plain words.** This part shows how to undo a transform. The inverse of a move negates the offsets. The inverse of a resize uses 1/s. The inverse of a turn flips the sign of θ. For a chain you invert every part and reverse the order. You need this to build the view matrix.
+>
+> **Words in this part.** *inverse (M⁻¹)* = the matrix that undoes M. *identity matrix (I)* = the matrix that changes nothing. *transpose (Rᵀ)* = a matrix with rows and columns swapped. *determinant (det)* = one number computed from a square matrix. *adjugate (adj)* = a helper matrix used in the general inverse formula. *diag* = a matrix with numbers only on its main diagonal. *chain* = several matrices multiplied together.
+
 ### Inverse transform and local space (slide 28)
 
 W takes local to world. Its inverse takes world back to local:
@@ -358,6 +752,8 @@ The general formula (determinant and adjugate) is slow by hand. For T, R and S y
 
 ### ★ Simple inverses (slides 30 and 32)
 
+> **How to read this.** For each basic matrix there is an easy inverse. T⁻¹: change the sign of tx, ty, tz. S⁻¹: replace each factor s by 1/s. R⁻¹: change θ to −θ, or swap rows and columns (transpose). Do not use the long determinant formula for these. Apply the rule to each matrix in the chain.
+
 ```
 T = [ 1 0 0 tx ]   T⁻¹ = [ 1 0 0 −tx ]      move back by the same amount
     [ 0 1 0 ty ]         [ 0 1 0 −ty ]
@@ -375,6 +771,8 @@ Ry(θ) = [  cosθ 0 sinθ 0 ]     Ry⁻¹ = Ry(−θ) = [ cosθ 0 −sinθ 0 ]  
 Slide 32: **R⁻¹ = Rᵀ**. The inverse of a rotation is its transpose (swap rows and columns). Look at Ry above: swapping rows and columns just moves the minus sign to the other sine, which is the same as replacing θ by −θ, since cos(−θ) = cosθ and sin(−θ) = −sinθ. So you have two equal ways to invert a rotation: **flip the sign of θ**, or **transpose**.
 
 ### ★ Inverse of a chain (slide 31)
+
+> **How to read this.** (A·B)⁻¹ = B⁻¹·A⁻¹. First invert every matrix on its own. Second, write them in the reverse order. Memory: socks and shoes. You put on socks then shoes, so you take off shoes then socks. Example: M = T·R becomes M⁻¹ = R⁻¹·T⁻¹, so you move back first, then turn back.
 
 ```
 (A · B)⁻¹ = B⁻¹ · A⁻¹
@@ -400,6 +798,10 @@ Wrong order T⁻¹·R⁻¹ gives (2, −3, 0), which is not the start.
 
 ## Part 5 — From model space to view space (slides 33–40)
 
+> **In plain words.** This part follows a vertex from model space to world space to view space. View space measures everything from the camera. You get there with the view matrix, the inverse of the camera's world transform. The exam asks for the view space coordinate and for the difference between the spaces.
+>
+> **Words in this part.** *model (local, object) space* = coordinates as the artist modelled them. *world space* = one shared coordinate system for the scene. *view space* = coordinates measured from the camera. *camera matrix (C)* = the camera's world transform. *view matrix (C⁻¹)* = the inverse of C; it takes world to view. *viewing frustum* = the pyramid with the tip cut off that the camera sees. *pipeline* = the chain of steps from numbers to picture. *vertex program* = a program that runs on each vertex. *T_c, R_c* = the camera's move and turn matrices. *normal* = the direction a surface faces.
+
 **Why learn this (slide 34).** "You need to understand the rasterization pipeline, its different space to write shaders. You need to have clarity in the different 3D space in order to manipulate the 3D space well." The slide shows a water shader that needs depth "relative to the screen", and Unity's `Transform.TransformPoint` (local to world) and `Transform.InverseTransformPoint` (world to local).
 
 **Where a camera can see (slide 35).** "A human has a field of vision, which, in theory, extends to infinity. A camera has a **viewing frustum**, which does not extend to infinity." The picture shows the human vision cone next to a camera's cut-off pyramid.
@@ -415,6 +817,8 @@ Wrong order T⁻¹·R⁻¹ gives (2, −3, 0), which is not the start.
 | **View space** (slides 39–40) | "We somehow use the camera's origin to orientate everything else" | The camera | v_view = C⁻¹·v_world |
 
 ### ★ The view matrix (slide 40)
+
+> **How to read this.** v_view = C⁻¹·v_world. C is the camera's world transform. For a camera that is rotated, then moved, C = T_c·R_c and C⁻¹ = R_c⁻¹·T_c⁻¹. First subtract the camera position from v_world. Second rotate by the opposite angle. The result is the point measured from the camera.
 
 "Before rendering, we need to reorientate everything from the perspective of the camera, because we only care what the camera is seeing. We project all vertices into the view space with the inverse of camera matrix (a.k.a. **view matrix**)."
 
@@ -451,6 +855,10 @@ The slide asks in brackets "(What about normals?)". A normal is a direction, not
 ---
 
 ## Part 6 — Projection: orthographic, perspective, frustum, FOV (slides 41–48)
+
+> **In plain words.** This part explains how the camera's view is projected onto a flat plane. The frustum is set by the near plane, the far plane and the field of view. The FOV gives the edge sizes r and t. The exam asks you to compute r and t, and the perspective matrix P uses them.
+>
+> **Words in this part.** *projection* = squeezing 3D positions onto a flat plane. *orthographic projection* = projection where far objects keep their size. *perspective projection* = projection where far objects look smaller. *near plane (n)* = the closest depth that is drawn. *far plane (f)* = the farthest depth that is drawn. *l, r, t, b* = left, right, top and bottom edges of the near plane. *FOV* = field of view, the opening angle of the camera. *HFOV, VFOV* = horizontal and vertical field of view. *tan* = a function that links an angle to a ratio of sides. *aspect ratio* = screen width divided by screen height. *W, H* = screen width and height in pixels. *vanishing point* = the spot where parallel lines seem to meet.
 
 ### Orthographic vs perspective (slide 41)
 
@@ -524,6 +932,8 @@ Memory hook for the six numbers: **"near, far, left, right, top, bottom"**. With
 
 ### ★ The perspective projection matrix (slides 45–46)
 
+> **How to read this.** Matrix P has four rows. Row 1 scales x by n/r. Row 2 scales y by n/t. Row 3 maps depth so that z = n becomes −1 and z = f becomes +1. Row 4 is (0, 0, 1, 0): it copies z_view into w. Use the symmetric form with l = −r and b = −t. Put in your numbers for n, f, r and t, then multiply by (x_view, y_view, z_view, 1).
+
 Slide 45, "a generalized form for an OpenGL projection matrix for left-handed coordinate system":
 
 ```
@@ -550,6 +960,8 @@ What each row does (extra, beyond the slides, to make it stick):
 - Row 3 is built so that depth n becomes −1 and depth f becomes +1. Check: at z = n, z_clip = n(f+n)/(f−n) − 2fn/(f−n) = −n, and w = n, so z_NDC = −1. At z = f, z_clip = f and w = f, so z_NDC = +1.
 
 ### ★ Getting r and t from the field of view (slides 47–48)
+
+> **How to read this.** First halve the angle: HFOV/2. Second compute r = n·tan(HFOV/2), with the calculator in degree mode. Third compute t = r/(W/H), where W/H is the aspect ratio. If you get a vertical FOV, compute t = n·tan(VFOV/2) first, then r = t·(W/H).
 
 "Field of view (FOV) determines how much we can see. There are two types, horizontal and vertical field of views." The picture compares FOV 60, 90 and 120 in a game: a larger FOV shows more of the scene and everything looks smaller. A second drawing marks a **VFOV** (vertical field of view): the angle between the top and bottom edges of the image plane.
 
@@ -599,7 +1011,13 @@ Halve the angle before taking the tangent, and keep the calculator in degree mod
 
 ## Part 7 — Clip space, NDC, screen space, pipeline overview (slides 49–52)
 
+> **In plain words.** This part finishes the maths of the pipeline. The projection matrix gives clip space. Dividing by w gives NDC, a cube from −1 to 1. The viewport formula turns NDC into pixels. A vertex is seeable only if all three NDC numbers are between −1 and 1.
+>
+> **Words in this part.** *clip space* = the four-number result of the projection matrix. *v_clip* = the vertex in clip space. *w, w_clip* = the fourth number; it equals z_view. *perspective division* = dividing x, y and z by w. *NDC* = normalized device coordinates, a cube from −1 to 1 on each axis. *viewport transform* = the formula that turns NDC into pixels. *screen space* = coordinates in pixels. *clipping* = cutting away what lies outside the view. *P* = the perspective projection matrix.
+
 ### ★ Clip space (slide 49)
+
+> **How to read this.** v_clip = P·v_view. Read the four rows one by one. x_clip = (n/r)·x_view. y_clip = (n/t)·y_view. z_clip = ((f+n)/(f−n))·z_view − 2fn/(f−n). w_clip = z_view. A vertex is inside the frustum if −w_clip ≤ x_clip, y_clip, z_clip ≤ w_clip. This is the NDC test written before the division.
 
 "After the projection matrix, we will get the clip coordinate. It's called a clip space because it is where we clip away unnecessary vertices."
 
@@ -632,6 +1050,8 @@ A primitive is inside the frustum if
 
 ### ★ Normalized device coordinates (slide 50)
 
+> **How to read this.** Divide x_clip, y_clip and z_clip by w_clip. This is the perspective division. The three results are x_NDC, y_NDC, z_NDC. The vertex is seeable only if each lies between −1 and 1. If one is outside, name it and say what it means: x is left or right, y is above or below, z is before near or beyond far.
+
 "After clip coordinate, we can convert them into NDC with the following equation. The division by w-component is called **perspective division**."
 
 ```
@@ -646,6 +1066,8 @@ A primitive is inside the frustum if
 - Implication: every camera, whatever its FOV, near and far, ends up with the same cube. "Normalized" means the numbers no longer depend on the camera settings or the screen size. One simple test works for everything, and the last step to pixels is a plain stretch.
 
 ### ★ Screen space and the viewport transform (slide 51)
+
+> **How to read this.** Take x_NDC and y_NDC. Add 1, so the range −1…1 becomes 0…2. Halve it, so the range is 0…1. Multiply x by W and y by H. The result p = ((x_NDC + 1)/2·W, (y_NDC + 1)/2·H) is the pixel. With this formula pixel (0, 0) is the bottom-left corner.
 
 "With NDC, it is easy to get the coordinate in screen space. The following is called **viewport transform**."
 
@@ -678,9 +1100,15 @@ Memory hook for the order of spaces: **"My World View Can Not Stop"** = Model, W
 
 ## The pipeline calculation, step by step
 
+> **In plain words.** This is the fixed recipe for the 17 to 20 mark question. You go from the vertex to world, view, clip, NDC and pixel, then say if the vertex is seeable. Write one labelled block per step, so you keep marks for method even if one number is wrong. The worked example with numbers is Math Tutorial question 5.
+>
+> **Words in this part.** *seeable* = inside the camera's view, so it can be drawn. *column vector* = a point written as a column of numbers. *signed angle* = an angle with a plus or minus sign. *clockwise = +θ* = the sign rule in the left-handed system. *counter-clockwise = −θ* = the opposite sign rule. *v_world, v_view, v_clip, v_NDC* = the vertex in each space. *x_NDC, y_NDC, z_NDC* = the three NDC numbers. *C⁻¹* = the view matrix. *n/r, n/t* = the scale factors in the projection matrix. *HFOV* = horizontal field of view.
+
 This is the fixed recipe for the 17 to 20 mark question. Write one labelled block per step so that marks for method survive an arithmetic slip.
 
 ### The recipe
+
+> **How to read this.** Follow Steps 0 to 7 in order. Step 0: write the givens and fix the signs. Step 1: world, with the first operation on the right. Step 2: view, using C⁻¹. Step 3: r and t. Step 4: clip. Step 5: divide by w. Step 6: pixel. Step 7: check the three NDC numbers against −1 and 1 and give the fix. Write one labelled block per step.
 
 **Step 0. Write down the givens and fix the signs.**
 
@@ -762,6 +1190,8 @@ w_clip = z_view
 - Keep at least 4 decimals in the middle and round only at the end.
 
 ### Worked example: Math Tutorial Q5, solved completely
+
+> **How to read this.** Read it as a template. Each step shows the matrices, then the vector after each multiplication. Copy that layout in the exam. The answer is not seeable, because y_NDC = 2.9185 is above 1. The fix is a wider FOV or a camera tilted up.
 
 **Question (in short).** Using 4×4 homogeneous matrices, transform v = (1, 2, 7) in this order: (1) rotate clockwise around the y-axis by 45°; (2) scale by (0.5, 1, 0.5); (3) move by (5, 8, 3). The camera has horizontal FOV 90°, near plane 0.5, far plane 50. It is rotated anti-clockwise around the z-axis by 10° and then moved by (1, 1, −1). Left-handed system like Unity. Screen 1600 × 900. Calculate the world space, view space, clip space, NDC and pixel coordinate of v.
 
@@ -915,6 +1345,10 @@ A side note on this question: the scale (0.5, 1, 0.5) is the same on x and z, so
 
 ## Part 8 — Triangles, fragments, z-buffer, z-fighting (slides 53–60)
 
+> **In plain words.** This part shows how triangles become pixels. The edge function finds the fragments inside a triangle. The z-buffer keeps the nearest fragment per pixel, so object order does not matter. Z-fighting is the flicker that appears when two surfaces have almost the same depth.
+>
+> **Words in this part.** *triangle* = three corner points joined by edges. *winding order* = whether a triangle's corners are listed clockwise or counter-clockwise. *index list* = numbers that name which vertices form each triangle. *face-vertex mesh* = a mesh stored as a vertex list plus a face list. *fragment* = a pixel-sized piece of a triangle, not yet final. *edge function* = a sign test for which side of an edge a point is on. *2D cross product* = Ax·By − Ay·Bx for two flat vectors. *occlusion* = one object hiding another. *z-buffer (depth buffer)* = per-pixel memory of the nearest depth so far. *depth test* = comparing a new depth with the stored one. *object-agnostic* = not caring which object a fragment came from. *z-fighting* = two surfaces flickering through each other. *back-face culling* = not drawing the back side of a triangle.
+
 ### ★ Triangles and winding order (slide 53)
 
 "To form a triangle, we need three vertices. With meshes, we often provide a list of indices to indicate triangles. Note that the vertex order matters, **Unity uses clockwise winding order while Unreal uses counter-clockwise winding order**."
@@ -936,6 +1370,8 @@ A quad seen from the front, split into two clockwise triangles (Unity):
 For Unreal's counter-clockwise order the same triangles are written 0, 2, 1 and 0, 3, 2.
 
 ### ★ Fragments and the edge function (slide 54)
+
+> **How to read this.** E01(P) = (P.x − V0.x)·(V1.y − V0.y) − (P.y − V0.y)·(V1.x − V0.x). P is the pixel centre. V0 and V1 are two corners of the triangle. First subtract V0 from P and from V1. Then multiply crosswise and subtract. The sign tells the side of the edge. Do this for the three edges. If all three are positive, make a fragment.
 
 "With triangles, we can find **fragments (potential pixels)** with the **edge function**. If all three edge functions return a positive value, we know that the point is inside the triangle."
 
@@ -1045,6 +1481,10 @@ Half of the whole −1…1 range is used up in the first 0.49 units behind the n
 
 ## Part 9 — Conventions and graphics libraries (slides 61–64)
 
+> **In plain words.** This part shows that other engines and libraries use other conventions. OpenGL is right-handed and looks along −z. DirectX is left-handed with its own matrix. For the exam calculation always use the left-handed matrix with +1 in the bottom row.
+>
+> **Words in this part.** *OpenGL, DirectX, Vulkan* = graphics libraries that engines call to draw. *graphics library (API)* = a set of drawing commands for the GPU. *right-handed system* = a coordinate system where z points toward you. *left-handed system* = a coordinate system where z points away from you. *Y-up, Z-up* = which axis points up in an engine. *Zn, Zf* = DirectX names for near and far plane. *Sw, Sh* = width and height of the near-plane window. *GPU* = the graphics chip.
+
 **OpenGL (slide 61).** "OpenGL uses a **right-handed** coordinate system where: X-right, Y-up, Z-backward." The camera looks along −z, so the near-plane corners are labelled (l, t, −n) and so on, and two signs change in the matrix:
 
 ```
@@ -1085,6 +1525,10 @@ Application (e.g. Unity) --drawing commands--> Graphics library (e.g. OpenGL) --
 ---
 
 ## Part 10 — Anti-aliasing (slides 65–71)
+
+> **In plain words.** This part is about jagged edges. A pixel with one sample is all or nothing, so edges look like stairs. Anti-aliasing smooths them by sampling more. SSAA draws bigger, MSAA uses several samples per pixel, FXAA blurs edges afterwards.
+>
+> **Words in this part.** *aliasing* = jagged, staircase edges. *anti-aliasing* = removing jagged edges by smoothing. *sample* = one place inside a pixel where colour is measured. *SSAA* = super-sampling: draw a larger image, then shrink it. *MSAA* = multisample: several sample points per pixel, averaged. *FXAA* = fast approximate: find edges in the final picture and blend them. *N* = the number of samples in a pixel. *C_i* = the colour of sample number i. *Σ* (say 'sigma') = add up all the terms. *post-process* = a step applied to the finished image. *Quincunx* = a pattern for placing sample points.
 
 ### What the problem is (slides 65–66)
 
@@ -1140,9 +1584,15 @@ Memory hook: **S**SAA = **S**ize (render bigger). **M**SAA = **M**any sample poi
 
 ## Part 11 — Shading and lights (slides 72–80)
 
+> **In plain words.** This part is about how a surface gets its colour from light. Lambert gives a matt look using the angle between light and surface. Phong and Blinn-Phong add a shiny highlight. The exam asks for the formulas and for which vector each one uses.
+>
+> **Words in this part.** *shading* = working out the colour of a surface. *Lambert shading* = matt colour from the angle between light and surface. *Phong shading* = Lambert plus a shiny highlight. *Blinn-Phong* = Phong with a half-way vector instead of the reflection vector. *PBR* = physically-based rendering, shading that copies real light. *toon shader* = shading with a few hard colour levels. *albedo (k_d)* = the base colour of the surface. *L* = unit vector from the surface toward the light. *N* = the surface normal, a unit vector. *V* = unit vector toward the eye. *R* = the light's mirror reflection direction. *H* = the half-way vector between L and V. *I* = light intensity. *k_a, k_d, k_s* = ambient, diffuse and specular reflection strengths. *n (exponent)* = how sharp the highlight is. *ambient* = constant background light. *diffuse* = light scattered evenly by a matt surface. *specular* = the shiny highlight. *dot product* = a number that gives the cosine of the angle between unit vectors. *directional, point, spot light* = sun-like light, light from a spot, cone of light. *discretize* = snap to a few fixed values.
+
 **Shading (slide 73).** "Shading is the process of coloring an object. It is very often based on the lighting condition." The picture shows a flat grey disc next to a shaded sphere, and a flat grey hexagon next to a shaded cube. Without lighting you cannot tell that the shape is 3D.
 
 ### ★ Lambert shading (slide 74)
+
+> **How to read this.** final color = k_d·(L·N)·I. First compute the dot product L·N of two unit vectors. This is cos θ: 1 for light straight on, 0 for grazing. Multiply it by the surface colour k_d and the light strength I. Use max(0, L·N) if it is negative.
 
 Problem it solves: how bright is a matt surface, given where the light is? A surface facing the light is bright; a surface tilted away is darker.
 
@@ -1200,6 +1650,8 @@ The slide's picture adds three images: Ambient + Diffuse + Specular = Phong Refl
 
 ### ★ Blinn-Phong shading (slide 76)
 
+> **How to read this.** I = k_a·I_a + k_d·(L·N)·I_d + k_s·(N·H)ⁿ·I_s. First compute H = (L + V)/‖L + V‖: add L and V, then divide by the length. Then compute N·H and raise it to the power n. Add the ambient, diffuse and specular parts. Phong is the same, but uses R·V.
+
 "An improvement over Phong shading is Blinn-Phong Shading. Instead of using the reflection vector, it uses a **half-way vector**. Handle wide viewing angles more 'realistically'."
 
 ```
@@ -1256,6 +1708,10 @@ Instead of a smooth gradient from L·N, the light is snapped to a few fixed leve
 
 ## Part 12 — Local vs global illumination (slides 81–87)
 
+> **In plain words.** This part compares local and global illumination. Global illumination includes bounced light, so it looks better but costs more. A lightmap stores that light in advance. Moving objects need light probes, because they are not in the lightmap.
+>
+> **Words in this part.** *local illumination* = direct light only. *global illumination* = direct and bounced light. *direct light* = light that goes from the lamp straight to the surface. *indirect light* = light that bounced off another surface first. *baking* = computing light in advance and saving it. *lightmap* = a texture that stores baked light. *light probe* = a point that stores baked light from all directions. *spherical harmonics* = a compact way to store light from every direction. *cubemap* = six images that store the view from one point. *Lumen* = Unreal's real-time global illumination. *colour bleeding* = a coloured wall tinting nearby objects.
+
 ### ★ The two kinds (slide 82)
 
 | | Local illumination | Global illumination |
@@ -1287,6 +1743,10 @@ Chain to remember: **global illumination is expensive → bake a lightmap → mo
 ---
 
 ## Part 13 — Material, texture, UV, vertex normals, vertex attributes (slides 88–94)
+
+> **In plain words.** This part is about what a surface is made of. A shader is a program, a material is a shader with chosen values, a texture is an image used as a value. UVs map a flat image onto a 3D shape. Vertex normals explain the past exam question about a cube that is lit strangely.
+>
+> **Words in this part.** *material* = a shader plus one set of values. *shader* = a program that computes position and colour. *texture* = an image used as input data. *UV coordinate* = which point of the image belongs to a vertex. *UV mapping* = giving each vertex a UV so an image wraps the shape. *vertex normal* = the surface direction stored at a vertex. *interpolate* = blend smoothly between known values. *vertex attribute* = a piece of data stored in a vertex. *bone weights, bone indices* = data for animating a skinned character. *tangent* = a direction along the surface, used for normal maps. *voxel* = a small cube building block, as in Minecraft. *Standard shader* = Unity's default shader.
 
 ### ★ Material vs shader vs texture (slide 89)
 
@@ -1388,6 +1848,10 @@ Memory hook: **P**lease **N**ever **U**se **C**old **B**oiled **B**eans **T**wic
 
 ## Part 14 — Vertex shader, fragment shader, barycentric interpolation (slides 95–101)
 
+> **In plain words.** This part shows the two shaders that run on every frame. The vertex shader runs once per vertex and sets its position. The fragment shader runs once per fragment and sets its colour. Barycentric weights blend vertex values inside the triangle.
+>
+> **Words in this part.** *vertex shader* = a program that runs once per vertex. *fragment (pixel) shader* = a program that runs once per fragment. *appdata* = the per-vertex input data in Unity. *v2f* = vertex-to-fragment data passed on. *interpolated* = blended between the three corners. *barycentric coordinates* = three weights (u, v, w) that sum to 1. *semantics* = labels such as POSITION that say what a field is. *sampler* = the object used to read a texture. *tex2D* = the function that reads a texture at a UV. *normalize* = make a vector length 1. *dot* = the dot product. *per-vertex, per-fragment lighting* = light computed at corners, or at every fragment. *clip space* = the four-number position after projection.
+
 ### ★ Vertex vs fragment shader (slide 95)
 
 - "As far as shading itself is concerned, the major actors are usually: **vertex shader** and **fragment shader**."
@@ -1445,6 +1909,8 @@ v2f vert (appdata v)
 | `return o;` | Hands the result to the rasterizer, which interpolates it for every fragment |
 
 ### ★ Barycentric coordinates (slides 97–98)
+
+> **How to read this.** P = u·P_A + v·P_B + w·P_C, with u + v + w = 1. u is the area of the small triangle (P, P_B, P_C) divided by the area of the whole triangle. Compute each area with ½·|(A) × (B)|, using the 2D cross product Ax·By − Ay·Bx. Do the same for v and w. Then blend any vertex value with the same weights.
 
 Problem it solves: the vertex shader gives values (UV, normal, colour) only at the three corners. A fragment lies somewhere inside. What value does it get?
 
@@ -1568,6 +2034,10 @@ The words after the colons (`POSITION`, `NORMAL`, `TEXCOORD0`, `SV_POSITION`) ar
 
 ## Part 15 — Texture maps: albedo, normal, tangent space, displacement, parallax (slides 102–110)
 
+> **In plain words.** This part shows three ways to fake fine detail without many triangles. A normal map changes only the lighting. A displacement map really moves vertices. A parallax map shifts the texture look-up. Normal maps need tangent space.
+>
+> **Words in this part.** *albedo texture* = an image that gives the base colour. *normal map* = a texture of small fake normals. *tangent space* = a small coordinate frame on the surface. *TBN* = tangent, bitangent, normal: the three axes of tangent space. *bitangent (B)* = the surface direction along V. *texel* = one pixel of a texture. *displacement map* = a texture that moves vertices. *height map* = a displacement map used for terrain. *parallax map* = a trick that shifts the texture look-up to fake depth. *ray march* = step along a ray in small steps. *bake* = compute detail in advance and store it. *RGB* = red, green, blue colour numbers.
+
 **Albedo texture (slide 102).** "Albedo texture simply provides the coloring of the mesh." It is the k_d of the lighting formulas, stored per texel.
 
 ### ★ Normal texture (slide 103)
@@ -1580,6 +2050,8 @@ The words after the colons (`POSITION`, `NORMAL`, `TEXCOORD0`, `SV_POSITION`) ar
 Lighting depends on the normal (L·N). So if you change the normal per fragment, the surface **looks** bumpy although the mesh is still flat. A normal map stores one normal per texel as a colour: R, G, B hold x, y, z. The picture shows a stone wall with and without the map, and the map itself, which looks purple-blue. *(Extra: it is bluish because most normals point straight out of the surface, (0, 0, 1), which is stored as the colour (0.5, 0.5, 1). To decode a texel: n = 2·rgb − 1.)*
 
 ### ★ Tangent space and the TBN matrix (slides 104–107)
+
+> **How to read this.** n_final = n_map.x·T + n_map.y·B + n_map.z·N. n_map is the normal read from the normal map. First decode the texel colour: n_map = 2·rgb − 1. Then multiply its three numbers by the surface vectors T, B and N and add. The result is the real normal for lighting.
 
 "In order to apply the normal map, we need to use the **tangent space**. You can view tangent space as a flat space viewed from a point on a surface. More formally, tangent space is a flat, linear space that best approximates a curved surface or manifold right at a specific point."
 
@@ -1640,6 +2112,10 @@ Formula in words: new position = old position + normal × (value read from the m
 
 ## Part 16 — LOD, tessellation, geometry shader, shader languages (slides 111–119)
 
+> **In plain words.** This part is about saving triangles. LOD swaps in simpler meshes when an object is far. Tessellation adds triangles to a coarse mesh. A geometry shader makes new shapes from old ones. Know all three and the names of the shader languages.
+>
+> **Words in this part.** *LOD* = level of detail: simpler meshes at greater distance. *tessellation* = the GPU splitting triangles into more triangles. *primitive* = a basic shape such as a point, line or triangle. *geometry shader* = an optional stage that makes new primitives. *patch* = a coarse triangle given to tessellation. *Cg, HLSL, GLSL* = shader programming languages. *ShaderLab* = Unity's wrapper around shader code. *node-based editor* = a tool where you build shaders by joining boxes. *polygon* = a flat shape with straight edges, here a triangle.
+
 ### ★ Level of detail (slides 111–112)
 
 "We used level of detail (LOD) to control the details of the world. **Closer the object, the more detail, and vice versa.**" "We can either prepare multiple LOD copies, or use an automatic way to generate the copies" (Unity's LOD system, Unreal's automatic LOD generation).
@@ -1677,6 +2153,10 @@ Slide 117's picture: the vertex shader outputs a line P1–P2; the geometry shad
 ---
 
 ## Part 17 — Forward vs deferred rendering (slides 120–124)
+
+> **In plain words.** This part compares when colour is computed. Forward rendering shades every fragment, then z-buffers. Deferred rendering finds the visible fragments first, then shades only those. The exam asks for the difference and the benefit of deferred.
+>
+> **Words in this part.** *forward rendering* = shade every fragment, then keep the nearest. *deferred rendering (deferred shading)* = find visible fragments first, then shade them. *G-buffer* = screen-sized images that store position, normal, albedo and specular. *MRT* = multiple render targets: writing several images at once. *geometry pass* = the first pass that fills the G-buffer. *lighting pass* = the second pass that computes colour. *specular* = the shiny highlight data. *transparent object* = an object you can see through.
 
 The section title is "Deferred Rendering: changing the timing to shade". The two methods differ in **when** the colour is computed.
 
@@ -1734,6 +2214,10 @@ The slide's drawing says the same thing: under "Forward" many stacked layers are
 
 ## Part 18 — Nanite (slides 125–136)
 
+> **In plain words.** This part explains Nanite, an Unreal feature. It keeps a hierarchy of triangle clusters made from the most detailed model. At run time each cluster picks the right level. The slides say Nanite is not LOD modelling and not tessellation.
+>
+> **Words in this part.** *Nanite* = Unreal's system that picks the right number of triangles. *cluster* = a small group of triangles. *hierarchy* = levels from fine to coarse, like a tree. *culling* = skipping things that cannot be seen. *frustum cull, occlusion cull* = skipping clusters outside the view, or hidden. *merge and simplify* = join clusters, then reduce their triangles. *error threshold* = the largest allowed visible difference. *fidelity* = how close the picture is to the real detail. *displacement maps* = textures that push vertices in and out.
+
 "Nanite: an **Unreal** feature to optimize fidelity and speed." The slides borrow from the SIGGRAPH 2021 talk "Nanite: A Deep Dive". Slide 127 shows the Unreal editor with a rock surface painted in many small coloured patches. Each patch is one **cluster** of triangles.
 
 The slides explain Nanite by saying what it is **not**:
@@ -1766,6 +2250,10 @@ Memory hook: LOD = **many models by hand**. Tessellation = **coarse in, detail o
 ---
 
 ## Part 19 — Recap and references (slides 137–140)
+
+> **In plain words.** This part is the lecturer's recap list. It tells you which topics can be examined. Use it as a checklist. The slide also gives two reference books.
+>
+> **Words in this part.** *recap* = a short summary of what was taught. *rendering pipeline* = the chain of steps from scene numbers to picture. *sprite sheet* = one image that holds many animation pictures. *IO* = reading and writing data. *references* = books or pages you can read for more.
 
 The lecturer's own list of "We have learned…" (slide 138). Treat it as the list of what can be examined:
 

@@ -5,6 +5,423 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A game object must turn: a plane banks, a camera swings, a door opens. We need a way to store a turn as numbers, combine turns, and blend smoothly from one turn to another. The first way is **Euler angles**: three angles, one per axis. They are easy to read, but they have a fault called **gimbal lock**. The better way is the **quaternion**: four numbers that store "turn by this angle around this axis". Quaternions never lock and they blend smoothly with **SLERP**.
+
+Daily-life comparison: Euler angles are like directions such as "turn left, walk, turn right". A quaternion is like one arrow: "spin around this arrow by this much".
+
+Rotation was worth 16 marks in the last paper.
+
+```
+ matrices Rx, Ry, Rz  (turn about one axis)
+        |
+        v
+ Euler angles (3 turns in a row) --> gimbal lock --> two cures:
+        |                                |
+        |                       1) choose the order  (Part 4)
+        |                       2) use quaternions
+        v
+ 2D: complex number turns a point
+        |
+        v
+ 3D: quaternion  w + xi + yj + zk
+        |
+        +--> build q from axis and angle
+        +--> turn a point:  p' = q p q*
+        +--> combine turns: q_B q_A
+        +--> blend turns:   LERP (bad) vs SLERP (good)
+        +--> LookAt: build a turn from directions
+```
+
+### 2. What you need before you start
+
+- **Angles, sin and cos on a calculator** (degree mode): `0a - Basics From Zero.md`, section 4.
+- **Vectors** (a point as a list of numbers): section 3.
+- **Dot product** (multiply matching parts and add): section 5.
+- **Cross product** (a vector at right angles to two others): section 6.
+- **Matrices** (a table of numbers that turns a point): section 7 and section 8.
+- **Lerp** (mixing two values): section 9.
+
+### 3. The ideas, one at a time
+
+**Idea 1: One turn about one axis, with a matrix**
+
+An axis is a straight line that an object turns around. Imagine a door: the hinge line is the axis. A **matrix** is a table of numbers. If you multiply a point by the right matrix, the point turns. There is one matrix for each main axis.
+
+The official words are **Rx**, **Ry** and **Rz**. They turn about the x, y and z axis by an angle θ (say "theta"). The axis you turn about keeps a 1 on the diagonal. The other two axes get the block `[cos −sin; sin cos]`. Only Ry has the minus sign in the lower-left corner.
+
+In the course convention (left-handed: x right, y up, z forward) a positive θ turns **clockwise**. So "rotate anticlockwise by 10°" means θ = −10°. The matrix nearest the vector acts first: `B·A·v` applies A, then B.
+
+Tiny example from the note: turn the vertex v0 = (1.1, 7.2, 1.3) about the y axis by −60°.
+
+```
+x′ =  cos(−60°)·1.1 + sin(−60°)·1.3 = 0.5·1.1 − 0.8660·1.3 = 0.5500 − 1.1258 = −0.576
+y′ =  7.2        (y is the axis, so it does not change)
+z′ = −sin(−60°)·1.1 + cos(−60°)·1.3 = 0.8660·1.1 + 0.5·1.3 = 0.9526 + 0.6500 = 1.603
+```
+
+In the exam: these matrices appear inside other questions. Learn the pattern.
+Full detail: Part 1 below.
+
+**Idea 2: Euler angles, three turns one after another**
+
+To face any direction you need three turns. Nod "yes" (up and down), shake "no" (left and right), tilt your head to the shoulder. The official words are **Euler angles** (say "oiler angles"). They describe orientation (which way an object faces) using three angles, applied one after another.
+
+The names are **pitch** (nose up or down), **yaw** (nose left or right) and **roll** (wings tilt). The letters change with the axis system. In the Unity-style frame (y up, z forward) used in this course: **yaw is about y, pitch is about x, roll is about z**. On slide 4 the plane picture uses roll = x, pitch = y, yaw = z instead. So always write the name and the letter together, for example "pitch (x axis)".
+
+Turns are applied in order, so a later turn carries the earlier ones with it, like nested rings.
+
+In the exam: you must name pitch, yaw and roll and give their axes.
+Full detail: Part 2 below.
+
+**Idea 3: Gimbal lock, losing one way to turn**
+
+A **gimbal** is a ring that can spin about one axis. Three gimbals nested inside each other model three Euler angles. Think of a gyroscope. The outer ring is yaw (y), the middle ring is pitch (x), the inner ring is roll (z), and the aircraft sits in the middle.
+
+Now tip the middle ring by 90°. The plane's nose points straight up. The inner ring is carried round by the middle ring, and it lies flat in the same plane as the outer ring. So the outer ring and the inner ring turn about the **same line**. Turning "yaw" and turning "roll" now do the same thing.
+
+The official words are **gimbal lock** and **degree of freedom** (one independent way to turn; a free 3D turn has three). After the lock only two remain, so one is lost. The system is at a **singularity**: many angle triples give the same pose.
+
+The rule to remember: **when the middle rotation is 90°, the first and the last axis line up.** Nothing "jams". Two axes become the same line.
+
+Tiny example from the note: yaw 30°, pitch 90°, roll 10° and yaw 40°, pitch 90°, roll 20° give the same matrix, because yaw − roll = 20° in both.
+
+In the exam: "Explain and illustrate gimbal lock" (4 marks). You draw three rings before and after, with two rings in one plane.
+Full detail: Part 3 below.
+
+**Idea 4: Which angle locks, and how to avoid it**
+
+Every order of the three axes has a lock. The order only decides which angle triggers it: always the **middle** one. For order x y z the lock is at y = ±90°, and the aligned axes are x and z.
+
+Now think about a **civilian airplane**. It never points its nose straight up or down. So its pitch never gets near 90°. Choose the order so that pitch is in the middle: **z (inner), x (middle), y (outer)**. In flight words: roll inside, pitch in the middle, yaw outside. The lock needs pitch = 90°, which the plane never does. Yaw can turn through the full 360° with no problem.
+
+A bad order puts yaw in the middle: an ordinary 90° turn of heading would lock it. Unity's own order is this good one, `R = Ry·Rx·Rz`.
+
+In the exam: "With Euler angles, how can we avoid gimbal lock in a civilian airplane game?" Do not only say "use quaternions". Give the order z, x, y with a drawing.
+Full detail: Part 4 below.
+
+**Idea 5: A complex number turns a point in 2D**
+
+Before 3D, look at a flat page. A **complex number** is `a + bi`. The a is the real part. The b is the imaginary part. The special number i has `i² = −1`. Multiplying two of them: `(a + bi)(c + di) = (ac − bd) + (ad + bc)i`.
+
+Write the point (x, y) as `p = x + yi`. Write the turn as the unit complex number `q = cos θ + (sin θ)i`. Then `p′ = p·q`. The real and imaginary parts are exactly the two rows of the 2D rotation matrix. So **multiplying by a unit complex number is a 2D rotation**.
+
+Related words: the **conjugate** flips the sign of the i part (`z* = a − bi`). The **norm** is the length, `√(a² + b²)`.
+
+Tiny example from the note: rotate (2, 1) by 30°. The matrix gives (1.2321, 1.8660). Complex numbers give (2 + i)(0.8660 + 0.5i) = 1.2321 + 1.8660i. Same answer.
+
+In the exam: this idea is the stepping stone. Quaternion multiplication works in the same way, with more terms.
+Full detail: Part 6 below.
+
+**Idea 6: A quaternion is four numbers**
+
+A quaternion is the 3D version. It has one real part and three imaginary parts: `q = w + xi + yj + zk`. It is also written `[w, x, y, z]` or `[w, r]` with `r = [x, y, z]`. The official words: **w** is the real (scalar) part, and **(x, y, z)** is the vector part. A quaternion of length 1 is a **unit quaternion**. Only unit quaternions are pure rotations.
+
+The three imaginary units follow rules: `i² = j² = k² = ijk = −1`. Learn the cycle i → j → k → i.
+
+```
+going WITH the arrows:     ij = k,  jk = i,  ki = j
+going AGAINST the arrows:  ji = −k, kj = −i, ik = −j
+the same letter twice:     i² = j² = k² = −1
+```
+
+So the order matters. Quaternion multiplication is **not commutative**: in general `q_A q_B ≠ q_B q_A`. Plain numbers can move freely: 3i·2j = 6ij = 6k.
+
+In the exam: you are given these rules on the paper. The marks are for using them correctly.
+Full detail: Part 7 below.
+
+**Idea 7: Multiplying two quaternions, conjugate and norm**
+
+To multiply, expand the brackets. Multiply every term on the left by every term on the right, keep the left term on the left, replace each letter pair by its rule, then collect real, i, j and k parts. Tiny example from the note:
+
+```
+(1 + 2i)(3 + 4j) = 1·3 + 1·4j + 2i·3 + 2i·4j
+                 = 3 + 4j + 6i + 8(ij)
+                 = 3 + 6i + 4j + 8k                      ij = k
+```
+
+The **conjugate** flips the sign of the three imaginary parts only: `q* = w − xi − yj − zk`. The **norm** is `|q| = √(w² + x² + y² + z²)`. To **normalise**, divide every part by the norm. Example: q = 1 + 2i + 2j + 4k has conjugate 1 − 2i − 2j − 4k and norm √(1 + 4 + 4 + 16) = √25 = 5. Normalised: 0.2 + 0.4i + 0.4j + 0.8k.
+
+In the exam: "Multiply the quaternions ..." (4 marks in the 2024-25 style). Write every term, as shown in section 4.
+Full detail: Part 7 below.
+
+**Idea 8: Building a quaternion from an axis and an angle**
+
+"Turn by θ around the axis r" is easy to say. This recipe makes it a quaternion. The axis r = (x, y, z) must have length 1. If it does not, divide it by its length first. Then:
+
+```
+q = cos(θ/2) + sin(θ/2)(xi + yj + zk)
+```
+
+Note the **half angle**: use θ/2, not θ. The result already has length 1.
+
+Tiny examples from the note:
+
+```
+90° about z = (0, 0, 1):    q = cos 45° + sin 45°·k = 0.7071 + 0.7071k
+60° about (0, 0.6, 0.8):    q = cos 30° + sin 30°·(0.6j + 0.8k) = 0.8660 + 0.3j + 0.4k
+```
+
+The **identity quaternion** `1 + 0i + 0j + 0k` means "no rotation" (θ = 0).
+
+In the exam: build q_A and q_B from the axes and angles given. Forgetting the half angle is the most common mistake.
+Full detail: Part 8 below (section 8.1 and 8.5).
+
+**Idea 9: Turning a point, the sandwich**
+
+To turn a point with a quaternion, first write the point as a quaternion with real part 0: `p = (px, py, pz)` becomes `p = px·i + py·j + pz·k`. Then put p between q and its conjugate:
+
+```
+p′ = q p q*
+```
+
+This is the **sandwich**: q and q* are the bread, p is the filling. Work left to right in two steps: first `A = q·p`, then `p′ = A·q*`. Never swap factors. The real part of p′ must be 0. The i, j, k parts are the turned point.
+
+Tiny example from the note: turn p = [1, 0, 0] about z by 90°.
+
+```
+q  = 0.7071 + 0.7071k
+p′ = (0.7071 + 0.7071k)(1i)(0.7071 − 0.7071k)
+   = (0.7071i + 0.7071j)(0.7071 − 0.7071k)                  ki = j
+   = 0.5i + 0.5j − 0.5(−j) − 0.5i                           ik = −j, jk = i
+   = 1j                                         so p′ = [0, 1, 0]
+```
+
+In the exam: "Rotate the point ..." This is the last half of the 8-mark SLERP question.
+Full detail: Part 8 below (sections 8.2 and 8.3).
+
+**Idea 10: Combining two turns**
+
+Several quaternions follow the **right-to-left rule**, like matrices. If A happens first and B second:
+
+```
+q_W = q_B q_A         (q_A first, q_B second; q_W is the aggregated rotation)
+(q_B q_A)* = q_A* q_B*     (the conjugate reverses the order)
+```
+
+Tiny example from the note: first 90° about z, then 90° about x gives q_W = q_B q_A = 0.5 + 0.5i − 0.5j + 0.5k. The wrong order gives a different result.
+
+In the exam: read q_B q_A as "A first". This is a common slip.
+Full detail: Part 8 below (section 8.4).
+
+**Idea 11: Turning about any line**
+
+Sometimes the line does not pass through the origin and is not an axis. With matrices you need **seven** steps: move the line to the origin, tilt it twice onto an axis, do the wanted turn, then untilt twice and move back. In words: "move, tilt, tilt, TURN, untilt, untilt, move back". The product is
+
+```
+R_arb = T2(px,py,pz) · Rz(α) · Ry(−β) · Rx(θ) · Ry(β) · Rz(−α) · T1(−px,−py,−pz)
+```
+
+Read it right to left: T1 acts first. (T1 and T2 move the line and back. α and β are the two tilt angles that bring the line onto an axis.)
+
+With a quaternion it is three steps. The line is `r(t) = r_o + r_d·t` (r_o is a point on the line, r_d is its direction). Subtract r_o, do the sandwich with q built from r_d and θ, then add r_o back: `p′ = q (p − r_o) q* + r_o`.
+
+Tiny example from the note: turn p = (2, 0, 0) by 90° about the line through r_o = (1, 0, 0) with r_d = (0, 0, 1). Then p − r_o = (1, 0, 0), the sandwich gives (0, 1, 0), and adding r_o gives (1, 1, 0).
+
+In the exam: you may be asked for the seven-matrix product, or for the quaternion way.
+Full detail: Part 5 and Part 10 below.
+
+**Idea 12: From quaternion to matrix, and Unity**
+
+The graphics chip (the **GPU**) works with matrices. So Unity stores each rotation as a quaternion (`Transform.rotation` has the type `Quaternion`) and converts it to a matrix for drawing. The matrix is built from q0, q1, q2, q3 (the four parts w, x, y, z). For q = 0.7071 + 0.7071k the matrix is Rz(90°), and it sends (1, 0, 0) to (0, 1, 0).
+
+This matrix is a second way to turn a point, and a check for a sandwich done by hand. It works only for a unit quaternion.
+
+In the exam: possible as a check or a short question on why Unity converts.
+Full detail: Part 9 below.
+
+**Idea 13: Euler angles against quaternions**
+
+Compare them with the slide's list.
+
+- Euler angles are good because they are **human-readable** and can handle rotation over 180°. They are bad because several Euler triples can give the same pose, and gimbal lock exists.
+- Quaternions are good because they have no gimbal lock, each quaternion uniquely represents a rotation, and with SLERP they give smooth rotation and the shortest rotational path. They are bad because they cannot handle rotation over 180°.
+
+In the exam: "Compare Euler angles and quaternions." Give two or three points on each side.
+Full detail: Part 11 below.
+
+**Idea 14: LERP and SLERP, blending two turns**
+
+An animation has a start turn and an end turn. We need the turns between them. **LERP** (linear interpolation) is the straight blend `(1 − t)·a + t·b`, with t running from 0 to 1. On a single angle it looks fine. On Euler angles it fails: the three angles are not independent, because they are applied one after another. The motion looks wrong, and it can go the long way round. Example from the note: Euler yaw goes from 280° to 20°. LERP runs the number from 280 down to 20 and turns 260° the long way (at t = 0.5 it is at 150°). The short way is only 100°.
+
+**SLERP** (spherical linear interpolation) blends two quaternions along an arc of a sphere, by the shortest path (the **geodesic**), at **constant angular velocity** (the same turning speed all the time). It stays on the **unit hypersphere**, the set of all unit quaternions.
+
+In the exam: "Why does LERP on Euler angles fail?" Say: it treats the angles as independent numbers, and it can take the long way round.
+Full detail: Part 12 below (sections 12.1, 12.2 and 12.6).
+
+**Idea 15: The SLERP formula, step by step**
+
+You have a source quaternion q_A and a target quaternion q_B (both unit). First find the angle between them with the **dot product** (multiply matching parts and add; the answer is one number):
+
+```
+cos θ = wA·wB + xA·xB + yA·yB + zA·zB          θ = arccos(that number)
+```
+
+Here arccos is the calculator button that turns a cosine back into an angle. This θ is **not** a rotation angle from the question such as 15° or 30°. It only measures how far apart the two quaternions are. Do not confuse the dot product with quaternion multiplication. Then:
+
+```
+q_t = sin((1 − t)θ)/sin θ · q_A + sin(tθ)/sin θ · q_B
+```
+
+Here **t = elapsed time / total time**, between 0 and 1. At t = 0, q_t = q_A. At t = 1, q_t = q_B. In between the two weights add up to slightly more than 1. That is correct. Do not rescale them.
+
+Tiny example from the note (slide 72): q_A = 0.7071 + 0i + 0.7071j + 0k and q_B = 0.5 + 0.5i + 0.5j + 0.5k. Then cos θ = 0.7071, θ = 45°. At t = 0.5 both weights are 0.3827/0.7071 = 0.5412, and q_t = 0.6533 + 0.2706i + 0.6533j + 0.2706k.
+
+If the dot product is negative, flip all four signs of q_B first *(extra)*. In the exam questions it is about 0.97, so write "d > 0, no sign change needed".
+
+Finally, q_t is only the turn. To find where the **point** is, apply `p′ = q_t p q_t*`.
+
+In the exam: "With SLERP, where is the point at second 2?" (8 marks). Section 4 gives the nine-step recipe.
+Full detail: Part 12 below (sections 12.3, 12.4 and 12.5).
+
+**Idea 16: LookAt, a turn from directions**
+
+Often you do not know an axis and an angle. You only know where the object or camera should look. The object has three direction vectors: **Right**, **Up** and **Forward**. Put them in the three **columns** of a matrix. For no turn, the columns are (1,0,0), (0,1,0), (0,0,1). Column 1 is where the object's own x axis ends up.
+
+The **view matrix** (the traditional LookAt matrix) is the inverse of the camera matrix. It has Right, Up and Forward in the **rows**. A rotation matrix's inverse is its **transpose** (rows and columns swapped). Memory hook: columns = "place the object", rows = "view from the object".
+
+In Unity, `Quaternion.SetLookRotation(view, up)` builds the turn from a forward and an up direction. Another way: take the **cross product** `r = F_A × F_B` for the axis and the dot product `F_A · F_B = cos θ` for the angle, then build q as in Idea 8.
+
+In the exam: "Make an object or a camera look at a target."
+Full detail: Part 13 below.
+
+**Smaller topics you should recognise**
+
+- **Slide 4 memory hooks:** cat roll, pitcher, door; nod, shake, tilt.
+- **Unity and Unreal (slide 9):** the Inspector (the panel where you type values for an object) shows Euler angles, so the lock appears. The engines store quaternions underneath.
+- **Why half angle (extra):** the sandwich uses q twice, once from each side.
+- **Unity's Euler order as quaternions (extra):** `q = q_Y q_X q_Z`.
+- **Matrix back to quaternion (slide 56):** uses the trace (the sum of the diagonal numbers); low priority.
+- **Complex division (slide 38):** multiply top and bottom by the conjugate of the bottom.
+- **Slides 81 and 82:** reading references and the closing slide.
+
+### 4. How to answer the exam questions, step by step
+
+**Recipe A: Explain and illustrate gimbal lock (4 marks)**
+
+Sentence frame: "Gimbal lock is a problem of ___ (Euler angles). They are ___ (three rotations about three perpendicular axes, applied one after another). When the ___ (middle) rotation reaches ___ (90°), the ___ (first and last) axes become ___ (aligned), so one ___ (degree of freedom) is lost."
+
+Model answer in simple words: Gimbal lock is a problem of Euler angles. They are three turns about three perpendicular axes, applied one after another, like nested rings. When the middle turn reaches 90°, the first axis and the last axis line up. They turn about the same line, so one degree of freedom is lost and only two remain.
+
+Drawing: three rings before the lock and after it (outer ring and inner ring in one plane). Label outer ring yaw (y), middle ring pitch (x), inner ring roll (z).
+
+**Recipe B: Avoid gimbal lock in a civilian airplane (4 marks)**
+
+Sentence frame: "Lock happens when the ___ (middle) angle is 90°. A civilian airplane never reaches ___ (pitch of 90°). So choose the order ___ (z inner, x middle, y outer), with ___ (y) as the highest-order parent."
+
+Model answer: Gimbal lock happens only when the middle rotation is 90°. A civilian airplane never points its nose straight up or down, so pitch stays far from 90°. So I choose z (roll) inner, x (pitch) middle, y (yaw) outer. A bad choice is yaw in the middle: an ordinary 90° turn of heading would lock. Draw the tree world, y yaw, x pitch, z roll, airplane, and the side view with ±90° marked LOCK.
+
+**Recipe C: Multiply two quaternions (4 marks)**
+
+1. Write the i, j, k rules.
+2. Multiply every term of the left bracket by every term of the right bracket. Keep the left term on the left.
+3. Replace each pair of letters by its rule.
+4. Collect the real, i, j and k parts.
+
+Worked example from the note: multiply (2 + i − 3k) and (1 + 5j).
+
+```
+(2 + i − 3k)(1 + 5j)
+= 2·1 + 2·5j + i·1 + i·5j − 3k·1 − 3k·5j
+= 2 + 10j + i + 5(ij) − 3k − 15(kj)
+= 2 + 10j + i + 5(k) − 3k − 15(−i)              ij = k,  kj = −i
+= 2 + 10j + i + 5k − 3k + 15i
+= 2 + 16i + 10j + 2k
+```
+
+Answer: 2 + 16i + 10j + 2k.
+
+**Recipe D: Build q and rotate a point**
+
+Use Idea 8 to build q (unit axis, half angle). Then use Idea 9: write p with real part 0, compute `A = q·p`, then `p′ = A·q*`. Check that the real part of p′ is 0.
+
+**Recipe E: SLERP, where is the point at second s? (8 marks)**
+
+1. Build q_A and q_B from axis and angle (half angles).
+2. Dot product `d = wA·wB + xA·xB + yA·yB + zA·zB`. If d is negative, flip q_B.
+3. θ = arccos(d).
+4. t = elapsed seconds / total seconds.
+5. Weights `a = sin((1 − t)θ)/sin θ` and `b = sin(tθ)/sin θ`.
+6. `q_t = a·q_A + b·q_B`, part by part.
+7. Check `w² + x² + y² + z² ≈ 1`.
+8. `A = q_t·p`, then `p′ = A·q_t*`.
+9. Read the i, j, k parts. The real part must be about 0.
+
+Worked example from the note (practice P5): an object turns for 3 seconds from "no rotation" to "90° about the z axis". Where is p = (1, 0, 0) at second 1?
+
+```
+q_A = 1 + 0i + 0j + 0k                          (identity)
+q_B = cos 45° + sin 45°·k = 0.7071 + 0.7071k
+
+q_A · q_B = 1·0.7071 = 0.7071        θ = arccos(0.7071) = 45°
+t = 1/3        (1 − t)θ = 30°        tθ = 15°
+
+a = sin 30° / sin 45° = 0.5000 / 0.7071 = 0.7071
+b = sin 15° / sin 45° = 0.2588 / 0.7071 = 0.3660
+
+q_t = 0.7071·(1) + 0.3660·(0.7071 + 0.7071k)
+    = (0.7071 + 0.2588) + 0.2588k
+    = 0.9659 + 0.2588k                           check: 0.9330 + 0.0670 = 1.0000
+
+A  = q_t·p = (0.9659 + 0.2588k)(i) = 0.9659i + 0.2588(ki) = 0.9659i + 0.2588j
+p′ = A·q_t* = (0.9659i + 0.2588j)(0.9659 − 0.2588k)
+   = 0.9330i − 0.2500(ik) + 0.2500j − 0.0670(jk)
+   = 0.9330i + 0.2500j + 0.2500j − 0.0670i
+   = 0.8660i + 0.5000j
+
+Answer: p′ = (0.8660, 0.5, 0)
+```
+
+Sense check: q_t is a 30° rotation about z, one third of 90°. The point (1, 0, 0) turned by 30° is (cos 30°, sin 30°, 0). The full exam version with two axes (Q4 in the note) uses the same nine steps with more digits.
+
+**Recipe F: Compare Euler angles and quaternions**
+
+Sentence frame: "Euler angles are ___ (human-readable) but suffer ___ (gimbal lock). Quaternions have ___ (no gimbal lock), give ___ (smooth rotation and the shortest path with SLERP), but cannot ___ (handle rotation over 180°)."
+
+Model answer: Euler angles are human-readable, but several triples give one orientation and they have gimbal lock. Quaternions have no gimbal lock and give smooth, shortest-path rotation with SLERP. Their limit is that they cannot handle rotation over 180°.
+
+### 5. Quick check
+
+1. When does gimbal lock happen?
+Answer: When the middle rotation is 90°. Then the first and the last axis line up and one degree of freedom is lost.
+
+2. For a civilian airplane (y up, z forward), which Euler order avoids the lock?
+Answer: z (roll) inner, x (pitch) middle, y (yaw) outer. Pitch never reaches 90°.
+
+3. Build the quaternion for 90° about the z axis.
+Answer: q = cos 45° + sin 45°·k = 0.7071 + 0.7071k.
+
+4. What is the conjugate of q = 2 − i + 2k, and what is its norm?
+Answer: The conjugate is 2 + i − 2k. The norm is √(4 + 1 + 4) = 3.
+
+5. If q_B q_A is a combined rotation, which turn happens first?
+Answer: q_A. Combined rotations are applied right to left.
+
+6. In SLERP, what is θ?
+Answer: The angle between q_A and q_B, found as arccos of their dot product. It is not one of the rotation angles in the question.
+
+7. An animation lasts 4 seconds. What is t at second 3, and what are the SLERP weights at t = 0?
+Answer: t = 3/4 = 0.75. At t = 0 the weights are 1 and 0, so q_t = q_A.
+
+8. Euler angles go from [0, 350, 0] to [0, 10, 0]. Where is LERP at t = 0.5, and what is wrong?
+Answer: At (350 + 10)/2 = 180°. The object turns 340° the long way round. The short way is only 20°.
+
+### 6. Where to go next
+
+1. Read the `★` Parts of this note first: Part 3 (gimbal lock), Part 4 (avoiding it), Part 7 (quaternion algebra), Part 8 (build q and rotate), Part 11 (Euler against quaternion) and Part 12 (LERP and SLERP).
+2. Do Group F (Quaternions) in `5 - Calculation Drills.md`.
+3. Do the section "Lecture 8 — Rotation" in `6 - MC Question Bank.md`.
+4. Study the worked past-paper rotation questions in `2 - Past Papers Worked Solutions.md`.
+5. In this note, work through Q1 to Q5 in "How this gets examined" and the five practice calculations P1 to P5.
+6. Finish with the "Common mistakes" and "Check yourself" sections.
+
+---
+
 ## The lecture in one minute
 
 - **Euler angles** are three angles (pitch, yaw, roll). Each is a rotation about one axis, done with the matrices Rx, Ry, Rz, one after another.
@@ -60,6 +477,10 @@
 
 ## Part 1 — The rotation matrices again (slide 3)
 
+> **In plain words.** This part gives the three matrices that turn a point about the x axis, the y axis or the z axis by an angle. A matrix is a small table of numbers; multiplying a point by it moves the point. Think of a turntable that spins about one fixed pole. The exam uses these matrices inside Euler angles and in the seven-matrix method.
+>
+> **Words in this part.** *matrix* = a table of numbers that moves or turns a point. *Rx, Ry, Rz* = the matrices that turn about the x, y or z axis. *θ* (say 'theta') = the angle of the turn. *cos, sin* = two calculator buttons that give numbers from an angle. *homogeneous (4×4)* = a matrix with one extra row and column, so it can also move points. *vertex* = a corner point of a 3D shape. *left-handed system* = the Unity axes: x right, y up, z forward. *clockwise* = the same way as clock hands turn. *column vector* = a point written as a vertical list of numbers.
+
 **Problem solved:** turn a point about one coordinate axis by an angle θ.
 
 The slide recalls the three matrices from Lecture 1 and Lecture 3, in homogeneous (4×4) form. The rotation sits in the top-left 3×3 block. The fourth row and column are only there so that the matrix can be multiplied with translation matrices.
@@ -90,6 +511,10 @@ The slide gives (−0.576, 7.2, 1.603), and likewise v1 = (6.05, 0, 0) → (3.02
 ---
 
 ## Part 2 — Euler angles (slide 4)
+
+> **In plain words.** Euler angles describe how an object is turned using three numbers, one for each axis. Think of a plane: nose up or down, nose left or right, wings tilting. The names are pitch, yaw and roll. The exam wants you to give the name and the axis letter together.
+>
+> **Words in this part.** *Euler angles* (say 'oiler') = three angles, one turn per axis, used to describe orientation. *orientation* = which way an object is facing. *pitch* = nose up or down. *yaw* = nose left or right. *roll* = wings tilting to one side. *elevation* = how high the nose points above level. *bank angle* = how far the wings are tilted. *bearing* = compass direction the nose points. *axis* = a straight line an object turns around. *u, v, w* = the slide's symbols for the three angles.
 
 **Problem solved:** describe any orientation of an object with a few numbers a human can read.
 
@@ -129,6 +554,10 @@ Body version: nod "yes" = pitch, shake "no" = yaw, tilt the head to the shoulder
 ---
 
 ## Part 3 — Gimbal lock (slides 5 to 9) ★
+
+> **In plain words.** Gimbal lock is a fault of Euler angles. When the middle turn reaches 90°, two of the three turning axes line up, and you lose one way to turn. Picture three rings nested inside each other, like a gyroscope. The exam gives 4 marks to explain and draw this.
+>
+> **Words in this part.** *gimbal* = a ring that can spin about one axis. *gimbal lock* = two axes line up and one kind of turn is lost. *degree of freedom* = one independent way to move or turn. *singularity* = a special pose where the angle maths breaks down. *orthogonal* = at right angles to each other. *aligned* = lying along the same line. *plane of rotation* = the flat sheet a ring turns in. *Inspector* = the Unity panel where you type values for an object. *quaternion* = four numbers that store a rotation (see Part 7).
 
 **Problem described:** Euler angles are intuitive, but in some poses they stop working properly. Slide 5 shows two game clips (a character whose body twists strangely, and a flight game) as examples of the trouble.
 
@@ -204,6 +633,8 @@ What the player sees at the lock: the aircraft can still spin about the vertical
 
 ### 3.3 Why it happens mathematically (extra, beyond the slides) ★
 
+> **How to read this.** This proof multiplies three rotation matrices and sets the middle angle to 90°. First write the matrices Ry(a), Rx(pitch) and Rz(c). Second put pitch = 90°, so cos 90° = 0 and sin 90° = 1. Third multiply and use the angle-difference rules for cos and sin. The result holds only the difference a − c, so yaw and roll act as one number. Here *a* is the yaw angle and *c* is the roll angle.
+
 The slide states the rule. Here is the proof with the matrices of Part 1, for the Unity order `R = Ry(yaw)·Rx(pitch)·Rz(roll)`. Write a for yaw and c for roll, and set pitch = 90°, so cos 90° = 0 and sin 90° = 1:
 
 ```
@@ -234,6 +665,8 @@ So at the lock many different angle triples give one orientation, and changing y
 
 ### 3.4 Which order is affected (slide 8) ★
 
+> **How to read this.** The table lists the six possible orders of the three axes. In each row, the middle letter is the angle that causes the lock at ±90°. The first and last letters are the two axes that then line up. The rule to remember: the middle one at 90° locks the two outside ones.
+
 Slide 8 shows six small gimbal sets, one for each rotation order: xyz, xzy, yxz, yzx, zxy, zyx. In every set two rings are drawn in yellow and lie in one plane, and one ring keeps its colour. The slide asks what the pattern is, and answers:
 
 > When the **middle** axis is rotated by 90 degrees, the **first and last** axes align.
@@ -255,6 +688,10 @@ Yes, because both let you type Euler angles (the slide shows the Unity Inspector
 ---
 
 ## Part 4 — Avoiding gimbal lock (slides 10 and 11) ★
+
+> **In plain words.** You can keep Euler angles and still avoid the lock. Choose the order of the three turns so the angle that locks is one the object never reaches. A civilian airplane never points its nose straight up or down, so pitch goes in the middle. The exam asks this directly, with a drawing, for 4 marks.
+>
+> **Words in this part.** *civilian airplane* = a passenger plane that flies gently, not a fighter jet. *nosedive* = the nose points straight down. *soar* = the nose points straight up. *inner, middle, outer* = the order of the nested rings. *highest-order parent* = the outermost ring, which carries all the others. *clamp* = force a number to stay inside a range. *z (inner), x (middle), y (outer)* = the safe order: roll, then pitch, then yaw. *R = Ry·Rx·Rz* = the matrix product for that order, right-most matrix acts first.
 
 **Problem solved:** you must keep Euler angles (for example because designers type them), but the lock must never show up in play.
 
@@ -327,6 +764,10 @@ The same reasoning works for any object: find the turn that the object never mak
 
 ## Part 5 — Rotation around an arbitrary axis with Euler-angle matrices (slides 12 to 22)
 
+> **In plain words.** Rx, Ry and Rz turn only about the three main axes. To turn about any other line, you move the line onto an axis, turn, and move it back. That takes seven matrices. Think of straightening a crooked pole, spinning it, then bending it back. The exam may ask for the seven-matrix product.
+>
+> **Words in this part.** *arbitrary axis* = any line in space, not only x, y or z. *line l* = the line the object turns around. *p = (px, py, pz)* = a point that lies on the line. *T1, T2* = matrices that move (translate) points. *α, β* (say 'alpha', 'beta') = the two tilt angles that bring the line onto an axis. *translate* = move without turning. *R_arb* = the final single matrix for the whole job. *inverse* = the matrix that undoes another matrix. *mirror image* = each matrix on the right has its undo-matrix on the left.
+
 **Problem solved:** Rx, Ry and Rz only turn about the coordinate axes. We want to rotate by θ about **any line l** in space: `p′ = R_l · p` (slide 13).
 
 **Idea (slide 14):** move and tilt the world until the line l lies on a coordinate axis, do the easy rotation there, then undo the tilting and the moving. Seven steps:
@@ -383,6 +824,10 @@ This is a lot of work for one rotation. Part 10 does the same job with one quate
 ---
 
 ## Part 6 — 2D rotation and complex numbers (slides 23, 24, 27 to 38)
+
+> **In plain words.** A quaternion is a bigger version of a complex number. This part shows that a complex number turns a point in 2D. If you understand the 2D case, the 3D case feels familiar. Think of a number that carries a turn inside it.
+>
+> **Words in this part.** *complex number* = a number a + bi with a real part and an imaginary part. *real part* = the a in a + bi. *imaginary part* = the b in a + bi. *i* = a special number with i × i = −1. *i²* = i times i, which equals −1. *complex plane* = a flat picture where a + bi is the point (a, b). *norm* = the length of a number, √(a² + b²). *conjugate* = the same number with the sign of the i part flipped. *z\** = the conjugate of z. *θ* (say 'theta') = the turning angle. *φ* (say 'phi') = the angle of the point before turning. *h* = the distance of the point from the origin. *rotation vector* = the unit complex number cos θ + (sin θ)i. *unit* = having length 1.
 
 **Why this part exists:** a quaternion is a "bigger complex number". If you can rotate a 2D point with a complex number, the quaternion formulas will look familiar.
 
@@ -446,6 +891,8 @@ Quaternion multiplication is done in exactly the same way, only with more terms.
 
 ### 6.3 Rotating with a complex number (slides 33, 34) ★
 
+> **How to read this.** Write the point (x, y) as the complex number x + yi. Write the turn as q = cos θ + (sin θ)i. Multiply p by q, opening the brackets and using i² = −1. The real part of the answer is the new x. The imaginary part is the new y. These are the same two rows as the 2D rotation matrix.
+
 Write the point (x, y) as `p = x + yi`. Write the rotation as the unit complex number `q = cos θ + (sin θ)i`. The slide calls q the **rotation vector**. Then multiply:
 
 ```
@@ -475,6 +922,10 @@ Slide 37 collects addition, subtraction, multiplication and the conjugate in one
 
 ## Part 7 — Quaternions: definition and algebra (slides 25, 26, 39, 40, 45) ★
 
+> **In plain words.** A quaternion is four numbers: one real part and three imaginary parts. A quaternion of length 1 stores a 3D turn with no gimbal lock. The exam asks you to multiply two quaternions using the i, j, k rules. Order matters: the left factor stays on the left.
+>
+> **Words in this part.** *quaternion* = four numbers w + xi + yj + zk. *w* = the real part of a quaternion. *x, y, z* = the three imaginary amounts, in front of i, j, k. *i, j, k* = three imaginary units with i² = j² = k² = ijk = −1. *non-commutative* = swapping the two factors changes the answer. *conjugate q\** = q with the signs of i, j, k flipped. *norm |q|* = √(w² + x² + y² + z²), the length. *normalise* = divide by the length to make it 1. *unit quaternion* = a quaternion of length 1. *inverse q⁻¹* = the quaternion that undoes q. *scalar part* = the real part. *vector part* = the (x, y, z) part. *Hamilton* = the Irish mathematician who found quaternions in 1843.
+
 **Problem solved:** a way to store and combine 3D rotations that has no gimbal lock and can be interpolated smoothly.
 
 ### 7.1 The idea and the notation (slides 25, 26, 40)
@@ -493,6 +944,8 @@ q = [w, r]        where r = [x, y, z] is a vector
 So w = q0 is the real (scalar) part, and (x, y, z) = (q1, q2, q3) is the vector part "in imaginary ijk space" (slide 39).
 
 ### 7.2 The multiplication rules (slide 39) ★
+
+> **How to read this.** Learn the cycle i → j → k → i. Going with the arrows gives a plus: ij = k, jk = i, ki = j. Going against the arrows gives a minus: ji = −k, kj = −i, ik = −j. The same letter twice gives −1. In the grid, take the row for the left factor and the column for the right factor.
 
 ```
 i² = j² = k² = ijk = −1
@@ -532,6 +985,8 @@ Add component by component, and multiply every component by a plain number, exac
 ```
 
 ### 7.4 Multiplying two quaternions term by term ★
+
+> **How to read this.** First multiply every term of the left bracket by every term of the right bracket. Keep the left term on the left. Second replace each pair of letters with its rule, such as ij = k. Third collect the plain numbers, the i terms, the j terms and the k terms. Plain numbers can move freely: 3i·2j = 6ij = 6k. A grid keeps the terms tidy.
 
 Method: multiply every term of the left bracket with every term of the right bracket, keep the left one on the left, replace each pair of letters with the rule above, then collect the real, i, j and k parts.
 
@@ -586,6 +1041,8 @@ In the exam, write the term-by-term expansion, because the paper gives you the i
 
 ### 7.5 Conjugate, norm, normalising (slide 45)
 
+> **How to read this.** For q = w + xi + yj + zk, the conjugate q* flips the sign of x, y and z only. The norm |q| is the square root of the sum of the four squares. To normalise, divide all four numbers by |q|. A turn quaternion must have |q| = 1. For a unit quaternion, the inverse is the conjugate.
+
 For `q = w + xi + yj + zk`:
 
 ```
@@ -609,7 +1066,13 @@ normalised: 0.2 + 0.4i + 0.4j + 0.8k          check: 0.04 + 0.16 + 0.16 + 0.64 =
 
 ## Part 8 — Rotating with a quaternion (slides 41 to 51) ★
 
+> **In plain words.** This part is the main tool. You turn "rotate by θ about this axis" into a quaternion. Then you turn a point by placing it between q and its conjugate, like a sandwich. The exam gives marks for the half angle, the sandwich and the order of products.
+>
+> **Words in this part.** *axis-angle* = a turn described by a line and an angle. *r = [x, y, z]* = the unit axis the object turns about. *θ/2* = half the turning angle. *sandwich* = the product q p q* with the point p in the middle. *p′* (say 'p prime') = the point after the turn. *aggregated rotation q_W* = two turns combined into one quaternion. *right-to-left rule* = the right-most factor acts first. *identity quaternion* = 1 + 0i + 0j + 0k, which means no turn. *real part* = the plain number part, here 0 for a point.
+
 ### 8.1 From an axis and an angle to a quaternion (slides 41, 42) ★
+
+> **How to read this.** First make sure the axis r = (x, y, z) has length 1; if not, divide it by its length. Second halve the angle: use θ/2. Third compute cos(θ/2) for the real part. Fourth multiply each axis number by sin(θ/2) to get the i, j, k parts. The result is already length 1.
 
 **Problem solved:** "rotate by θ about the axis r" is easy to say. This formula turns that sentence into a quaternion.
 
@@ -646,6 +1109,8 @@ Worked examples (verified):
 So in practice: put in the normalised axis and the angle, and the quaternion is already normalised. If the question gives an axis that is not unit length, divide it by its length first.
 
 ### 8.2 Rotating a point: the sandwich (slides 43, 44) ★
+
+> **How to read this.** First write the point (px, py, pz) as px·i + py·j + pz·k, with real part 0. Second compute A = q·p. Third compute p′ = A·q*. The i, j, k parts of p′ are the new point. The real part of p′ must be 0; if not, you made an arithmetic slip.
 
 1. Write the point as a quaternion with **no real part** (p_w = 0):
 
@@ -692,6 +1157,8 @@ The matrix Rz(90°) of Part 1 also sends (1, 0, 0) to (cos 90°, sin 90°, 0) = 
 
 ### 8.4 Combining rotations (slides 46, 50) ★
 
+> **How to read this.** To do rotation A first and then B, multiply q_W = q_B q_A. The later rotation goes on the left. The conjugate of a product reverses the order: (q_B q_A)* = q_A* q_B*. Swapping A and B gives a different answer.
+
 Several quaternions follow the **right-to-left rule**, like matrices:
 
 ```
@@ -734,6 +1201,10 @@ It comes from θ = 0 in the axis-angle formula: cos 0 = 1 and sin 0 = 0, whateve
 
 ## Part 9 — From quaternion to matrix (slides 52 to 56)
 
+> **In plain words.** The graphics card (GPU) works with matrices, not quaternions. So Unity stores a rotation as a quaternion and converts it to a matrix when it draws. This part gives that matrix. The exam can use it as a second way to turn a point.
+>
+> **Words in this part.** *GPU* = the graphics chip that draws the game. *q0, q1, q2, q3* = the four parts w, x, y, z of a quaternion. *M* = the 3×3 matrix made from the quaternion. *trace* = the sum of the diagonal numbers of a matrix. *diagonal* = the numbers from top-left to bottom-right. *vertex shader* = a small GPU program that moves each corner point. *Transform.rotation* = the Unity property that stores an object's turn. *v′ = M v* = the new point equals M times the old point.
+
 **Problem solved:** the GPU works with matrices, so a stored quaternion has to become a matrix.
 
 ### 9.1 The general form of the sandwich (slide 52)
@@ -751,6 +1222,8 @@ q_R q_A q_R* = (q0 + q1·i + q2·j + q3·k)(xi + yj + zk)(q0 − q1·i − q2·j
 Each bracket is "something times x, plus something times y, plus something times z". That is a matrix times the vector (x, y, z).
 
 ### 9.2 The matrix (slides 53, 54)
+
+> **How to read this.** Take the four numbers q0, q1, q2, q3 of a unit quaternion. Put them into the nine entries of M as shown. Each row of M gives one new coordinate from x, y and z. Multiply M by the point (x, y, z) to get the turned point. Use it only for unit quaternions.
 
 ```
       | q0² + q1² − q2² − q3²     2(q1q2 − q0q3)            2(q0q2 + q1q3)        |
@@ -800,6 +1273,10 @@ Check with the matrix above: Trace = 0 + 0 + 1 = 1, so |q0| = √(2/4) = 0.7071,
 
 ## Part 10 — Rotation around an arbitrary axis with a quaternion (slides 57 to 61)
 
+> **In plain words.** This does the same job as Part 5, with far less work. Move the line to the origin, apply the sandwich, then move back. Seven matrices become three steps. The exam may offer either method.
+>
+> **Words in this part.** *vector form of a line* = a line written as r(t) = r_o + r_d·t. *r_o* = a point on the line (its origin). *r_d* = the direction of the line. *t* = a number that slides you along the line. *p − r_o* = the point moved so the line passes through the origin. *q (p − r_o) q\* + r_o* = move, sandwich, move back.
+
 **Problem solved:** the same job as Part 5 (rotate about a line that does not pass through the origin), now with a quaternion.
 
 The line is given in **vector form**: `r(t) = r_o + r_d·t`, with origin r_o (a point on the line) and direction r_d. Goal: rotate θ about this line. The slide says it is very similar to the earlier method. The pictures show a yellow triangle and a blue line over a grid.
@@ -828,6 +1305,10 @@ q (p − r_o) q*   = (0, 1, 0)                  (the sandwich of slide 48)
 ---
 
 ## Part 11 — Euler angles vs quaternion (slide 62) ★
+
+> **In plain words.** This part lists the good and bad sides of the two ways to store a rotation. Euler angles are easy to read. Quaternions turn smoothly and never lock. The exam asks you to compare them, so learn two or three points for each side.
+>
+> **Words in this part.** *human-readable* = a person can picture it at once. *uniquely* = each rotation has exactly one quaternion (apart from q and −q). *smooth rotation* = no jumps or odd poses between two orientations. *shortest rotational path* = the turn that takes the least angle. *SLERP* = a blend that follows the shortest arc (see Part 12). *clamp* = force a number to stay in a range. *axis and angle* = a turn stored as one line plus one angle.
 
 The slide's list:
 
@@ -862,6 +1343,10 @@ Extra detail on "uniquely": strictly, q and −q describe the same rotation, bec
 ---
 
 ## Part 12 — Interpolating rotations: LERP and SLERP (slides 63 to 73) ★
+
+> **In plain words.** An animation has a start turn and an end turn, and we need every turn in between. LERP mixes numbers in a straight line and fails for turns. SLERP moves along a curved path at an even speed. The exam gives 8 marks for a full SLERP calculation plus a point rotation.
+>
+> **Words in this part.** *interpolation* = finding the values between a start and an end. *LERP* = linear interpolation, the straight mix (1−t)·a + t·b. *SLERP* = spherical linear interpolation, the curved mix along a sphere. *NLERP* = LERP followed by making the length 1 again. *t* = how far along the animation, from 0 to 1. *geodesic* = the shortest path on a sphere. *unit hypersphere* = all unit quaternions together, a sphere in 4D. *constant angular velocity* = turning at the same speed all the time. *dot product* = multiply matching parts and add; the answer is one number. *arccos* = the calculator button that turns a cosine back into an angle. *q_A, q_B* = the start (source) and end (target) quaternions. *q_t* = the sample quaternion at time t. *sin θ* = the sine of the angle between q_A and q_B.
 
 **Problem solved:** an animation has a start orientation and an end orientation. We need all the orientations in between, at an even speed and by the shortest way.
 
@@ -910,6 +1395,8 @@ The picture shows two spheres with a vector v1 (pointing up) and a vector v2 (po
 ```
 
 ### 12.3 The formula (slides 70, 71) ★
+
+> **How to read this.** Here θ is the angle between the two quaternions, not a rotation angle from the question. First find cos θ with the dot product of q_A and q_B. Second take arccos to get θ. Third compute two weights, sin((1−t)θ)/sin θ and sin(tθ)/sin θ. Fourth multiply q_A by the first weight and q_B by the second, then add part by part. Do not rescale the weights.
 
 Step 1. Prepare a **source** quaternion q_A and a **target** quaternion q_B (both unit).
 
@@ -970,6 +1457,8 @@ Unit check (verified): 0.6533² + 0.2706² + 0.6533² + 0.2706² = 0.4268 + 0.07
 
 ### 12.5 The SLERP recipe for exam questions ★
 
+> **How to read this.** This is the nine-step checklist for the exam. Steps 1 to 3 build both quaternions and find θ. Steps 4 to 6 find t, the two weights and the sample q_t. Step 7 checks the length is about 1. Steps 8 and 9 rotate the point with the sandwich and read the answer. Keep the calculator in degree mode throughout.
+
 ```
 1. Build q_A and q_B from axis and angle:   q = cos(θ/2) + sin(θ/2)(x i + y j + z k)     (half angles!)
 2. Dot product:                              d = wA·wB + xA·xB + yA·yB + zA·zB
@@ -995,9 +1484,15 @@ Keep the calculator in degree mode for the whole question (or radian mode for th
 
 ## Part 13 — Look-at rotation (slides 74 to 80)
 
+> **In plain words.** Often you do not know an axis and an angle. You only know where an object or a camera should look. This part builds the rotation from direction vectors. Unity has Transform.LookAt for this.
+>
+> **Words in this part.** *Right, Up, Forward* = the three directions an object faces, as unit vectors. *LookAt* = turn an object so it faces a target. *view matrix* = the matrix that moves the world into the camera's view. *camera matrix* = the matrix that places the camera in the world. *transpose* = flip a matrix over its diagonal, rows become columns. *cross product* = a vector at right angles to two others. *dot product* = multiply matching parts and add; gives cos θ for unit vectors. *F_A, F_B* = the current and wanted forward directions. *normalise* = divide a vector by its length to make it 1. *worldUp* = the fixed up direction of the world, (0, 1, 0).
+
 **Problem solved:** so far every rotation needed an axis and an angle. Very often we only know **what the object or the camera should look at** (slide 75: "What I have" is a camera facing away from the player, "What I want" is the camera turned to face the player). Unity offers `Transform.LookAt` for this.
 
 ### 13.1 A rotation written as three axes (slide 76)
+
+> **How to read this.** Put the object's Right vector in column 1, Up in column 2 and Forward in column 3. Column 1 is where the object's own x axis ends up. For the identity, the columns are (1,0,0), (0,1,0) and (0,0,1). Read any rotation matrix by asking where its three columns point.
 
 We can specify the three axes of the rotated object directly. Put the object's **Right**, **Up** and **Forward** unit vectors in the three **columns**:
 
@@ -1048,6 +1543,8 @@ The **transpose of a rotation matrix is its inverse**. So the matrix with R, U, 
 **Memory hook:** columns = "place the object". Rows = "view from the object".
 
 ### 13.4 Finding the axis of rotation (slides 79, 80)
+
+> **How to read this.** You have the current forward F_A and the wanted forward F_B, both of length 1. First take the cross product F_A × F_B for the axis. Second take the dot product F_A · F_B, which equals cos θ, and use arccos for θ. Third put axis and angle into q = cos(θ/2) + sin(θ/2)(rx i + ry j + rz k). Normalise the axis first if its length is not 1.
 
 Alternatively, find an axis and an angle and build a quaternion. Given the current forward F_A and the wanted forward F_B, both unit vectors:
 

@@ -5,6 +5,350 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A game world is a list of numbers that the computer changes many times each second. Physics decides how those numbers change. It makes a ball fall, a crate slide and a wall break. It also decides when two objects touch, so a character stands on the floor and does not fall through it.
+
+This lecture has two halves. The first half is about **motion**: how an object moves, and how the computer moves it in small time steps. The second half is about **touching**: how the computer finds out that two objects touch, quickly and without missing a hit.
+
+Daily-life comparison: think of a flip book. Each page is one moment. Physics is the rule for how the next page differs from this one. Collision detection checks that two drawn things do not overlap.
+
+```
+Motion                                   Touching
+position -> velocity -> acceleration     shapes (sphere, box, capsule)
+     ^                       ^                |
+     |                       |                v
+  force = mass x acceleration         broad phase -> narrow phase
+     |                                        |
+Euler steps (error grows)             tunnelling -> swept shapes
+                                              |
+                                      fracture (Voronoi), GPU (compute shader)
+```
+
+### 2. What you need before you start
+
+- Vectors (a number with a direction, such as a velocity): `0a - Basics From Zero.md`, section 3.
+- Coordinates and axes (x, y, z; y is up in Unity): section 2.
+- Sin and cos for splitting a launch speed into two parts: section 4.
+- Dot product (one number that tells how much two directions agree): section 5.
+- Reading maths symbols and pseudo-code: sections 10 and 11.
+
+### 3. The ideas, one at a time
+
+**Idea 1: Position, velocity and acceleration**
+
+Think of walking along a road. Your **position** is where you are. Your **velocity** is how fast your position changes, with a direction. Your **acceleration** is how fast your velocity changes. Pressing the pedal of a car gives acceleration. Holding a steady speed gives zero acceleration.
+
+The official words are **displacement** (Δp, the change of position), **velocity** (v, metres per second) and **acceleration** (a, metres per second per second). **Kinematics** means the maths of motion only. It does not ask what pushes the object.
+
+Tiny example: walk at 2 m/s for 3 s. Δp = 2 × 3 = 6 m. A car goes from 0 to 20 m/s in 4 s. a = 20 / 4 = 5 m/s².
+
+Constant velocity: Δp = v·Δt. Constant acceleration: Δp = v·Δt + ½·a·(Δt)². The Δt after v must not be dropped. The equations only work when v or a stays constant.
+
+In the exam: pick the equation that contains exactly the letters you are given and the letter you want.
+Full detail: Part 1 below (1.2 to 1.4).
+
+**Idea 2: Move by the real frame time**
+
+A frame is one picture. Frames do not all take the same time. If you move the object by a fixed amount per frame, a fast computer moves it faster. So you multiply by the time the last frame took. In Unity this is `Time.deltaTime`.
+
+Tiny example from the note: 15 m/s with frames of 0.02 s, 0.023 s and 0.019 s gives 0.300 m, 0.345 m and 0.285 m, a total of 0.930 m. The official word is **frame-rate independent**: the speed in metres per second is the same on every machine.
+
+In the exam: "What is the benefit of multiplying by deltaTime?" Answer: frame-rate independence.
+Full detail: Part 1 below (1.3).
+
+**Idea 3: A throw is two simple problems (the projectile recipe)**
+
+Gravity pulls only down. Sideways motion is not changed by it. So split a jump into a horizontal problem and a vertical problem. They share one number: the time in the air. Memory hook: vertical gives the time, horizontal uses the time.
+
+Recipe, using the ledge example from the note: a player runs off an 8 m high platform at 10 m/s, with no jump.
+1. Vertical first: Δy = −8 (up is positive), start vertical speed 0, a = −9.8.
+2. −8 = ½ × (−9.8) × t², so t² = 8 / 4.9 = 1.633 and t = 1.28 s.
+3. Horizontal: Δx = v_x × t = 10 × 1.28 = 12.8 m.
+
+If the player jumps at 30° at 10 m/s, split the speed first: v_x = 10·cos 30° = 8.66 m/s and v_iy = 10·sin 30° = 5 m/s. Then v_fy² = 25 + 156.8 = 181.8, so v_fy = −13.48 m/s (negative: moving down). Then t = 1.89 s and Δx = 8.66 × 1.89 ≈ 16.4 m (the slide prints 16.36 m; with no rounding it is 16.33 m).
+
+In the exam: "Where does it land?" Write a given and find table, solve vertical, then horizontal.
+Full detail: Part 1 below (1.5 and 1.6).
+
+**Idea 4: Speed along a curve is not the curve parameter**
+
+A car drives along a Bezier curve (a smooth curve drawn from control points) at constant speed. After t seconds it has covered s = v·t metres. The curve parameter u (a number from 0 to 1) is not distance. Equal steps of u give unequal distances.
+
+Recipe: (1) s = v·t. (2) Sample the curve at many u values and add the straight-line lengths to get a table of u against total length. (3) Find the two rows that s lies between and interpolate to get u. (4) Put that u into the Bezier formula.
+
+Note example: s = 2 × 1.5 = 3 m lies between 2.3352 (u = 0.25) and 3.9014 (u = 0.5). The fraction is 0.4245, so u = 0.3561.
+
+In the exam: "Where is the object on the curve after t seconds at speed v?"
+Full detail: Part 1 below (1.7).
+
+**Idea 5: Force, mass and the world of dynamics**
+
+Push an empty shopping trolley and it speeds up fast. Push a full one with the same push and it speeds up slowly. The push is the **force** (F, in newtons). The heavy-or-light part is the **mass** (m, in kilograms). The rule is F = m·a, so a = F / m.
+
+The official word is **dynamics**: motion worked out from forces. Kinematics needs someone to give the velocity. Dynamics works it out. With many forces, add them all (as vectors) to get the net force, then divide by mass.
+
+Tiny example from the note: F = 10 N, m = 2 kg, Δt = 0.02 s. Δa = 10 / 2 = 5 m/s². Δv = 10 × 0.02 / 2 = 0.1 m/s. Car example: driving 3000 N forward, friction 600 N and air 400 N backward, mass 1000 kg. F_net = 3000 − 600 − 400 = 2000 N, so a = 2 m/s².
+
+In the exam: "Find the acceleration from these forces." Add the forces, divide by mass.
+Full detail: Part 2 below (2.1 and 2.2).
+
+**Idea 6: Springs, damping, cloth and rigid bodies**
+
+A spring pulls back when stretched. The official formula is **F_s = −k·x**. The letter k is the **spring constant** (how stiff). The letter x is how far you stretched it. The minus sign means "pull back". **Damping** F_d = −c·v is a force against the velocity. It models friction and air, so motion dies out.
+
+Tiny example from the note: k = 50, x = 0.2, c = 2, v = 3, m = 2. F_s = −10 N and F_d = −6 N. The total is −16 N, so a = −8 m/s².
+
+Cloth is a grid of masses joined by springs. **Structural** springs join direct neighbours and stop stretching. **Shear** springs join diagonals and stop skewing. **Bend** springs join masses two steps apart and stop folding.
+
+A **rigid body** never bends. You treat the whole object as one point, the **centre of mass**. A crate or a sword is rigid. Cloth and water are not.
+
+In the exam: "Name the three kinds of cloth springs" or "work out the spring force".
+Full detail: Part 2 below (2.3 to 2.6).
+
+**Idea 7: The computer moves in steps (Euler's method)**
+
+You cannot walk a smooth curve in one jump. A computer takes small straight steps. **Euler's method** says: new value = old value + step × slope now. For a moving object it is applied twice:
+
+```
+p(i+1) = p(i) + h · v(i)      (h = the time step)
+v(i+1) = v(i) + h · a
+```
+
+The recipe, for the falling ball in the note: start y = 10 m, v = 0, a = −9.8, h = 0.1 s.
+1. Step 1: y1 = 10 + 0.1 × 0 = 10.000. v1 = 0 + 0.1 × (−9.8) = −0.98.
+2. Step 2: y2 = 10 + 0.1 × (−0.98) = 9.902. v2 = −0.98 − 0.98 = −1.96.
+3. Exact answer: 10 − ½ × 9.8 × 0.2² = 9.804. The error is 0.098 m.
+
+The position lags because each step uses the old speed. Say that you use explicit Euler (position first, with the old velocity).
+
+In the exam: "Do two Euler steps by hand and compare with the exact answer."
+Full detail: Part 3 below (3.1 to 3.3).
+
+**Idea 8: Error creep and FixedUpdate**
+
+Each Euler step is slightly wrong. The next step starts from the wrong place, so the errors add up. The official word is **error creep**. In the note's orbit check, the radius grows by a factor 1.118 each step with h = 0.5. A smaller step gives less creep: with h = 0.125 it is only 13% too big after 2 seconds.
+
+The cure is a smaller step. Cut a physics frame h into n sub-steps: **Δt = h / n**. Example: h = 0.02 s and n = 4 give Δt = 0.005 s. Unity keeps the step fixed with **FixedUpdate()**. The default is 0.02 s, which is 50 calls per second. All physics calls (such as AddForce, which pushes a rigid body) belong there.
+
+Why fixed? The step is the same every time, so the result repeats on every machine. A slow frame cannot cause one huge step.
+
+In the exam: "Why does the simulation drift and how do you fix it?"
+Full detail: Part 3 below (3.4 and 3.5).
+
+**Idea 9: Force against impulse, and the four ForceModes**
+
+A **force** is a push that lasts for some time, like a rocket engine. An **impulse** is a sudden push in one frame, like a kick. Unity has four **ForceModes**. Two questions sort them: does it use mass, and does it use time (dt)?
+
+```
+                  with dt (continuous)     no dt (instant)
+uses mass         Force: v += f·dt/m       Impulse: v += f/m
+ignores mass      Acceleration: v += f·dt  VelocityChange: v += f
+```
+
+Tiny example from the note: f = 10, m = 2 kg, dt = 0.02 s. Force gives 0.1 m/s. Acceleration gives 0.2 m/s. Impulse gives 5 m/s. VelocityChange gives 10 m/s.
+
+Use Force for gravity-like pulls and engines. Use Impulse for bullets, cannons and kicks.
+
+In the exam: "Which ForceMode fits and why?"
+Full detail: Part 4 below (4.1 to 4.3).
+
+**Idea 10: Kinematic against dynamic objects**
+
+A moving platform that follows a path you wrote is **kinematic**: you set its position yourself. It ignores mass and forces. A crate that tumbles is **dynamic**: forces decide. Kinematic is simple and cheap. Dynamic is the real physics and also works for non-rigid things.
+
+In the exam: "Compare kinematics and dynamics." Give two points each.
+Full detail: Part 4 below (4.4) and Part 12 (12.2).
+
+**Idea 11: Collision shapes: sphere, AABB, OBB, capsule**
+
+Comparing exact models of two cars would be very slow. So the computer uses simple shapes. A **bounding volume** is a simple shape that completely contains an object. If two bounding volumes do not touch, the objects inside cannot touch either.
+
+- **Sphere**: a centre and a radius. The cheapest test. Poor fit for long, thin things.
+- **AABB** (axis-aligned bounding box): a box that never turns. Stored as a min corner and a max corner. Min = Position − Size/2 and Max = Position + Size/2. Example: Position (2, 1, 0) and Size (4, 2, 2) give Min (0, 0, −1) and Max (4, 2, 1).
+- **OBB** (oriented bounding box): a box that turns with the object. Tighter fit, costlier test.
+- **Capsule**: a cylinder with round ends. The standard shape for a game character. Its round bottom slides over steps and its round side slides along walls.
+- **Convex hull**: the tightest convex shape around a mesh. **Convex** means no dents: a straight line between any two points stays inside. **Concave** means it has a dent. Convex shapes have cheap tests, so a concave object is split into convex parts.
+
+Going from sphere to AABB to OBB to convex hull, the fit gets tighter ("better culling", meaning more useless pairs are thrown away) but the test gets slower and uses more memory. Hook: "Some Animals Often Dig Caves" = Sphere, AABB, OBB, DOP, Convex hull.
+
+In the exam: "Which collider and why?" For an action RPG character, answer capsule, with the reasons in Idea 11 and Part 12.
+Full detail: Part 6 and Part 12 (12.1) below.
+
+**Idea 12: The three intersection tests**
+
+Each test is a short recipe. Stop as soon as one check fails.
+
+**AABB against AABB.** Check each axis (x, y, z) alone. On one axis, each box is an interval from begin to end. They overlap if b_i ≤ e_j and b_j ≤ e_i. The boxes collide only if all three axes overlap. One gap means no collision.
+Example from the note: A min (1, 1, 0), max (4, 3, 2) and B min (3, 2, 1), max (6, 5, 4). x: [1, 4] and [3, 6] overlap. y: [1, 3] and [2, 5] overlap. z: [0, 2] and [1, 4] overlap. They collide. Box C with min (5, 0, 0): on x, A ends at 4 and C begins at 5, so there is a gap and no collision.
+
+**Sphere against sphere.** Find the distance d between the centres. They collide if d ≤ r_A + r_B. To avoid a square root, compare d² with (r_A + r_B)².
+Example from the note: c_A = (1, 2, 0), r_A = 2, c_B = (4, 6, 0), r_B = 3.5. c_B − c_A = (3, 4, 0). d² = 25 and (5.5)² = 30.25. So 25 ≤ 30.25 and they collide. d = 5, penetration depth = 5.5 − 5 = 0.5, normal = (3, 4, 0)/5 = (0.6, 0.8, 0).
+
+**Sphere against plane.** A plane is described by a point r₀ on it and a unit normal n (a direction perpendicular to it). The height of the sphere centre above the plane is k = n · (c − r₀). If k ≥ r, no collision. If k < r, collision, with depth r − k and contact point c − k·n.
+Example from the note: ground y = 0, n = (0, 1, 0), c = (2, 0.7, 1), r = 1. k = 0.7 and 0.7 < 1, so collision. Depth = 0.3. Contact point = (2, 0, 1).
+
+In the exam: "Do these two boxes or spheres collide? Show steps."
+Full detail: Part 7 below (7.1 to 7.4).
+
+**Idea 13: Shadows and the separating axis theorem**
+
+Hold two objects in front of a lamp. If their shadows on a wall do not overlap, the objects are apart. The **separating axis theorem (SAT)** says the same: two convex shapes are apart if some direction exists where their shadows do not overlap. A shadow on an axis is found with the dot product: project each corner onto the axis, keep the smallest and largest number.
+
+Recipe: for each edge normal of both shapes, get both shadows. If one pair has a gap, stop: not colliding. If every axis overlaps, colliding. SAT works for convex shapes only. The AABB test is SAT with axes x, y and z.
+
+Example from the note: square A with corners (0, 0), (2, 0), (2, 2), (0, 2) and a diamond B. On axis (1, 1), A gives [0, 4] and B gives [4.6, 7.0]. Since 4 < 4.6, there is a gap, so no collision.
+
+In the exam: "Explain and illustrate the separating axis theorem."
+Full detail: Part 7 below (7.5 and 7.6).
+
+**Idea 14: Broad phase, narrow phase and the BVH**
+
+Checking every pair is slow. Pairs = n(n − 1)/2. For 20 objects that is 20 × 19 / 2 = 190. For 50 objects it is 1225. For 1000 it is 499 500.
+
+So the work has two steps. The **broad phase** uses cheap bounding volumes to throw away pairs that cannot touch. Its answer is "maybe" or "definitely not". It may give false alarms, never a missed hit. The **narrow phase** runs the exact test on the pairs that are left. It gives yes or no, plus the contact point, normal and depth. Broad phase does not change the worst-case complexity. It eases the workload.
+
+A **BVH** (bounding volume hierarchy) is a tree of boxes inside boxes. To query it, start at the root. If the query box does not overlap a node, skip the whole subtree (a node and everything below it). Build it by top-down splitting: find one box around everything, split along the longest axis into two halves, and repeat. Note example: objects O1 [0, 1], O2 [2, 3], O3 [6, 7], O4 [8, 9] give a root [0..9], then [0..3] and [6..9], then the four leaves. A query box at x 6.5..6.8 skips O1 and O2 together.
+
+In the exam: "Explain broad and narrow phase. Why are both needed?"
+Full detail: Part 8 below.
+
+**Idea 15: Tunnelling and swept shapes**
+
+The game checks for collisions only at each time step. A small or fast object can be in front of a thin wall at one step and behind it at the next. No check ever sees an overlap, so it passes through. The official word is **tunnelling**.
+
+The safe condition (from the note): v·Δt ≤ w + 2r, where w is the wall thickness and r is the ball radius. Example: r = 0.1 m, w = 0.2 m, Δt = 0.02 s. The zone is 0.2 + 2 × 0.1 = 0.4 m. The safe speed is 0.4 / 0.02 = 20 m/s. A 50 m/s ball moves 1 m per step, so it can skip the wall.
+
+Naive fixes: make the object bigger, make it slower, or shorten the time step. They change the game or cost time, and give no guarantee. The better fix is a **swept shape**: the union of the shape at the old and new positions. A swept sphere is a capsule. Swept shapes can still give false positives. In Unity, use continuous collision detection (tests that cover the whole path) or a ray cast (a line shot out that reports the first thing it hits).
+
+In the exam: "Explain and illustrate tunnelling and its fixes."
+Full detail: Part 9 below.
+
+**Idea 16: Breaking things with Voronoi diagrams**
+
+Smashing a wall into believable pieces needs an automatic rule. Scatter points called **seeds** in the object. Each point of space belongs to its nearest seed. The area owned by one seed is a **Voronoi cell**, and each cell becomes a piece.
+
+To build it, first make a **Delaunay triangulation** (a net of triangles over the seeds in which no seed lies inside any triangle's circumcircle) with the **Bowyer-Watson algorithm**: (1) draw a super triangle around all seeds; (2) for each seed, delete every triangle whose **circumcircle** (the circle through its three corners) contains that seed; (3) join the seed to the edges of the hole; (4) at the end, delete the super triangle. Then the circumcentres of the triangles are the corners of the Voronoi cells. Join circumcentres of neighbouring triangles.
+
+Note example: triangle (0, 0), (4, 0), (0, 4) has circumcentre (2, 2) and radius 2.828. Seed (3, 3) is 1.414 away, so inside, and the triangle is deleted. Seed (5, 5) is 4.243 away, so outside, and the triangle stays.
+
+Every cell is convex, so each piece is cheap to simulate. Put more seeds near the impact for small shards there.
+
+In the exam: "How do you break a wall into pieces?"
+Full detail: Part 10 below.
+
+**Smaller topics you should recognise**
+
+- **Steering** (Part 5): an agent computes a desired velocity and nudges its velocity toward it. Seek, flee, pursue, evade, wander. Hook: "PEW, OW, QC".
+- **Position-Based Dynamics** (2.4): a newer method for cloth that moves points directly to meet rules.
+- **Water simulation** (2.5) and **Newton's three laws** (2.1): fluids are forces with many particles; every force has an equal opposite force.
+- **Other integrators** (3.6): semi-implicit Euler (velocity first), Verlet and RK4. Names only.
+- **8-DOP and k-DOP** (6.2): a box with its corners cut off.
+- **Other broad-phase structures** (8.7): uniform grid, quadtree and octree, KD-tree, sweep and prune.
+- **Fortune's algorithm** (10.3): builds 2D Voronoi diagrams only. Name and limit only.
+- **Compute shader** (Part 11): a GPU program that does the same small calculation for thousands of particles in parallel. The shader on slide 87 uses a spring-and-dashpot (a damper) **penalty force** and `max(0, ...)` so a contact only pushes.
+- **Baked physics** (11.3): run the simulation once and play back the saved result.
+- **Triggers, ray casts and collision response** (Part 12): a trigger lets things pass but reports it. A ray cast shoots a line and returns the first hit and its normal. Response uses an impulse j (the instant push) = −(1 + e)·v_n / (1/m_A + 1/m_B), where e is the bounciness (0 no bounce, 1 perfect bounce) and v_n is the closing speed along the normal. The note works Q8 fully.
+- **Contact normal** (12.3): n · up = 1 for flat floor, about 0 for a wall, −1 for a ceiling seen from below.
+
+### 4. How to answer the exam questions, step by step
+
+**Recipe A: Projectile or ledge ("where does it land?")**
+1. Write a table: horizontal given and find, vertical given and find.
+2. Vertical first: use Δy = v_iy·t + ½·a_y·t² (or v_fy² = v_iy² + 2·a·Δy) to get the time.
+3. Horizontal second: Δx = v_x × t.
+4. Check the signs: up is positive, a_y = −9.8, falling 8 m is Δy = −8.
+
+Worked: see Idea 3 (t = 1.28 s, Δx = 12.8 m).
+
+**Recipe B: Euler by hand**
+1. Write h, p₀, v₀ and a = F / m.
+2. Each step: p_new = p_old + h × v_old, then v_new = v_old + h × a. Use the old velocity for the position.
+3. Compute the exact answer with the kinematic equation.
+4. Say "error creep" and give two fixes: smaller step (Δt = h/n) and FixedUpdate.
+
+Worked (Q4 of the note): 2 kg crate, a = (2, −9.8, 0), h = 0.02. After step 2: p2 = (0.1208, 4.99608, 0) and v2 = (3.08, −0.392, 0). Exact position: (0.1216, 4.99216, 0). The error is (−0.0008, 0.00392, 0).
+
+**Recipe C: Do two shapes collide?**
+1. Pick the right test: AABB (intervals), sphere-sphere (distance), sphere-plane (k).
+2. Write the numbers for each axis or each distance.
+3. Compare with ≤ and state the answer.
+4. If asked, give the depth, the normal and the contact point.
+
+Worked (Q5 (a) of the note): P min (−1, 0, −1), max (1, 2, 1). Q min (0.5, 1.5, 1.2), max (2.5, 3, 3). x and y overlap. On z, e_P = 1 < b_Q = 1.2, so they are separated. No collision.
+
+**Recipe D: Force or impulse, which ForceMode?**
+1. Ask: continuous push or instant push?
+2. Ask: should mass matter?
+3. Pick from the 2 × 2 table and add the formula.
+
+Model answer frame: "A jetpack pushes every frame and mass matters, so use **Force**. A cannon is an instant push that depends on mass, so use **Impulse**."
+
+**Recipe E: "Explain broad and narrow phase" or "tunnelling"**
+Frame: "X is ... It is needed because ... Example: ... Fix or result: ..."
+
+Model answer, broad phase: "Testing every pair needs n(n−1)/2 tests (20 objects give 190). Most pairs are far apart. The broad phase uses cheap boxes to keep only pairs that might touch. The narrow phase tests those pairs exactly. The broad phase gives no missed hits but may give false alarms, and the narrow phase removes them."
+
+Model answer, tunnelling: "Collision is tested only at time steps. A fast, small object can jump through a thin wall between two steps. A ball is safe only if v·Δt ≤ w + 2r. Naive fixes are a bigger object, a lower speed or a shorter step. The better fix is a swept shape."
+
+**Recipe F: "Which collider?" (action RPG)**
+Frame: "Use a capsule for the character because it (1) fits a tall body, (2) slides over steps and walls, (3) does not change when the character turns, and (4) is cheap. Use boxes or capsules as triggers for weapons. Use mesh colliders only for static scenery."
+
+**Recipe G: Collision response of two spheres (Q8)**
+1. Detect: d < r_A + r_B. Normal n = (c_B − c_A)/d.
+2. Closing speed v_n = (v_B − v_A)·n. If it is positive, they are already separating.
+3. j = −(1 + e)·v_n / (1/m_A + 1/m_B).
+4. v_A' = v_A − (j/m_A)·n and v_B' = v_B + (j/m_B)·n.
+
+Worked: d = 1.8 < 2, n = (1, 0, 0), v_n = −4, j = 6 / 1.5 = 4, v_A' = 3 − 2 = 1 and v_B' = −1 + 4 = 3. Check: momentum (mass × velocity, added up) is 5 before and 5 after.
+
+### 5. Quick check
+
+1. What is acceleration in one sentence?
+Answer: how fast the velocity changes (change of velocity per second).
+
+2. A player runs off a ledge at 10 m/s and the fall takes 1.28 s. How far does he land from the edge?
+Answer: Δx = 10 × 1.28 = 12.8 m. Horizontal uses the time from the vertical part.
+
+3. Which equation do you use for the new position with constant acceleration?
+Answer: Δp = v·Δt + ½·a·(Δt)². Do not drop the Δt.
+
+4. F = 10 N and m = 2 kg. What is a?
+Answer: a = F / m = 5 m/s².
+
+5. Why is physics code put in FixedUpdate()?
+Answer: the time step is fixed (0.02 s by default), so error creep is steady and a slow frame cannot cause one huge step.
+
+6. Which ForceMode adds f to the velocity and ignores mass and time?
+Answer: VelocityChange (v += f).
+
+7. How many pairs are there among 20 objects?
+Answer: 20 × 19 / 2 = 190.
+
+8. Do two AABBs collide if they overlap on the x axis only?
+Answer: no. They must overlap on every axis (x, y and z).
+
+9. A sphere has k = 0.7 above a plane and r = 1. Collision? Depth?
+Answer: yes, since 0.7 < 1. Depth = 1 − 0.7 = 0.3.
+
+10. A ball of radius 0.1 m hits a 0.2 m wall with Δt = 0.02 s. What is the largest safe speed?
+Answer: 0.4 / 0.02 = 20 m/s.
+
+### 6. Where to go next
+
+1. Read the `★` Parts of this note in order: Part 1 (1.2, 1.3, 1.5, 1.6, 1.7), Part 2 (2.1, 2.3, 2.4, 2.6), Part 3 (3.2, 3.4, 3.5), Part 4 (4.1, 4.2, 4.4), Part 6 (6.1, 6.2, 6.3, 6.5), Part 7 (7.1, 7.2, 7.4, 7.6), Part 8, Part 9, Part 10 (10.2, 10.4 to 10.6), Part 11 (11.1, 11.2) and Part 12 (12.1, 12.3, 12.5).
+2. Do Group J (Physics) in `5 - Calculation Drills.md`.
+3. Do the section "Lecture 10 — Game Physics" in `6 - MC Question Bank.md`.
+4. Try the physics questions in `3 - Mock Exam A.md` and `4 - Mock Exam B.md`.
+5. Study the three real past-paper questions in this note's "How this gets examined" section: Q1 (collider choice), Q2 (the (0, 1, 0) normal) and Q3 (the "ascend" feature). Then work Q4 to Q10 by hand and check your answers against the model answers.
+6. Finish with "Common mistakes" and "Check yourself" at the end of this note.
+
+---
+
 ## The lecture in one minute
 
 - **Kinematics** describes motion without asking what causes it. With constant velocity, Δp = v·Δt. With constant acceleration, Δp = v·Δt + ½·a·(Δt)². A 2D throw is solved as two separate 1D problems (horizontal and vertical) that share the same time t.
@@ -76,6 +420,10 @@
 
 ## Part 1 — Kinematics (slides 2–12)
 
+> **In plain words.** This part is about where an object is at a given time, using only position, velocity and acceleration. It never asks what pushes the object. Think of reading a car's trip log, not looking under the bonnet. The exam asks for a ledge or projectile calculation and the Bezier-curve question.
+>
+> **Words in this part.** *kinematics* = the maths of motion, without forces. *position p* = where an object is. *velocity v* = how fast position changes, with a direction. *acceleration a* = how fast velocity changes. *Δ (delta)* = a change in something. *Δt* = a length of time. *Δp* = displacement, the change of position. *m/s* = metres per second. *m/s²* = metres per second, each second. *Time.deltaTime* = how long the last frame took. *frame-rate independent* = same speed on fast and slow machines. *component* = one part of a velocity, such as horizontal. *cos, sin* = functions that split a slanted speed into two parts. *Bezier curve* = a smooth curve drawn from control points. *parameter u* = a number from 0 to 1 along a curve. *arc length* = the distance measured along a curve. *inverse kinematics* = finding joint angles that put a hand at a goal.
+
 ### 1.1 What kinematics is (slides 2, 3)
 
 Slide 2 titles the section "Kinematics — Move for move sake". Kinematics answers "where is the object at time t?" using only position, velocity and acceleration. It does not ask why the object moves, so there is no mass and no force.
@@ -83,6 +431,8 @@ Slide 2 titles the section "Kinematics — Move for move sake". Kinematics answe
 Slide 3 is a recall of **inverse kinematics** from the animation lecture: "given the desire position of the end effector, calculate all the angles needed", drawn as a 2D arm with a base, three joint angles θ₁, θ₂, θ₃ and a red end effector, with the formula θ = f⁻¹(x). The point of the recall is the word: in both places "kinematics" means the geometry of motion with no forces.
 
 ### 1.2 The equations ★ (slide 4)
+
+> **How to read this.** Each letter is a quantity: p position, v velocity, a acceleration, t time. Δt is a time span and Δp is the change of position. Step 1: write what you are given and what you want. Step 2: pick the one equation that contains exactly those letters. Step 3: put the numbers in. Use Δp = v·Δt when speed is constant. Use Δp = v·Δt + ½·a·(Δt)² when acceleration is constant. Do not drop the Δt after v. Use v_f² = v_i² + 2·a·Δp when you do not know the time (i means start, f means end).
 
 Slide wording: "**Goal**: determine an object's position p at time t. **Assumption**: the velocity v or acceleration a is constant."
 
@@ -150,6 +500,8 @@ The trap is the unit: the time must be converted to hours because the answer is 
 
 ### 1.5 2D motion: running off a ledge ★ (slides 7–9)
 
+> **How to read this.** Split the motion into two separate problems. Gravity acts only down, so a_y = −9.8 and a_x = 0. Step 1: write a table of what is given and what you want for horizontal and for vertical. Step 2: solve vertical first to get the time t in the air. Here Δy = −8 because the player ends 8 m lower, and up is positive. Step 3: use that t in the horizontal part, Δx = v_x × t. The letter i in v_iy means initial (at the start).
+
 Problem solved: where does a jumping or falling object land? The trick is that horizontal and vertical motion are independent. Gravity only acts vertically.
 
 ```
@@ -199,6 +551,8 @@ v_x = Δx / t   →   Δx = v_x · t = 10 × 1.28 = 12.8 m
 
 ### 1.6 2D motion: jumping at an angle ★ (slides 10, 11)
 
+> **How to read this.** The launch speed is slanted, so first split it. The horizontal part is speed × cos θ. The vertical part is speed × sin θ. The letter θ (say 'theta') is the launch angle. Step 1: split the speed. Step 2: find the final vertical speed with v_fy² = v_iy² + 2·a·Δy, and take the negative root because the player moves down at landing. Step 3: get the time from v_fy = v_iy + a_y·t. Step 4: Δx = v_x × t. Remember: vertical gives the time, horizontal uses the time.
+
 Same ledge, but now the player leaves at 10 m/s at 30° above the horizontal. First split the launch velocity into components:
 
 ```
@@ -229,6 +583,8 @@ Horizontal:
 Memory hook for both problems: **"vertical gives the time, horizontal uses the time."**
 
 ### 1.7 The Bezier question ★ (slide 12)
+
+> **How to read this.** The curve parameter u is not distance. Step 1: distance travelled is s = v·t (speed times time). Step 2: sample the curve at many u values, and add straight-line lengths to build a table of u and total length. Step 3: find the two table rows that s lies between and interpolate (mix linearly) to get u. Step 4: put that u into the Bezier formula B(u) to get the position. P₀ to P₃ are the four control points.
 
 Slide wording: "Given a Bezier curve, and that I have an object walking on it with velocity v, how do I know where I would be given time t?" The picture is a cubic Bezier with control points P₀, P₁, P₂, P₃. The slide gives no answer; it is asked in class. The same idea has been a past-paper question (a car at constant speed on a Bezier curve).
 
@@ -263,7 +619,13 @@ Note that u = 0.3561 while the object has covered 3/7.80 = 38% of the length; u 
 
 ## Part 2 — Dynamics: force, springs, cloth, water, rigid bodies (slides 13–20)
 
+> **In plain words.** Dynamics works out motion from forces. A heavy trolley and a light trolley with the same push speed up differently, because mass matters. The exam asks for F = m·a, a spring force, the three kinds of cloth springs and what a rigid body is.
+>
+> **Words in this part.** *dynamics* = motion worked out from forces and mass. *force F* = a push or pull, measured in newtons (N). *mass m* = how much matter an object has, in kilograms. *net force* = all forces added together as vectors. *spring constant k* = how stiff a spring is, in N/m. *x* = how far a spring is stretched from rest. *restoring force* = a force that pulls back to the rest position. *damping* = a force against velocity that makes motion die out. *c* = the damping coefficient, how strong the damping is. *structural spring* = joins direct neighbours, stops stretching. *shear spring* = joins diagonal neighbours, stops skewing. *bend spring* = joins masses two steps apart, stops folding. *Position-Based Dynamics (PBD)* = cloth method that moves points to meet rules. *rigid body* = an object that never bends or stretches. *centre of mass (centroid)* = the one point that stands for the whole object. *torque τ* = a turning force. *angular velocity ω* = how fast something spins. *moment of inertia I* = how hard an object is to spin.
+
 ### 2.1 Force ★ (slide 14)
+
+> **How to read this.** F = m·a: force equals mass times acceleration, so a = F / m. For one time step Δt: Δa = F / m is the acceleration, Δv = F·Δt / m is the change of velocity, and Δp = F·(Δt)² / m is the change of position. Step 1: divide force by mass. Step 2: multiply by Δt to get the new speed change. Step 3: multiply again by Δt for the move. Example from the note: F = 10 N, m = 2 kg, Δt = 0.02 s give 5 m/s², 0.1 m/s and 0.002 m.
 
 Section title (slide 13): "Dynamics — Simulating Real Physics". Kinematics needed someone to hand us the velocity or the acceleration. Dynamics works the acceleration out from forces.
 
@@ -319,6 +681,8 @@ Method: add all force vectors to get the net force, then a = F_net / m.
 Worked example (my numbers): driving force 3000 N forward, friction 600 N and air resistance 400 N backward, mass 1000 kg. Weight and reaction cancel vertically. F_net = 3000 − 600 − 400 = 2000 N, so a = 2000 / 1000 = 2 m/s² forward.
 
 ### 2.3 Spring-mass system ★ (slide 16)
+
+> **How to read this.** Two forces act on the mass. Spring force F_s = −k·x: k is the stiffness and x is the stretch. The minus sign means it points back to rest. Damping force F_d = −c·v: c is the damping strength and v is the speed. Step 1: compute F_s. Step 2: compute F_d. Step 3: add them to get F. Step 4: a = F / m. Example: k = 50, x = 0.2, c = 2, v = 3, m = 2 give −10, −6, −16 and a = −8 m/s².
 
 Problem solved: make things bounce back to a rest shape (ropes, hair, cloth, soft bodies, car suspension).
 
@@ -400,6 +764,10 @@ Contrast: cloth and water are **non-rigid** (every part moves on its own, many s
 
 ## Part 3 — Simulating over time: Euler's method and error creep (slides 21–26)
 
+> **In plain words.** A computer cannot follow a smooth path. It jumps forward in small steps, like pressing "next" on a flip book. Each jump is a little wrong, and the errors add up. The exam asks you to do Euler steps by hand and to explain error creep and its fix.
+>
+> **Words in this part.** *vector field* = an arrow at every place showing the push there. *tangent* = a straight line that touches a curve and shows its slope. *time-stepped simulation* = the world moves forward in small time jumps. *Euler's method* = new value = old value + step × slope now. *h* = the step size, the time of one step. *y(i)* = the value at step number i. *F(t(i))* = the slope (rate of change) at step i. *error creep* = small step errors that pile up over time. *FixedUpdate()* = the Unity function for physics code, run at fixed intervals. *Δt = h/n* = cut a step h into n smaller steps. *deterministic* = gives the same result every run. *integrator* = a method that steps a simulation forward. *semi-implicit Euler* = update velocity first, then position. *Verlet, RK4* = other, more accurate stepping methods.
+
 ### 3.1 The world as a vector field (slides 21, 22)
 
 "How can we predict long-term behavior given force? Or rather, can we be sure that our physics simulator is correct?"
@@ -409,6 +777,8 @@ Slide 21 asks you to "imagine that this world is a vector field of Force": a gri
 So the true path is a smooth curve, but the computer can only take straight jumps of one time step. The question is how to make the jumps.
 
 ### 3.2 Euler's method ★ (slide 23)
+
+> **How to read this.** In y(i+1) = y(i) + h·F(t(i)), y is the value you track, i is the step number, h is the step size, and F is the slope now. Say it as: new = old + step × slope. For a moving object do it twice. Step 1: p(i+1) = p(i) + h·v(i), the position moves with the old velocity. Step 2: v(i+1) = v(i) + h·a, the velocity changes with the acceleration a = F/m. Repeat for each step. Then compare with the exact answer to see the error.
 
 "Use the tangent at the current point to estimate the next point."
 
@@ -472,6 +842,8 @@ n=3: y3 = 0.4737 + 0.17 × 2 × (−0.66) × 0.4737 = 0.3674    x3 = −0.49
 The true values are 0.733, 0.569 and 0.468, so the gap grows every step. That growing gap is the next slide.
 
 ### 3.4 Error creep ★ (slide 25)
+
+> **How to read this.** Each Euler step goes straight along the tangent, so it lands a little outside the true curved path. The next step starts from that wrong place, so the error grows each step. In the orbit check, the radius grows by a factor √(1 + h²) each step. Here √ means square root and h is the step size. A smaller step means less creep.
 
 "Here, let us assume there is a Force field that will keep the object in orbit. If the step is too large, the object will gradually leave the orbit. Error accumulates the degree of which depends on the step size. The accumulation of error is called **error creep**."
 
@@ -541,6 +913,10 @@ The falling ball again with semi-implicit Euler (velocity first): v₁ = −0.98
 
 ## Part 4 — Force vs impulse, kinematics vs dynamics (slides 27–31)
 
+> **In plain words.** A force is a push that lasts. An impulse is a sudden hit in one frame, like a kick. Unity gives four ForceModes that sort pushes by mass and time. The exam asks which mode fits a situation, and how kinematic and dynamic objects differ.
+>
+> **Words in this part.** *impulse* = an instant push that changes velocity at once. *momentum* = mass times velocity, the "amount of motion". *ForceMode* = the Unity setting that says how a push is applied. *AddForce* = the Unity call that pushes a rigid body. *time dependent* = uses dt, so it acts over time. *mass dependent* = divides by mass, so heavy things change less. *kinematic* = an object you move yourself, ignoring forces. *dynamic* = an object moved by forces and collisions. *dt* = the time step. *non-rigid body* = an object that can bend, such as cloth. *calculus* = advanced maths about change.
+
 ### 4.1 Force vs impulse ★ (slide 27)
 
 | Force | Impulse |
@@ -568,6 +944,8 @@ The graph on the slide plots force F (N) against time t (ms) for a collision: ze
 (Extra, beyond the slides, for the formula.) Impulse J = F·Δt = m·Δv, so Δv = J / m. A game does not simulate the 40 ms hill; it applies the whole area in one frame.
 
 ### 4.2 Unity ForceMode ★ (slides 27, 28)
+
+> **How to read this.** Four modes, f is the number you pass in, v is the velocity, m is mass and dt is the time step. Force: v += f·dt/m. Acceleration: v += f·dt. Impulse: v += f/m. VelocityChange: v += f. Ask two questions. Is it continuous? Then use dt. Does mass matter? Then divide by m. With f = 10, m = 2, dt = 0.02 the results are 0.1, 0.2, 5 and 10.
 
 "Choose the right ForceMode when using Unity." The Unity table on both slides:
 
@@ -619,6 +997,10 @@ In games: a moving platform, a scripted door or a simple character controller is
 ---
 
 ## Part 5 — Steering (slides 32–34)
+
+> **In plain words.** Steering moves a character by changing its velocity a little each step, instead of planning the whole route. It is like a driver who only turns the wheel toward the goal. The exam can ask for the behaviour names or one seek calculation.
+>
+> **Words in this part.** *steering* = moving an agent by adjusting its velocity each step. *agent* = a computer-controlled character. *localized path finding* = choosing a direction from what is nearby only. *seek* = move toward a target. *flee* = move away from a target. *pursue, evade* = chase or run from a moving target. *wander* = drift around smoothly at random. *desired velocity* = the velocity the agent wants right now. *normalize* = change a vector to length 1. *truncate* = cut a vector down to a maximum length. *max_speed, max_force* = limits on speed and on turning push. *A\** = a method that plans a whole route.
 
 "Playing with velocity and force is also another way to enable '**localized path finding**'." Instead of planning a whole route (as A* does), the agent only decides, each step, how to change its velocity based on what is near it.
 
@@ -673,6 +1055,10 @@ The agent does not snap to face the target; it curves toward it over several ste
 ---
 
 ## Part 6 — Collision shapes and bounding volumes (slides 35–40)
+
+> **In plain words.** To check touching quickly, the game replaces a detailed model with a simple shape. Like checking two parcels instead of the toys inside. The exam asks which shape to choose and why, and how the shapes compare.
+>
+> **Words in this part.** *collision detection* = finding out whether objects overlap. *collision primitive* = a simple shape such as a sphere or box. *convex* = no dents, so any line between two points stays inside. *concave* = has a dent or hole. *convex hull* = the tightest convex shape around a mesh. *bounding volume (BV)* = a simple shape that contains an object fully. *culling* = throwing away what is not needed. *sphere* = a ball shape, stored as centre and radius. *AABB* = axis-aligned bounding box, a box that never turns. *OBB* = oriented bounding box, a box that turns with the object. *8-DOP* = a box with its corners cut off. *canonical axes* = the x, y and z directions. *min, max* = the smallest and largest corner of a box. *half-length* = half the size of a box along one direction.
 
 Section title (slide 35): "Collision Detection — Checking for Collision". The question is simple: do two objects overlap right now? The hard part is doing it fast.
 
@@ -730,6 +1116,8 @@ Memory hook, left to right: **"Some Animals Often Dig Caves"** = Sphere, AABB, O
 
 ### 6.3 Axis-aligned bounding box, AABB ★ (slide 38)
 
+> **How to read this.** An AABB can be stored two ways: Min and Max corners, or centre Position and Size. To convert: Min = Position − Size/2 and Max = Position + Size/2. Step 1: halve each size. Step 2: subtract and add to the centre on each axis. Example: Position (2, 1, 0), Size (4, 2, 2) give Min (0, 0, −1) and Max (4, 2, 1). To build one from a mesh, take the smallest and largest x, y and z of all vertices.
+
 "A rectangular box that fully encapsulate an object with all sides paralleling the canonical axes (x, y, z)."
 
 The picture labels the two ways to store it: the corners **Min** and **Max**, or the centre **Position** plus **Size.x, Size.y, Size.z**.
@@ -766,7 +1154,13 @@ Picture only: a wireframe robot. Upright, its AABB fits well. Rotated, the AABB 
 
 ## Part 7 — The intersection tests (slides 41–46)
 
+> **In plain words.** These are the exact recipes to decide whether two shapes touch. Each one turns the question into a few numbers to compare. The exam asks you to run them by hand and show the steps.
+>
+> **Words in this part.** *interval* = a range from a start number to an end number. *b, e* = begin and end of an interval. *centre c* = the middle point of a sphere. *radius r* = distance from the centre to the surface. *d* = the distance between two centres. *penetration depth* = how far two shapes overlap. *contact normal n* = a direction pointing from one shape to the other. *contact point* = the place where they touch. *plane* = a flat surface that goes on forever. *r₀* = a known point on the plane. *normal n* = a unit direction perpendicular to a plane. *signed distance k* = distance to a plane, positive in front, negative behind. *dot product ·* = one number showing how much two directions agree. *projection* = the shadow of a shape on an axis. *separating axis* = a direction where two shadows do not overlap. *SAT* = short for separating axis theorem. *hyperplane* = a line in 2D, a flat sheet in 3D. *GJK* = another test for convex shapes. *Minkowski difference* = a shape built from two shapes, used by GJK.
+
 ### 7.1 AABB against AABB ★ (slide 41)
+
+> **How to read this.** On one axis, each box is an interval from b (begin, its min) to e (end, its max). Two intervals overlap when b_i ≤ e_j and b_j ≤ e_i. Step 1: check x. Step 2: check y. Step 3: check z. If any axis shows a gap, stop: no collision. The boxes collide only if all three axes overlap. The letters i and j just name the two boxes.
 
 "Simply check for each dimension." Project both boxes onto one axis. Each box becomes an interval from b (begin, the min) to e (end, the max). The slide draws the four possible cases for box i and box j:
 
@@ -811,6 +1205,8 @@ x:  A [1, 4]   C [5, 7]    e_A = 4 < b_C = 5  → separated on x  →  no collis
 ```
 
 ### 7.2 Sphere against sphere ★ (slide 42)
+
+> **How to read this.** c_A and c_B are the two centres, r_A and r_B the radii. Step 1: find d, the distance between centres, d = |c_B − c_A|. The bars mean "length of". Step 2: they collide if d ≤ r_A + r_B. Or compare d² with (r_A + r_B)² to avoid a square root. Step 3: depth = r_A + r_B − d. Step 4: normal n = (c_B − c_A)/d. The good contact point splits the centre line in the ratio of the radii.
 
 The three bullets printed on this slide ("Make small objects larger / Make objects go slower / Shorter time step") are a copy of slide 67 and do not belong to the test. The content is in the picture: two circles with centres c_A, c_B and radii r_A, r_B, drawn apart (top) and overlapping (bottom).
 
@@ -866,6 +1262,8 @@ It says: the vector from r₀ to any point of the plane is perpendicular to n. F
 
 ### 7.4 Sphere against plane ★ (slide 44)
 
+> **How to read this.** The plane has a point r₀ and a unit normal n. The sphere has centre c and radius r. Step 1: k = n · (c − r₀), the height of the centre above the plane. Step 2: if k ≥ r, there is no collision. Step 3: if k < r, there is a collision. Depth = r − k, contact point = c − k·n, and the normal is n. The normal must have length 1, or k is not a distance.
+
 "Draw a line between r₀ and c" (c = sphere centre, r = radius). The height of the centre above the plane is
 
 ```
@@ -909,6 +1307,8 @@ contact point = (2, 0.7, 1) − 0.7·(0, 1, 0) = (2, 0, 1)        normal = (0, 1
 Projecting a point p onto an axis with direction a gives one number, p · a (the position of its shadow on that axis). Project every corner of a box, keep the smallest and largest number, and the box becomes an interval, just like in the AABB test. The slide shows a tilted blue box and an upright cyan box projected on a slanted axis twice: once the two shadow intervals overlap ("overlap", red), once there is a gap ("separation", green).
 
 ### 7.6 Separating axis theorem, SAT ★ (slide 46)
+
+> **How to read this.** SAT works for convex shapes only. Step 1: list the axes, which are the edge normals of both shapes. Step 2: for each axis, compute vertex · axis for every corner of each shape, and keep the smallest and largest number. That gives two intervals (shadows). Step 3: if the intervals have a gap (maxA < minB or maxB < minA), stop: no collision. Step 4: if no axis shows a gap, the shapes collide.
 
 - "If the two shapes are separated, there must exists a hyperplane (line in 2D) to separate them."
 - "Check the normals for all faces (edges in 2D) for the separating axis."
@@ -957,6 +1357,10 @@ Note that an AABB-only test (the first two axes) would have reported a collision
 ---
 
 ## Part 8 — Broad phase, narrow phase and the BVH (slides 47–63)
+
+> **In plain words.** Testing every pair of objects is far too slow. So the game first throws away pairs that are clearly far apart, then tests only the rest carefully. Like checking a few suspects, not the whole town. The exam asks you to explain both phases and why both are needed.
+>
+> **Words in this part.** *pair* = two objects tested against each other. *n(n−1)/2* = the number of pairs among n objects. *O(n²)* = work that grows with the square of the object count. *broad phase* = a cheap filter that removes pairs that cannot touch. *narrow phase* = the exact test on the pairs that are left. *false positive* = a "maybe" that turns out to be no. *false negative* = a real hit that was missed. *spatial data structure* = a way to store objects by where they are. *BVH* = bounding volume hierarchy, a tree of boxes inside boxes. *node* = one box in the tree. *leaf* = a node with no children. *subtree* = a node and everything below it. *space partitioning* = cutting space into regions. *KD-tree, quadtree, octree, R-tree* = other tree ways to sort space. *top-down splitting* = building the tree by splitting one big box. *collision response* = what happens after a hit: push apart and change speed. *humanoid* = a human-shaped character.
 
 ### 8.1 Why testing everything is too slow ★ (slide 47)
 
@@ -1051,6 +1455,8 @@ If the bullet's box does not touch C, the starburst and the triangle are never l
 
 ### 8.5 Building the BVH ★ (slides 55–59)
 
+> **How to read this.** Top-down splitting builds the tree from the outside in. Step 1: make one box around everything (the global AABB). Step 2: find its longest axis. Step 3: split the box in the middle of that axis into two halves. Step 4: repeat inside each half until each node holds one object. For a query, start at the root and skip any node the query box does not overlap.
+
 "**Top Down Splitting**: A simple way to build the BVH":
 1. "(Optional) Create an AABB for each object"
 2. "Find a global AABB to fill in all the geometry"
@@ -1116,6 +1522,10 @@ Slide 47 names "KD-Trees, Quad-Trees, R-Trees"; slide 52 draws strips; the code 
 
 ## Part 9 — Tunnelling and swept shapes (slides 64–70)
 
+> **In plain words.** The game looks at the world only at each time step, like photos taken at fixed times. A fast ball can be on one side of a thin wall in one photo and on the other side in the next, so the hit is never seen. The exam asks you to explain this and its fixes.
+>
+> **Words in this part.** *tunnelling* = an object passes through a wall between two time steps. *time step* = the time between two physics updates. *snapshot* = the world at one moment. *swept shape* = a shape smeared along its movement. *union* = everything covered by two shapes together. *w* = wall thickness. *r* = radius of the moving ball. *v·Δt* = the distance moved in one step. *false positive* = a reported hit that did not really happen. *time of impact* = the moment two objects first touch. *continuous collision detection (CCD)* = tests that cover the whole path of motion. *ray cast* = shooting a line to find the first thing it hits. *capsule* = a cylinder with round ends.
+
 ### 9.1 What tunnelling is ★ (slide 64)
 
 - "A problem with collision checking is that it also depends on the time step."
@@ -1135,6 +1545,8 @@ Three pictures: a ball that is left of a thin wall in one step and right of it i
 The collision test only runs at the sampled moments. Between t2 and t3 the ball crossed the wall, but neither snapshot overlaps the wall, so for the engine nothing happened. This is **tunnelling**.
 
 ### 9.2 What makes it worse ★ (slides 65, 66)
+
+> **How to read this.** A ball of radius r overlaps a wall of thickness w while its centre is inside a zone of length w + 2r. It moves v·Δt each step (v speed, Δt step time). If v·Δt is larger than the zone, a step can jump over it. So the safe condition is v·Δt ≤ w + 2r. Step 1: compute w + 2r. Step 2: divide by Δt to get the largest safe speed. Example: w = 0.2, r = 0.1 give 0.4, and 0.4 / 0.02 = 20 m/s.
 
 - Slide 65: "It is easier for **small** objects to tunnel." Four rows of balls with the same step length but growing size: the three smaller ones jump over the wall, the largest one overlaps it.
 - Slide 66: "It is easier for **faster** (with respect to the FPS) objects to tunnel." Four rows of equal balls with shrinking step length: the fast rows skip the wall, the slowest row hits it.
@@ -1193,6 +1605,10 @@ Slide 69: "However, it can still have **false positives**." Picture: a red shape
 
 ## Part 10 — Voronoi diagrams for fracture (slides 71–84)
 
+> **In plain words.** To break a wall into believable pieces, scatter points in it. Each point owns the area nearest to it, like each shop owning its nearest customers. Each area becomes one piece. The exam asks how to build the pieces and why they suit physics.
+>
+> **Words in this part.** *fracture* = breaking an object into pieces. *seed* = a point that owns one cell. *Voronoi diagram* = space divided into regions, each nearest to one seed. *cell Vᵢ* = the region owned by seed pᵢ. *perpendicular bisector* = the line halfway between two points, at right angles. *Delaunay triangulation* = triangles over the seeds with no seed inside any triangle's circumcircle. *circumcircle* = the circle through a triangle's three corners. *circumcentre* = the centre of that circle. *super triangle* = a huge starting triangle that holds all seeds. *Bowyer-Watson algorithm* = a method that builds a Delaunay triangulation. *cavity* = the hole left when triangles are deleted. *tetrahedron* = a 3D shape with four triangle faces. *Fortune's algorithm* = a 2D-only method for Voronoi diagrams. *convex* = no dents.
+
 ### 10.1 The goal (slides 71, 72)
 
 Section title: "Voronoi Diagrams — For fracture objects". Slide 72 asks "How can we get an effect like the following?" and shows two videos: a wall shattering into chunks when a ball hits it in Unreal, and a destruction demo (NVIDIA Blast, Project Borealis). The problem: cut one solid object into believable pieces automatically.
@@ -1225,6 +1641,8 @@ Worked example: seeds p₁ = (0, 0), p₂ = (4, 0), p₃ = (0, 4). Which cell ho
 "To get the 2D Voronoi Diagrams from random seeds, we can use Fortune's algorithm. It is efficient, but only works in 2D." The picture shows a vertical sweep line moving across the seeds. Know the name and the 2D limit only.
 
 ### 10.4 Bowyer-Watson algorithm ★ (slides 75–81)
+
+> **How to read this.** It builds triangles over the seeds. Step 1: make a super triangle around all seeds. Step 2: add one seed s at a time. Step 3: find every triangle whose circumcircle contains s, and delete them (this leaves a hole). Step 4: join s to every edge of the hole to make new triangles. Step 5: after the last seed, delete every triangle that uses a corner of the super triangle. To test a circle: find the circumcentre and radius, then compare the seed's distance to the centre with the radius.
 
 "To get the 3D Voronoi Diagrams from random seeds, we can use Bowyer-Watson Algorithm. Bowyer-Watson Algorithm does **Delaunay triangulation**. We will learn Bowyer-Watson Algorithm in 2D form for brevity."
 
@@ -1304,6 +1722,10 @@ Slide 84, "Fracture Realism?": "Now that we have learned Voronoi Diagram, how ca
 
 ## Part 11 — Compute shaders for physics (slides 85–88)
 
+> **In plain words.** A GPU can do the same small job for thousands of items at once. Physics on many particles is exactly this kind of job. The exam asks why physics runs in a compute shader and what the shader code does.
+>
+> **Words in this part.** *shader* = a small program that runs on the GPU. *compute shader* = a GPU program that computes data, not pixels. *GPU* = the graphics chip, good at doing many tasks at once. *parallelism* = many calculations at the same time. *buffer* = a block of memory shared by CPU and GPU. *kernel* = the function that runs once per item. *thread* = one worker on the GPU. *particle* = one small point with position and velocity. *penalty force* = a spring push proportional to the overlap. *dashpot* = a damper that removes energy. *stiffness* = how strongly the spring pushes. *penetration* = how far two things overlap. *relVel* = relative velocity, the speed of A compared with B. *max(0, ...)* = the larger of 0 and the value, so never negative. *bodyIndex* = which rigid body a particle belongs to. *baked physics* = a simulation run once and saved as an animation.
+
 ### 11.1 What a compute shader is ★ (slide 86)
 
 - "Shaders are not only for shading, you can also use it to instruct GPU for general task that involves parallelism."
@@ -1312,6 +1734,8 @@ Slide 84, "Fracture Realism?": "Now that we have learned Voronoi Diagram, how ca
 Pictures: the Unity manual page on compute shaders, and a video frame of thousands of coloured balls piled in a box. Physics on many particles is the same small calculation repeated for every particle, which is exactly what a GPU does well. The CPU fills a buffer with particle data, the GPU runs the function (called a **kernel**) once per particle in parallel, and the result comes back in a buffer.
 
 ### 11.2 The code ★ (slide 87)
+
+> **How to read this.** The kernel runs once for each particle A. Step 1: loop over every other particle B and find the distance dist. Step 2: if dist is less than twice the radius, they overlap, so penetration = minDistance − dist. Step 3: the spring force is stiffness × penetration, and the damping force uses the speed along the normal. Step 4: forceMagnitude = max(0, spring − damping), so contacts only push. Step 5: add normal × forceMagnitude to the total. Then check the ground plane the same way, with normal (0, 1, 0).
 
 The kernel is titled "Narrow-Phase Collision & Penalty Forces". It reuses three ideas from earlier parts. Shortened, with the logic kept (the lines that only load pA, pB, stateA and stateB from the buffers are left out; the comments in capitals and the ones naming slides are added, the rest are the slide's own):
 
@@ -1384,6 +1808,10 @@ If A were instead moving away at (−6, 0, 0): dot = +6, dampingForce = 30, forc
 
 ## Part 12 — Colliders, normals, ray casts and collision response in a game engine (extra, beyond the slides)
 
+> **In plain words.** This part is not on the slides but the real past paper asked about it. It covers which collider to use, what a surface normal is, how a ray cast works and how two balls bounce. The exam asks it as a design question and as a calculation.
+>
+> **Words in this part.** *collider* = the collision shape attached to a game object. *capsule collider* = a cylinder with round ends, used for characters. *mesh collider* = a collider that follows every triangle. *trigger* = a collider that reports contact but does not block. *hit box* = a collider that detects attacks. *static* = never moves. *kinematic* = moved by script, pushes others. *dynamic* = moved by forces. *normal* = a length-1 direction at right angles to a surface. *up* = the world up direction (0, 1, 0). *ray cast* = a line shot into the world that returns the first hit. *hit normal* = the surface direction at the hit point. *impulse j* = the instant push in a collision. *coefficient of restitution e* = bounciness, 0 for no bounce and 1 for perfect bounce. *closing speed v_n* = how fast two objects approach along the normal. *μ (say 'mu')* = the friction coefficient. *joint* = a rule that limits how two bodies move together. *ragdoll* = a body of rigid parts joined by joints. *soft body* = a squashable body of masses and springs.
+
 Nothing in this Part is printed on the slides. It is here because the 2023-24 paper asked about colliders, normal vectors and ray casts in an action RPG, and because "Collision Response" is the last box of the slide-49 pipeline with no slide of its own.
 
 ### 12.1 Collider types and what to use them for ★
@@ -1451,6 +1879,8 @@ A **ray cast** shoots a ray p(t) = origin + t·direction into the collision worl
 Related queries: **SphereCast / CapsuleCast** sweep a whole shape along the ray (a swept shape, slide 68); **CheckCapsule / OverlapSphere** ask "is this space empty?".
 
 ### 12.5 Collision response between two spheres ★
+
+> **How to read this.** Symbols: m is mass, v velocity, n the unit normal from A to B, e the bounciness, j the impulse. Step 1: detect with d < r_A + r_B and find n and the depth. Step 2: move the spheres apart along n, the lighter one more. Step 3: closing speed v_n = (v_B − v_A)·n. If it is positive, stop: they already separate. Step 4: j = −(1 + e)·v_n / (1/m_A + 1/m_B). Step 5: v_A' = v_A − (j/m_A)·n and v_B' = v_B + (j/m_B)·n. The mark ' (prime) means "after".
 
 Detection says that two objects overlap. Response decides what happens next: stop the overlap and change the velocities.
 

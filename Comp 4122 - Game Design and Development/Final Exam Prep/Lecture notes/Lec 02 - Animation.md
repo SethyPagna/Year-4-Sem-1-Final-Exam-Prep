@@ -5,6 +5,372 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A game shows things that move: a walking hero, a bending road, a smiling face. Nobody can draw every frame by hand. So we store a few important values and let the computer fill in the rest.
+
+This lecture has one idea behind it. Tie a point to a few **control points** with **weights**. Then move the control points, or change the weights, and the point moves. Think of a puppet: the strings are control points, and the puppet follows when you pull a string.
+
+```
+key frames ─► lerp ─► easing
+        weights tie a point to control points
+   blend shapes (faces)   skeleton + skinning (bodies)   Bezier curves ─► splines (roads)
+   state machine, blend tree, layers                     length, constant speed
+   inverse kinematics: reach a target with a limb
+```
+
+Curves and animation appear in every past paper (11 to 14 marks). Learn them well.
+
+### 2. What you need before you start
+
+- Vectors (a point as a list of numbers): `0a - Basics From Zero.md`, section 3.
+- Lerp (mixing two values): section 9. This lesson also teaches it.
+- Angles, sin, cos, tan and the calculator buttons cos⁻¹ and tan⁻¹: section 4. You need them for inverse kinematics.
+- Cross product (a vector at right angles to two others): section 6. You need it for the road.
+- Matrices (one table of numbers that moves, turns or resizes): sections 7 and 8. You need them for skeletons.
+
+### 3. The ideas, one at a time
+
+**Idea 1: Key frames and in-betweens**
+
+Drawing every picture of a film is too much work. The animator sets only the important poses and the computer makes the pictures between them. The official words are **key frame** (a pose set by hand) and **interpolation** (computing the in-between frames; also called tweening). Any number can be key-framed: a position, a colour, a camera setting.
+
+For 2D games the old way is a **sprite sheet**: one image file that holds all the frames in a grid. One file means one disk read instead of many, which reduces IO (input and output). The **12 Principles of Animation** are rules that make motion look alive. Four links: Pose to Pose is key framing, Follow Through is IK, Slow In and Slow Out is easing, Arc is interpolation.
+
+In the exam: multiple-choice questions on sprite sheets and the principles.
+Full detail: Part 1 below.
+
+**Idea 2: Lerp, the mixing tool**
+
+Mix two paint colours: more of one means less of the other. **Lerp** (linear interpolation) does this with numbers.
+
+```
+P(t) = (1 − t)·P_A + t·P_B          t is between 0 and 1
+```
+
+P_A is the start, P_B is the end, and t says how far you have gone. At t = 0 you get P_A. At t = 1 you get P_B. At t = 0.5 you get the middle. The start gets (1 − t) and the end gets t. The two weights always add to 1. Check by putting t = 0: the answer must be the start.
+
+In a game you know time, not t: `t = elapsed time ÷ total duration`. Lerp works on every component (x, y, z, or red, green, blue) separately.
+
+Tiny example, P_A = (2, 1), P_B = (10, 5), t = 0.25:
+
+```
+P(0.25) = 0.75·(2, 1) + 0.25·(10, 5)
+        = (1.5, 0.75) + (2.5, 1.25) = (4, 2)
+```
+
+In the exam: "What is the colour 0.2 s into a 0.5 s linear fade? Name the technique." Answer: lerp.
+Full detail: Part 2 below.
+
+**Idea 3: Easing, changing the speed**
+
+Plain lerp moves at a steady speed, like a robot. Real things start slowly and stop slowly. An **easing function** f(t) bends t before the lerp: the value is (1 − f(t))·A + f(t)·B, with f(0) = 0 and f(1) = 1. Ease-in (f = t²) starts slow and ends fast. Ease-out (f = 1 − (1 − t)²) starts fast and ends slow. Ease-in-out (f = 3t² − 2t³) is slow, fast, slow.
+
+Tiny example: a panel slides from x = 0 to x = 100 in 1 s. At 0.4 s, linear gives 40. Ease-in gives f = 0.4² = 0.16, so x = 16.
+
+In the exam: multiple choice (which principle is ease-in, ease-out) or a short calculation.
+Full detail: Part 1 below (section 1.5).
+
+**Idea 4: Weights tie, control points move**
+
+This is the common theme. A point is described by weights on some control points. Lerp: two control points, weights (1 − t) and t. **Barycentric coordinates**: three corners of a triangle with weights u, v, w that add to 1. The point is u·P_A + v·P_B + w·P_C. Each weight is the area of the small triangle opposite its corner divided by the whole area.
+
+Tiny example: corners (0, 0), (4, 0), (0, 4) and point (1, 1) give (u, v, w) = (0.5, 0.25, 0.25). Check: 0.5·(0, 0) + 0.25·(4, 0) + 0.25·(0, 4) = (1, 1).
+
+The same pattern is behind blend shapes, skinning, Bezier curves, lattices and cages. You can animate in two ways: change the weights, or move the control points.
+
+In the exam: name the weights and control points in a technique.
+Full detail: Part 2 below.
+
+**Idea 5: Blend shapes (for faces)**
+
+A smile moves only a few vertices. One matrix cannot do this. The artist sculpts the same mesh (the shape built from triangles) in several poses. The official words are **neutral model N**, **pose Pᵢ** and **difference pose Dᵢ = Pᵢ − N** (one offset vector per vertex, a vertex being a corner point of the mesh). A **blend shape** (also morph target or shape key) is stored as these offsets. The result is:
+
+```
+M = N + Σ wᵢ·Dᵢ
+```
+
+M is the final mesh. Σ means "add up over all shapes". wᵢ is the slider value of shape i: 0 is off, 1 is fully on. The weights need not add to 1. Vertices that a shape does not use have offset 0, so shapes can be mixed.
+
+Tiny example: mouth corners at (0, 0) and (3, 0). Smile offsets are (0, 1) at both corners. With w₁ = 0.6, the corner (0, 0) moves to (0, 0) + 0.6·(0, 1) = (0, 0.6).
+
+The same idea gives a character editor: one slider per feature, one weight per slider, and only the weights are saved.
+
+In the exam: "How does a blend shape work?" and "How can the player change face and body?"
+Full detail: Part 3 below.
+
+**Idea 6: A skeleton inside the mesh**
+
+For large moves (walking, jumping) we put a **skeleton** of **joints** (bones) inside the mesh. Moving a joint moves nearby vertices. Characters are built in a **T-pose**: standing with arms straight out. Joints form a tree. Each joint stores only a **local transformation** L: its place and turn relative to its parent. The **world transformation** B is all the L matrices multiplied from the root (the top joint) down.
+
+Tiny example (note's numbers): root moves (0, 1), spine (0, 0.5), arm (0.3, 0). The arm joint rests at (0.3, 1.5). Turn only the spine by 90°. The arm joint becomes (0, 1.5) + (0, 0.3) = (0, 1.8). The arm moved because its parent turned.
+
+In the exam: explain the hierarchy and why a child follows its parent.
+Full detail: Part 4 below (section 4.2).
+
+**Idea 7: Skinning, gluing the mesh to the bones**
+
+**Skinning** (also **binding**) means working out how much each joint affects each vertex. The result is the **skin weights** wᵢ. An artist paints the weights, or an algorithm finds them. **Rigging** is something else: building the skeleton. **Linear Blend Skinning (LBS)** moves the vertex:
+
+```
+p(t) = Σ wᵢ · Bᵢ(t) · Bᵢ⁻¹ · p
+```
+
+Read it from the right. p is the vertex in the T-pose. Bᵢ⁻¹ turns p into "where I am as seen from joint i" (it never changes). Bᵢ(t) carries that to where joint i is now. That gives where the vertex would be if glued to joint i alone. wᵢ and Σ then take the weighted average.
+
+Tiny example (note's numbers). Shoulder at the origin, elbow at (2, 0), vertex p = (3, 0), weights 0.25 (shoulder) and 0.75 (elbow). Bend the elbow 90°.
+
+```
+Shoulder does not move:  (3, 0)
+Elbow: p seen from elbow = (3, 0) − (2, 0) = (1, 0)
+       turn 90°: (0, 1);  add the elbow position: (2, 1)
+p(t) = 0.25·(3, 0) + 0.75·(2, 1) = (2.25, 0.75)
+```
+
+In the exam: explain the LBS terms.
+Full detail: Part 4 below.
+
+**Idea 8: Blend shape or skeleton? And which clip plays?**
+
+Use blend shapes for local, small changes: faces, lip-sync (mouth shapes that match speech), editor sliders. Use skeletal deformation for large jointed motion: walking, running, a sword swing. Real characters use both.
+
+Three Unity tools decide what plays:
+
+- **Animation state machine**: states hold clips, arrows (transitions) have conditions such as "speed > 2.5".
+- **Blend Tree**: mixes whole-body clips by a parameter. Pose = (1 − a)·pose_A + a·pose_B.
+- **Animation layer with a mask α**: B_blended = (1 − α)·B_base + α·B_layer. α is set per joint: α = 0 keeps the base, α = 1 takes the layer.
+
+Tiny example: walking at 2, running at 5, speed 3. a = (3 − 2) ÷ (5 − 2) = 1/3, so pose = 2/3 walking + 1/3 running. Run and slash together: legs α = 0, arms α = 1.
+
+In the exam: pick the tool for a situation (state machine, blend tree, or layer plus mask).
+Full detail: Part 4 (section 4.6), Part 5 and Part 11 below.
+
+**Idea 9: Bezier curves, the position formula**
+
+A **Bezier curve** is a smooth curve made from control points and a number t from 0 to 1. Each t gives one point B(t). Count the control points to pick the formula: 2 is linear, 3 is quadratic, 4 is cubic. The official word **order n** means n + 1 control points.
+
+```
+Quadratic: B(t) = (1 − t)²·P0 + 2(1 − t)t·P1 + t²·P2
+Cubic:     B(t) = (1 − t)³·P0 + 3(1 − t)²t·P1 + 3(1 − t)t²·P2 + t³·P3
+```
+
+The four cubic weights are the **Bernstein basis polynomials**. They add to 1. The curve starts at the first point and ends at the last. It does **not** pass through the middle points; they pull the curve.
+
+Tiny example, quadratic with P0 = (0, 0), P1 = (2, 4), P2 = (4, 0), t = 0.5:
+
+```
+weights: (1 − 0.5)² = 0.25,  2·0.5·0.5 = 0.5,  0.5² = 0.25
+B = 0.25·(0, 0) + 0.5·(2, 4) + 0.25·(4, 0)
+  = (0 + 1 + 1, 0 + 2 + 0) = (2, 2)
+```
+
+The top of the curve is (2, 2), lower than the control point (2, 4). The cubic also has a matrix form (section 6.5) with the same four weights.
+
+In the exam: "Which equation fits 3 (or 4) control points, and why?" Count the points. B(t) is a position; B′(t) is a velocity.
+Full detail: Part 6 below.
+
+**Idea 10: de Casteljau, building a point with lerps**
+
+The **de Casteljau algorithm** finds B(t) with no formula. Lerp each pair of neighbours with the same t. You get one point fewer. Repeat until one point is left.
+
+Tiny example, same quadratic, t = 0.5:
+
+```
+Level 1:  Q0 = lerp(P0, P1) = 0.5·(0, 0) + 0.5·(2, 4) = (1, 2)
+          Q1 = lerp(P1, P2) = 0.5·(2, 4) + 0.5·(4, 0) = (3, 2)
+Level 2:  B  = lerp(Q0, Q1) = 0.5·(1, 2) + 0.5·(3, 2) = (2, 2)
+```
+
+Same answer as the formula. Now the cubic from the note, P0 = (0, 0), P1 = (0, 4), P2 = (4, 4), P3 = (4, 0), t = 0.25. Each lerp is 0.75·first + 0.25·second.
+
+```
+Level 1: (0, 1)   (1, 4)   (4, 3)
+Level 2: 0.75·(0, 1) + 0.25·(1, 4) = (0.25, 1.75)
+         0.75·(1, 4) + 0.25·(4, 3) = (1.75, 3.75)
+Level 3: 0.75·(0.25, 1.75) + 0.25·(1.75, 3.75) = (0.625, 2.25)
+```
+
+B(0.25) = (0.625, 2.25).
+
+In the exam: show every level, or sample with the formula.
+Full detail: Part 6 below (section 6.4).
+
+**Idea 11: Velocity, tangent and direction**
+
+**Velocity** is B′(t): which way the point moves and how fast. The **tangent** is the velocity scaled to length 1. The cubic velocity at the start is 3(P1 − P0), so the handle next to an end point sets the direction there.
+
+Often you only need the direction of the road. The shortcut: take a tiny step **ε** (epsilon, say 0.001) and compute d = B(t + ε) − B(t). Then divide d by its length (normalise). The two points are so close that the line through them is almost the tangent.
+
+Tiny example (note's numbers): for the cubic above at t = 0.25, B(0.25) = (0.625, 2.25) and B(0.251) = (0.629506, 2.255988). So d = (0.004506, 0.005988), length 0.007494, direction (0.6013, 0.7990). The exact tangent is (0.6, 0.8).
+
+In the exam: road vertices use this direction, then the cross product with the up vector (0, 1, 0) gives the sideways direction (Recipe E in section 4).
+Full detail: Part 7 (section 7.3) and Part 8 (section 8.3) below.
+
+**Idea 12: Splines and how pieces join**
+
+One Bezier curve with many control points is bad. Every control point changes the whole curve, and the cost grows fast. So a long path is a **spline**: several cubic Bezier curves joined end to end. Blue points on the curve are **anchors**. The two middle points of each piece are **handles**. An open spline of m cubic pieces needs 3m + 1 control points (5 pieces: 16). A closed loop needs 3m.
+
+How a joint behaves depends on the handles:
+
+- **Broken (C0)**: handles point anywhere. Only the position matches. Corners are possible.
+- **Aligned (G1)**: handles on one straight line. The direction matches, but the speed jumps.
+- **Mirrored (C1)**: same line and same length. Direction and speed both match.
+
+Tiny example: piece A ends with P2 = (3, 2) and P3 = (4, 0). For a mirrored joint, Q1 = 2·P3 − P2 = (8, 0) − (3, 2) = (5, −2).
+
+Cubic is used because its two handles set the start and end directions separately. A **Hermite spline** uses two end points and the velocity at each, so it is C1 by design. A **B-spline** gives local control but usually passes through none of its control points.
+
+In the exam: name C0, G1 or C1 for a joint; give two reasons against one huge curve.
+Full detail: Part 7 below.
+
+**Idea 13: Grids, lattices and cages**
+
+To bend a whole object, wrap it in simple control points. **Grid deformation**: each vertex gets a local position (u, v) inside a grid cell, and is rebuilt with three lerps after the grid moves. Neighbouring cells give sudden changes. **FFD (freeform deformation, lattice)** uses a 3D box of control points with smooth Bernstein weights, so the result is smooth. **Cage-based deformation** uses a closed coarse shape around the object; each vertex has weights on the cage vertices.
+
+Tiny example: square cage (0, 0), (4, 0), (4, 4), (0, 4). Weights 0.5, 0.25, 0.25, 0 give v = (2, 1). Move the second corner to (6, 0): v = (2.5, 1).
+
+In the exam: multiple choice (FFD is also called lattice deformation).
+Full detail: Part 9 below.
+
+**Idea 14: Curve length and constant speed**
+
+A curve has no simple length formula. So sample points, measure the straight distance between neighbours and add them up. This gives a table of total distance s at each t. The trap: equal steps of t are not equal steps of distance. Use the table backwards, from distance to t.
+
+Tiny example (note's numbers): quadratic P0 = (0, 0), P1 = (4, 0), P2 = (4, 4), where B(t) = (8t − 4t², 4t²). Table with 4 pieces:
+
+```
+t      0    0.25    0.5     0.75    1
+s      0    1.7678  3.2255  4.6832  6.4510
+```
+
+Speed 2 for 1.2 s means s = 2.4. It lies between 1.7678 and 3.2255. f = (2.4 − 1.7678) ÷ (3.2255 − 1.7678) = 0.4337. t = 0.25 + 0.4337·0.25 = 0.3584. B(0.3584) ≈ (2.35, 0.51).
+
+In the exam: the car-on-a-curve question (6 marks). Never use t = s ÷ length.
+Full detail: Part 8 below.
+
+**Idea 15: Forward and inverse kinematics**
+
+**Forward kinematics (FK)**: joint angles in, hand position out. **Inverse kinematics (IK)**: wanted hand position in, joint angles out. IK is harder: a target can be out of reach, and a two-link arm usually has two answers (elbow up or down). The tip of the chain is the **end effector**. A **revolute** joint turns; a **prismatic** joint slides. **Analytic IK** solves with trigonometry (few joints). **Numeric IK** nudges the joints step by step (many joints, like a tail).
+
+Two-link IK with the cosine rule. Lengths L1 and L2, target (X, Y). The angles are: θ1 for the first link above the horizontal, θ2 for the bend of the second link. The inside angle at the elbow is 180° − θ2.
+
+```
+1. d  = √(X² + Y²)                      distance to the target
+2. θt = tan⁻¹(Y ÷ X)                    direction to the target
+3. cos(180° − θ2) = (L1² + L2² − d²) ÷ (2·L1·L2)    gives θ2
+4. cos(θ1 − θt)   = (L1² + d² − L2²) ÷ (2·L1·d)     gives θ1 = θt + that angle
+```
+
+Tiny example: L1 = 4, L2 = 3, target (4, 3).
+
+```
+d = √(16 + 9) = 5          θt = tan⁻¹(3/4) = 36.87°
+cos(180° − θ2) = (16 + 9 − 25) ÷ 24 = 0   →  180° − θ2 = 90°, θ2 = 90°
+cos(θ1 − θt) = (16 + 25 − 9) ÷ 40 = 0.8   →  36.87°, θ1 = 73.74°
+```
+
+Check with FK: elbow = (4·cos 73.74°, 4·sin 73.74°) = (1.12, 3.84). The second link points at 73.74° − 90° = −16.26°. Tip = (1.12 + 2.88, 3.84 − 0.84) = (4, 3). A solution exists only if |L1 − L2| ≤ d ≤ L1 + L2.
+
+In the exam: IK in multiple choice (FK against IK, analytic against numeric).
+Full detail: Part 10 below (sections 10.2 to 10.6).
+
+**Idea 16: Procedural animation, motion capture, motion matching**
+
+**Procedural animation** is made by code while the game runs. IK is one tool. **Motion capture** (mocap) records a real actor wearing reflective markers and puts the movement on a skeleton. **Motion matching** keeps a database of captured frames, each described by features (feet positions, feet velocities, hip velocity, future trajectory). Many times per second it searches for the frame that best fits the situation and blends into it.
+
+In the exam: multiple choice on features or on Unity terms from the lab (Parts 5 and 11: Animator, parameters, Blend Tree, AnimationCurve for the moving platform).
+Full detail: Part 10 and Part 11 below.
+
+**Smaller topics you should recognise**
+
+- LeanTween: a Unity library for quick tweening.
+- Mean value coordinates and harmonic coordinates: two ways to compute cage weights (low priority).
+- Blend shape limits: large rotations shrink, and each shape costs memory.
+- The Unity lab: Avatar, Apply Root Motion, Loop Time, Trigger, Has Exit Time, 2D Freeform Cartesian blend tree (Pos X is movementHorizontal, Pos Y is speed).
+- Moving platform: a Bezier curve gives the path and an AnimationCurve gives the timing.
+- Animation Clip for the chest; Animation Rigging; cloth is not covered.
+
+### 4. How to answer the exam questions, step by step
+
+**Recipe A: Linear transition (2025-26 Q11a, b).**
+
+1. Find t = elapsed ÷ duration.
+2. Write c = (1 − t)·c0 + t·c1.
+3. Do each colour component alone.
+4. Name the technique: linear interpolation (lerp).
+
+Example: grey (0.3, 0.3, 0.3) to green (0.4, 0.9, 0.4) in 0.5 s, at 0.2 s. t = 0.2 ÷ 0.5 = 0.4. c = 0.6·(0.3, 0.3, 0.3) + 0.4·(0.4, 0.9, 0.4) = (0.18, 0.18, 0.18) + (0.16, 0.36, 0.16) = (0.34, 0.54, 0.34).
+
+**Recipe B: "How can the user change face and body?" (explain).** Frame: "Use blend shapes: neutral N, one pose Pᵢ per feature, Dᵢ = Pᵢ − N, one slider per weight wᵢ, M = N + Σ wᵢ·Dᵢ."
+
+Model answer: "Use blend shapes. The artist models a neutral character and one pose for each feature, such as a wider jaw or longer nose. The game stores the offsets from the neutral mesh. One slider sets one weight. The shown mesh is the neutral mesh plus all offsets times their weights. Shapes touch different vertices, so they work together. Only the weights are saved."
+
+**Recipe C: Sample a curve at t (2024-25 Q21a).**
+
+1. Count the control points: 4 is cubic, 3 is quadratic.
+2. Choose the position equation B(t), not the derivative (derivatives contain differences like P1 − P0).
+3. Find the weights for your t.
+4. Multiply each weight by its point, one coordinate at a time, and add.
+5. Check that the weights add to 1.
+
+Example: points (1, −2, 0), (2, −1, 1), (3, 0, 2), (4, 1, 3), t = 0.25. Weights 0.421875, 0.421875, 0.140625, 0.015625. x = 0.421875 + 0.84375 + 0.421875 + 0.0625 = 1.75. Doing y and z the same way gives (1.75, −1.25, 0.75).
+
+**Recipe D: Car at constant speed (2025-26 Q11d).** Steps: (1) s = speed × time. (2) Sample t_i = i/N and compute B(t_i). (3) Add the straight distances to get the table of s_i. (4) Find the row with s_i ≤ s < s_(i+1). (5) t = t_i + (s − s_i) ÷ (s_(i+1) − s_i) × (t_(i+1) − t_i). (6) Position is B(t). Say: "t is not distance, so I use a table." Use the worked example in Idea 14 as your dummy case.
+
+**Recipe E: Road vertices (2023-24 Q5c) and mesh data (Q5d).**
+
+1. Name the curve: three points mean a quadratic Bezier curve; the middle point only guides.
+2. Segment k covers t from (k − 1)/N to k/N. For N = 10 the second segment is 0.1 to 0.2.
+3. Find the centre point B(t) at both ends.
+4. Find the direction d = B(t + ε) − B(t) and normalise it.
+5. Sideways vector c = d × up. With up = (0, 1, 0) this gives (−d_z, 0, d_x).
+6. Left vertex = B + 0.5·c, right vertex = B − 0.5·c (half the width).
+7. Mesh data: two triangles in the right winding order (the order of a triangle's corners, which decides which side is the front), normals (0, 1, 0) (the direction a surface faces: straight up), UVs (positions on the texture image) = pixel position ÷ atlas size (an atlas is one big image holding several textures). To draw the road: samples, left and right vertices, quads split in two, then u across and v along.
+
+Worked numbers are in the note, section "How this gets examined", Q7.
+
+**Recipe F: Describe or compare (blend shape or skeleton).** Frame: "Blend shapes suit ___ because ___. Skeletal deformation suits ___ because ___." Model answer: "Blend shapes suit a smile or blink, because these are small local changes with no natural bone. Skeletal deformation suits walking or a sword swing, because limbs turn about joints and each vertex follows the joints through its skin weights."
+
+### 5. Quick check
+
+1. In P(t) = (1 − t)·P_A + t·P_B, which point gets the weight (1 − t)?
+Answer: The start point P_A. Test: t = 0 must give P_A.
+
+2. In M = N + Σ wᵢ·Dᵢ, what is Dᵢ?
+Answer: The difference pose Pᵢ − N: one offset vector per vertex.
+
+3. Four control points: which Bezier formula? Does the curve pass through all four?
+Answer: The cubic. No: only the first and the last.
+
+4. Quadratic P0 = (0, 0), P1 = (2, 4), P2 = (4, 0). Find B(0.5) with de Casteljau.
+Answer: Level 1 gives (1, 2) and (3, 2). Level 2 gives (2, 2).
+
+5. Handles at a joint are on one line but have different lengths. Which continuity?
+Answer: G1. Mirrored (same length) gives C1. Broken gives C0.
+
+6. A spline has 3 cubic pieces (open). How many control points?
+Answer: 3m + 1 = 10.
+
+7. Why is B(0.5) not half-way along a curve?
+Answer: Equal steps of t do not give equal steps of distance. Use the arc-length table.
+
+8. What does inverse kinematics compute?
+Answer: The joint angles that put the end effector at a wanted position.
+
+### 6. Where to go next
+
+1. Read the `★★★` Parts first: section 3.2 (blend shapes), 6.2 (the Bezier formulas), 8.2 (arc-length table) and 8.3 (direction by ε). Then the `★★` sections: 2.1, 2.5, 3.3, 4.3, 4.6, 6.4, 7.1 to 7.5, 8.1, 10.2 and 10.6.
+2. Do Group D (Animation) in `5 - Calculation Drills.md`.
+3. Do the section "Lecture 2 — Animation" in `6 - MC Question Bank.md`.
+4. Study the worked past-paper questions in `2 - Past Papers Worked Solutions.md`: 2023-24 Q5 a–d (road from a Bezier curve), 2024-25 Q21 "Curve and Animation", and 2025-26 Q11 "Animation".
+5. Finish with the "Check yourself" questions at the end of this note and the "Common mistakes" list.
+
+---
+
 ## The lecture in one minute
 
 - An animation is made of **key frames** (important poses set by hand) plus **interpolated frames** (in-betweens that the computer fills in).
@@ -75,6 +441,10 @@
 ---
 
 ## Part 1 — Preliminaries: key frames, principles, sprite sheets, easing (slides 1–13)
+
+> **In plain words.** This part is about how animation starts. The animator sets a few important poses, and the computer fills in the frames between them. It also covers one image that holds all 2D frames, and easing, which makes motion speed up and slow down. The exam asks multiple-choice questions on these.
+>
+> **Words in this part.** *key frame* = a pose or value the animator sets by hand. *interpolation* = computing the frames between two key frames. *tweening* = another word for interpolation; short for in-betweening. *sprite* = one small 2D picture, used as one animation frame. *sprite sheet* = one image file that holds all frames in a grid. *IO* = input and output; reading from or writing to a disk. *easing function* = a function that bends t so motion speeds up or slows down. *ease-in* = starts slowly and ends fast. *ease-out* = starts fast and ends slowly. *smoothstep* = a slow, fast, slow easing: 3t² − 2t³. *f(t)* = the eased version of t. *IK* = inverse kinematics; finding joint angles that reach a target. *Blender* = a free 3D modelling program. *Unity, Unreal* = two popular game engines. *LeanTween* = a free Unity code library for quick eased animations.
 
 ### 1.1 Map of the lecture (slide 2)
 
@@ -210,7 +580,13 @@ smoothstep:  f = 3·0.16 − 2·0.064 = 0.352    x = 35.2
 
 ## Part 2 — Lerp, barycentric coordinates and the common theme (slides 14–21)
 
+> **In plain words.** Lerp mixes two values, like mixing two paint colours. Barycentric coordinates do the same for three points inside a triangle. The "common theme" says that every technique later in the lecture ties a point to control points with weights. The exam asks for lerp almost every year.
+>
+> **Words in this part.** *lerp* = linear interpolation; a straight-line mix of two values. *t* = how far along, from 0 (start) to 1 (end). *P_A, P_B, P_C* = the start point, end point and third point. *P(t)* = the point you get for a given t. *weight* = a number saying how strongly one point counts. *control point* = a point you move by hand; others follow it. *barycentric coordinates* = three weights (u, v, w) that place a point in a triangle. *u, v, w* = the three weights; they add up to 1. *cross product* = a vector rule; in 2D it gives one number: a·d − b·c. *fragment* = a pixel-sized piece of a triangle during drawing. *UV* = a texture position on a surface. *Σ* (say 'sigma') = add up all the terms. *frame* = one still picture shown on screen.
+
 ### 2.1 Linear interpolation (lerp) ★★ (slide 14)
+
+> **How to read this.** The formula P(t) = (1 − t)·P_A + t·P_B has four symbols. P_A is the start value and P_B is the end value. t is how far you have gone, from 0 to 1. P(t) is the answer. First find t (elapsed time ÷ total duration). Second, work out the two weights (1 − t) and t. Third, multiply the start by (1 − t) and the end by t. Fourth, add them. Do this for every component (x, y, z, or red, green, blue) separately. Test with t = 0: you must get the start.
 
 Problem it solves: you know a start value and an end value and want the value part of the way between them.
 
@@ -283,6 +659,8 @@ Way 2, move the control points (slide 16). Keep t fixed at 0.5 and move P_B. The
 Numbers: P_A = (0, 0), P_B = (10, 5) gives P(0.5) = (5, 2.5). Move P_B to (10, 1) and P(0.5) becomes (5, 0.5).
 
 ### 2.3 Barycentric coordinates ★ (slides 17–18)
+
+> **How to read this.** P(u, v, w) = u·P_A + v·P_B + w·P_C is a weighted sum of three corner points. The weights u, v, w add up to 1. To find them for a point P, first draw lines from P to the three corners. Second, compute the area of each small triangle opposite a corner. Third, divide each area by the area of the whole triangle. The area of a triangle with corners P, Q, R is ½·|(Q − P) × (R − P)|, and for 2D points (a, b) × (c, d) = a·d − b·c. If u, v and w are all between 0 and 1, the point is inside the triangle.
 
 Problem it solves: lerp places a point between two points. Barycentric coordinates place a point between three points, inside a triangle.
 
@@ -362,6 +740,10 @@ Memory hook: "**weights tie, control points move**".
 
 ## Part 3 — Animating a character: blend shapes (slides 22–28)
 
+> **In plain words.** A blend shape stores a change to a mesh, such as a smile, as offsets from a neutral face. Sliders then decide how much of each change to add. Think of an equaliser with one slider per feature. The exam asks you to explain this and to use it for a character editor.
+>
+> **Words in this part.** *transformation matrix* = a table of numbers that moves, turns or resizes points. *homogeneous coordinate* = an extra 1 added to a point so a matrix can move it. *blend shape* = stored per-vertex offsets from the neutral mesh. *morph target, shape key* = other names for a blend shape. *mesh* = a 3D surface made of triangles. *vertex* = a corner point of a mesh. *N* = the neutral model. *Pᵢ* = pose number i, a sculpted version of the same mesh. *Dᵢ* = the difference pose Pᵢ − N; one offset per vertex. *M* = the final morphed mesh. *wᵢ* = the weight (slider value) of shape i. *Σ* (say 'sigma') = add up over all shapes. *k* = the number of blend shapes. *neutral model* = the mesh in its resting shape. *difference pose* = the list of changes from the neutral mesh.
+
 ### 3.1 Recap: one matrix moves the whole object (slide 23)
 
 "Recall that we can use a so call transformation matrix to move a point or points in space."
@@ -380,6 +762,8 @@ A′ = T · A
 The picture is a triangle ABC carried to A′B′C′ by T. Every vertex gets the same T, so the object moves as a whole (the 1 in the last row is the homogeneous coordinate). The slide's matrix has a small typo: the z-row entry for B is printed as B_x. A single matrix cannot make a face smile, because a smile moves a few vertices and leaves the rest alone. That is the job of blend shapes.
 
 ### 3.2 The blend shape formula ★★★ (slides 24–26)
+
+> **How to read this.** M = N + Σ wᵢ·Dᵢ builds the final mesh. First, for each shape i, compute Dᵢ = Pᵢ − N, vertex by vertex. Second, multiply every offset of Dᵢ by the slider value wᵢ. Third, add all those scaled offsets to the neutral mesh N, vertex by vertex. A weight of 0 switches the shape off. A weight of 1 gives the full pose. The weights do not need to add up to 1. Vertices that a shape does not touch have offset 0, which lets different shapes work together.
 
 "Instead of animating as a whole, we can create blend shapes to describe local/partial changes."
 
@@ -476,6 +860,10 @@ This is the answer to "how can the user change a character's bodily and facial a
 
 ## Part 4 — Skeletal deformation and skinning (slides 29–33)
 
+> **In plain words.** For big moves such as walking, we put a skeleton of joints inside the mesh and move the joints. Every vertex follows the joints through weights. Think of a glove puppet: your hand moves, and the cloth follows. The exam asks you to read the skinning formula and to choose between a skeleton and blend shapes.
+>
+> **Words in this part.** *skeleton* = a tree of joints (bones) inside a mesh. *joint* = a point where bones meet and can turn. *T-pose* = standing with arms straight out; the rest pose. *hierarchy* = a tree where each joint has one parent. *parent, child* = a joint, and the joint attached below it. *local transformation L* = a joint's place and turn relative to its parent. *world transformation B* = a joint's place and turn in the whole scene. *skinning, binding* = working out how strongly each joint affects each vertex. *skin weight wᵢ* = how much a vertex follows joint i. *Linear Blend Skinning (LBS)* = a weighted average of where each joint would carry a vertex. *B⁻¹* = the inverse of B; it undoes the T-pose placement. *Bᵢ(t)* = joint i's world transformation at frame t. *rigging* = building the skeleton for a mesh. *weight painting* = colouring weights by hand, red for 1 and blue for 0. *voxel* = a small cube used to split a space into cells. *Mixamo* = a website with ready-made humanoid animations and auto-rigging. *candy-wrapper artefact* = a mesh losing volume when a joint twists strongly.
+
 ### 4.1 A skeleton controls the mesh (slide 29)
 
 "We can use a skeleton to control a mesh." The animator moves a few joints. The thousands of mesh vertices follow.
@@ -483,6 +871,8 @@ This is the answer to "how can the user change a character's bodily and facial a
 "For humanoid, we usually prefer the mesh in T-pose, and apply the skeleton." The slide shows a wireframe character standing with arms straight out (front and back views), and a Blender view of a skeleton inside a body. (Extra: in T-pose the arms and legs are far apart, so it is clear which vertices belong to which bone.)
 
 ### 4.2 Hierarchical representation ★ (slide 30)
+
+> **How to read this.** Each joint stores only L, its place and turn relative to its parent. The world transformation B of a joint is the product of the L matrices from the root down to it, for example B_arm = L_root · L_spine · L_arm. Read it from left to right: first the root places everything, then the spine, then the arm. If you turn a joint, its L changes, and every joint below it moves too, because that L is in their product.
 
 "The skeleton is organized hierarchically." "The position and rotation of each joint depends on its parent."
 
@@ -525,6 +915,8 @@ arm joint position = (0, 1) + (0, 0.5) + R(90°)·(0.3, 0)
 The arm moved although only the spine was rotated.
 
 ### 4.3 Linear Blend Skinning (LBS) ★★ (slide 31)
+
+> **How to read this.** In p(t) = Σ wᵢ · Bᵢ(t) · Bᵢ⁻¹ · p, work from the right. p is the vertex in the T-pose. Bᵢ⁻¹ · p gives the vertex as seen from joint i; this never changes. Bᵢ(t) · (that) moves it to where joint i is now, so the result is where the vertex would be if glued to joint i. Do this for every joint i. Then multiply each result by the skin weight wᵢ and add them with Σ. In the T-pose, Bᵢ(t) = Bᵢ, so the vertex does not move.
 
 "Each vertex of the mesh is affected by the joints of the skeleton differently." "This is determined by the skinned weights." "So, during animation, the deformed vertex can be computed by Linear Blend Skinning (LBS)":
 
@@ -617,6 +1009,10 @@ Real characters use both: the skeleton for the body and blend shapes for the fac
 
 ## Part 5 — Choosing and mixing animations (slides 34–39)
 
+> **In plain words.** A game has many clips such as idle, walk and run. A state machine decides which clip plays. A blend tree mixes clips by a number such as speed, and a layer with a mask plays a second clip on part of the body. The exam asks which tool fits which situation.
+>
+> **Words in this part.** *animation clip* = one stored animation, for example a walk cycle. *state machine* = boxes (states) joined by arrows (transitions) with conditions. *state* = one box that plays one clip or blend tree. *transition* = an arrow that moves from one state to another. *condition* = a test on an arrow, such as speed > 2.5. *parameter* = a number or flag the game sets, such as speed. *Blend Tree* = a Unity node that mixes clips by parameter values. *blending* = mixing two poses with lerp. *cross-fade* = blending from one clip to the next over time. *animation layer* = a second animation applied on top of the first. *mask, α* (say 'alpha') = per-joint number: 0 keeps the base, 1 takes the layer. *B_base, B_layer* = a joint's transformation from the base clip and from the layer. *in sync* = playing at matching moments, so feet do not slide. *Unreal* = a game engine with its own state machines.
+
 ### 5.1 Animation state machine ★ (slide 34)
 
 "How can we tell which animation to play? We commonly use a state machine to organize the animations and transitions between them (and their condition)."
@@ -678,6 +1074,8 @@ pose = 2/3 · walking pose + 1/3 · running pose
 
 ### 5.3 Animation layers and the mask formula ★ (slides 38–39)
 
+> **How to read this.** B_blended(t) = (1 − α)·B_base(t) + α·B_layer(t) is a lerp for one joint. B_base is that joint's value from the main clip, and B_layer is its value from the second clip. α is the mask for that joint, from 0 to 1. First set α for each joint (legs 0, arms 1). Second, apply the formula joint by joint. Third, feed the result into the skinning formula in place of Bᵢ(t).
+
 "Instead of blending the animation as a whole, you can also do so partially." "You use animation layer to blend partially."
 
 Slide 38 shows a Unity avatar mask (a body outline with some parts switched on and others off), then a walking character plus a waving character giving a character that walks and waves at once.
@@ -722,6 +1120,10 @@ Do not confuse the three tools:
 
 ## Part 6 — Bezier curves (slides 40–48)
 
+> **In plain words.** A Bezier curve is a smooth curve shaped by a few control points. You choose how many points you give it: 2, 3 or 4. The exam asks you to pick the right equation and to compute a point on the curve.
+>
+> **Words in this part.** *Bezier curve* = a smooth curve defined by control points and a parameter t. *control point* = a point that shapes the curve; only the first and last lie on it. *B(t)* = the point on the curve at parameter t. *P0, P1, P2, P3* = the control points, numbered from the start. *linear, quadratic, cubic* = curves with 2, 3 and 4 control points. *order n* = the degree of the curve; it has n + 1 control points. *Bernstein basis polynomial* = the weight of one control point at parameter t. *b_i,n(t)* = the Bernstein weight of control point i for order n. *C(n, k)* = the binomial coefficient; how many ways to choose k from n. *n!* = n factorial; 1·2·3·…·n. *de Casteljau algorithm* = lerp neighbouring points again and again until one remains. *Pascal's triangle* = a triangle of numbers (1 3 3 1) that gives the cubic's multipliers. *derivative* = a rate of change; here, the velocity. *Σ* (say 'sigma') = add up over all control points.
+
 ### 6.1 What curves are for (slides 41–43)
 
 Slide 41 shows three uses: a roller-coaster track laid out as curves, homing missiles flying along curved paths, and an animation tool ("curveboard") in which curves control how a character's values change over time. So curves model **paths** (roads, tracks, missiles, cameras, moving platforms) and **timing** (how a value changes with time).
@@ -731,6 +1133,8 @@ Slide 42, "Curves that you have seen in math class": y = ax + b, y = ax² + bx +
 Slide 43, lerp again: "Remember that lerp helps us to go from one point to another linearly. We can use two line or more to make it turn. But of course, this is not good enough." The picture is three straight pieces with sharp corners.
 
 ### 6.2 The idea and the three formulas ★★★ (slides 44–45)
+
+> **How to read this.** First count the control points: 2 is linear, 3 is quadratic, 4 is cubic. Second, write the weights for your t. In the quadratic they are (1 − t)², 2(1 − t)t and t². In the cubic they are (1 − t)³, 3(1 − t)²t, 3(1 − t)t² and t³. Third, multiply each weight by its control point, one coordinate at a time. Fourth, add the results. The weights always add up to 1. The numbers 1 2 1 and 1 3 3 1 in front come from Pascal's triangle. B(t) is a position, so do not pick a formula with differences like (P1 − P0): that one is a velocity.
 
 "The idea of Bezier curve is to use control points to generate a curve." "Bézier curve can have any number of control points." "The sample point at time t of a Bezier curve is B(t)."
 
@@ -795,6 +1199,8 @@ The top of the curve is at (2, 2), only half as high as the control point (2, 4)
 
 ### 6.3 Bernstein form ★ (slide 46)
 
+> **How to read this.** This one formula covers every order n. B(t) = Σ b_i,n(t)·Pᵢ adds up all n + 1 control points Pᵢ, each times its weight. The weight is b_i,n(t) = C(n, i)·(1 − t)^(n−i)·t^i. For each i from 0 to n: first compute the coefficient C(n, i) = n! ÷ (i!·(n − i)!). Second, raise (1 − t) to the power n − i. Third, raise t to the power i. Fourth, multiply the three. For n = 3 the four weights are (1 − t)³, 3(1 − t)²t, 3(1 − t)t² and t³.
+
 One formula that covers every order.
 
 - "Bézier curve can have any number of control points (any above 2, of course)" (the minimum is 2, the linear case).
@@ -820,6 +1226,8 @@ i = 3:  C(3,3) = 1   b = t³
 These are the four weights of the cubic formula. They sum to ((1 − t) + t)³ = 1.
 
 ### 6.4 de Casteljau algorithm ★★ (slide 47)
+
+> **How to read this.** This method needs only lerp. First, lerp every pair of neighbouring control points using the same t: (1 − t)·first + t·second. You now have one point fewer. Second, repeat on the new list. Third, stop when one point is left. That point is B(t). With 4 control points you do 3, then 2, then 1 lerps. The slide names the points P5 to P9 and BZ; they are the new points made at each level.
 
 "de Casteljau Algorithm is a recursive method that can easily show how a Bézier curve is constructed." "You can use it as a basis of implementing a program for Bézier curve that handle arbitrary number of control points."
 
@@ -888,6 +1296,8 @@ function Bezier(points, t):
 
 ### 6.5 Matrix form of the cubic ★ (slide 48)
 
+> **How to read this.** The row [1 t t² t³] holds powers of t. The 4×4 table of numbers is fixed. The column on the right holds the control points P0 to P3. First multiply the row by the table, column by column. This gives the four weights of the cubic, for example 1 − 3t + 3t² − t³ = (1 − t)³ for P0. Second, multiply each weight by its control point and add. The answer is the same as the normal cubic formula.
+
 ```
                           |  1   0   0   0 |   | P0 |
 B(t) = [ 1  t  t²  t³ ] · | −3   3   0   0 | · | P1 |
@@ -919,6 +1329,10 @@ The same weights as before. (Extra: the matrix form is handy because Hermite spl
 
 ## Part 7 — Splines, tangents and continuity (slides 49–57)
 
+> **In plain words.** One curve with many control points is hard to control, so a long road is made from several cubic Bezier curves joined end to end. This part also shows how smooth each join is, and two other kinds of spline. The exam asks for C0, G1 and C1 and for reasons against one huge curve.
+>
+> **Words in this part.** *spline* = several curve pieces joined into one long curve. *segment* = one piece of a spline. *anchor* = a point on the curve where two pieces meet. *handle* = a middle control point that sets the direction at an anchor. *global influence* = a point that changes the whole curve when moved. *local control* = a point that changes only a short part of the curve. *derivative B′(t)* = the rate of change; here, the velocity. *velocity* = the direction and speed of the moving point. *tangent* = the velocity scaled to length 1; a pure direction. *normalise* = scale a vector so its length is 1. *C0, G1, C1* = joins matching in position; direction; direction and speed. *broken, aligned, mirrored* = handles that are free; on one line; on one line with equal length. *continuity* = how smoothly two curve pieces join. *Hermite spline* = a cubic defined by two end points and their velocities. *B-spline* = a spline where each point affects only a short part. *Pᵢ, Qᵢ* = control points of the first and second segment. *k* = a positive number that scales a handle. *Freya Holmér* = the author of a recommended video about spline continuity.
+
 ### 7.1 Why not one huge Bezier curve? ★★ (slide 49)
 
 "We can make a complex Bezier curve with many control points. Is it a good idea?" The slide shows a web tool with about 14 control points driving one curve. The slide's two reasons against it:
@@ -947,6 +1361,8 @@ segment 4: P9  P10 P11 P0      (closes the loop)
 To sample the whole spline with one parameter u from 0 to m: segment number = whole part of u, local t = fractional part of u.
 
 ### 7.3 Tangent and derivative (velocity) ★★ (slides 51–52)
+
+> **How to read this.** B′(t) is the velocity of the point on the curve. For the quadratic, B′(t) = 2(1 − t)·(P1 − P0) + 2t·(P2 − P1). For the cubic, B′(t) = 3(1 − t)²·(P1 − P0) + 6(1 − t)t·(P2 − P1) + 3t²·(P3 − P2). Each bracket (P1 − P0) is the step from one control point to the next. First compute those steps. Second, multiply each by its weight for your t. Third, add them. To get the tangent, fourth, divide the result by its length |B′|. At t = 0 the cubic velocity is 3(P1 − P0). At t = 1 it is 3(P3 − P2).
 
 "We can visualize the tangent (velocity) of Bezier curves." "It is crucial in designing Bezier spline." The left picture on slide 51 is a curve with a green arrow at many points, each arrow showing the velocity there.
 
@@ -1001,6 +1417,8 @@ v2 = 3(P7 − P6)                       velocity leaving P6 (start of segment 3)
 If the handles P5 and P7 are mirror images of each other through the anchor P6, then P6 − P5 = P7 − P6, the two velocities are equal, and the point crosses the joint without any jump in direction or speed.
 
 ### 7.4 Broken, aligned, mirrored: C0, G1, C1 ★★ (slide 53)
+
+> **How to read this.** Segment A has control points P0 to P3 and segment B has Q0 to Q3. The shared anchor is P3 = Q0. For C0 (broken) nothing else is required. For G1 (aligned), the first handle of B, Q1 − Q0, must be k times (P3 − P2) with k > 0: same direction, any length. For C1 (mirrored), the handle must have the same length too, so Q1 = 2·P3 − P2. First set Q0 = P3. Second, choose Q1 by the rule for the joint you want. Every C1 joint is also G1 and C0.
 
 "There are three common configurations when connecting the Bezier curves to a spline. They will result in different properties."
 
@@ -1059,6 +1477,8 @@ The picture puts a quadratic arch (one control point at the top, like a tent) be
 The reason behind "pointy" (extra, beyond the slides): a quadratic has one middle control point, and that single point fixes the direction at both ends. A cubic has two middle control points, one handle for each end. So with a cubic you can set the start direction and the end direction independently, make S-shapes, and choose broken, aligned or mirrored at every joint. It is the lowest order that allows this, so it is also cheap.
 
 ### 7.6 Hermite spline ★ (slide 55)
+
+> **How to read this.** A Hermite piece is defined by P0 (start point), v0 (start velocity), P1 (end point) and v1 (end velocity). In this formula P1 is the end point, not a handle. First compute the four weights for your t: 1 − 3t² + 2t³, t − 2t² + t³, 3t² − 2t³ and −t² + t³. Second, multiply them by P0, v0, P1 and v1. Third, add. Neighbouring pieces that share the point and the velocity join with C1 automatically. The matching Bezier handles are P0 + v0/3 and P1 − v1/3.
 
 "Bezier curves requires additional step to ensure C1 continuity." (You must keep the handles mirrored.) "Hermite spline is a convenient alternative."
 
@@ -1147,6 +1567,10 @@ The slide shows Unity's ProBuilder "Bezier Shape" tool and a free Asset Store pa
 
 ## Part 8 — Using a curve: length, constant speed, direction (slides 58–59)
 
+> **In plain words.** A curve has no easy length formula, so we measure it by joining sample points with short straight lines. The same table lets an object move at constant speed. A tiny step in t also gives the direction of the curve. The exam uses these for the car and road questions.
+>
+> **Words in this part.** *sample* = compute one point on the curve for one value of t. *arc length* = the length measured along the curve. *numerical approximation* = a close answer found by many small calculations. *arc-length table* = a list of t values with the total distance at each. *s* = the distance travelled along the curve. *N* = the number of pieces used to measure the curve. *f* = the fraction of the way through one table row. *ε* (say 'epsilon') = a tiny step in t, such as 0.001. *d* = the small vector B(t + ε) − B(t). *normalise* = scale a vector so its length is 1. *constant speed* = covering the same distance every second. *cross product* = a rule that gives a vector at right angles to two others. *up vector* = the direction pointing up, (0, 1, 0).
+
 ### 8.1 Length of a curve by sampling ★★ (slide 58)
 
 "To get the length of a Bezier curve, we need to numerically approximate it":
@@ -1184,6 +1608,8 @@ The slide's two follow-up questions:
 
 ### 8.2 Moving at constant speed: the arc-length table ★★★
 
+> **How to read this.** Equal steps in t are not equal steps in distance, so we turn distance into t with the table. First, build a table: for each t_i = i/N, store the total distance s_i from the start. Second, compute the distance travelled: s = speed × time. Third, find the row where s_i ≤ s < s_(i+1). Fourth, compute the fraction in that row: f = (s − s_i) ÷ (s_(i+1) − s_i). Fifth, find t = t_i + f·(t_(i+1) − t_i). Sixth, the position is B(t). Do not use t = s ÷ length; that is the wrong shortcut.
+
 The trap: equal steps in t are not equal steps in distance. In the table above, t going from 0 to 0.25 covers 1.7678 units but t going from 0.25 to 0.5 covers only 1.4577. The speed |B′(t)| of this curve is 8 at t = 0, about 5.66 at t = 0.5 and 8 again at t = 1. If you feed t = time ÷ duration straight into B(t), the object rushes at the ends and crawls in the middle.
 
 The fix is the table from 8.1, read backwards: from distance to t.
@@ -1211,6 +1637,8 @@ B(0.3584) = (8·0.3584 − 4·0.3584², 4·0.3584²) = (2.8672 − 0.5138, 0.513
 With a very fine table the answer is t ≈ 0.3525 and (2.32, 0.50), so even 4 pieces give a close result. The wrong shortcut t = s ÷ length = 2.4 ÷ 6.451 = 0.372 puts the object at (2.42, 0.55), too far along.
 
 ### 8.3 Direction by a small step ε ★★★ (slide 59)
+
+> **How to read this.** The direction of the curve at B(t) is found without any derivative. First compute B(t) and B(t + ε) with a tiny ε such as 0.001. Second, subtract: d = B(t + ε) − B(t). Third, divide d by its length |d|. The result has length 1 and points along the curve. At t = 1 there is no point ahead, so use d = B(1) − B(1 − ε) instead.
 
 - "To get the direction at a point on the curve, you can compute the tangent"
 - "Or, to make it 'quicker', you can also do numerical approximation"
@@ -1244,6 +1672,10 @@ Uses: turn a car or character to face along the path, and get the sideways direc
 ---
 
 ## Part 9 — Deforming with cages: grid, FFD, cage-based (slides 60–71)
+
+> **In plain words.** To bend a whole object, wrap it in a simple shape of control points, tie each vertex to them with weights, and move the control points. Think of a figure inside a rubber box that you squeeze. The exam asks only short multiple-choice questions here.
+>
+> **Words in this part.** *grid deformation* = bending an object by moving the corners of grid cells around it. *local coordinates (u, v)* = a vertex's position inside one cell, from 0 to 1. *bilinear interpolation* = three lerps that find a point inside a cell. *FFD* = freeform deformation; bending an object with a 3D box of control points. *lattice* = the 3D box of control points used by FFD. *trivariate Bernstein polynomial* = a weight made from three variables, one for each direction. *cage* = a coarse closed shape around an object. *cage vertex* = a corner of the cage. *wᵢⱼ* = the raw weight between mesh vertex i and cage vertex j. *ŵᵢⱼ* = the weight after dividing so the weights sum to 1. *mean value coordinates (MVC)* = a formula for cage weights using angles. *harmonic coordinates* = another way to compute cage weights. *binding* = working out the weights between vertices and the cage. *C0* = a join where only the position matches.
 
 The common theme once more: put simple control points around a complicated object, tie every vertex of the object to them with weights, then move the control points.
 
@@ -1347,6 +1779,10 @@ These are two ways to compute the cage weights wᵢⱼ. Know the names and one l
 
 ## Part 10 — Procedural animation: kinematics, motion capture, motion matching (slides 72–93)
 
+> **In plain words.** Procedural animation is motion made by code while the game runs, so no animator has to draw every case. This part covers moving a limb to a target, recording real actors, and searching recorded motion for the best next frame. The exam asks for forward against inverse kinematics and may ask a two-link calculation.
+>
+> **Words in this part.** *procedural animation* = animation computed by code while the game runs. *kinematics* = the geometry of chains of joints. *DOF* = degree of freedom; one number a joint can change. *end effector* = the tip of the chain, such as a hand or foot. *forward kinematics (FK)* = joint angles in, tip position out. *inverse kinematics (IK)* = tip position in, joint angles out. *θ* (say 'theta') = an angle. *f, f⁻¹* = a function, and the function that undoes it. *revolute joint* = a joint that rotates, like a hinge. *prismatic joint* = a joint that slides, like a piston. *link* = the rigid piece between two joints. *analytic IK* = solving with formulas in one step. *numeric IK* = nudging the joints little by little toward the goal. *cosine rule* = a triangle rule linking three sides and one angle. *cos⁻¹, tan⁻¹* = calculator buttons that turn a ratio back into an angle. *motion capture* = recording a real actor's movement with markers and cameras. *marker* = a small reflective ball worn by the actor. *motion matching* = searching a database for the frame that best fits now. *feature vector* = a list of numbers describing one frame of motion. *motion database* = all the captured frames with their features. *trajectory* = the path something is going to follow.
+
 ### 10.1 What procedural animation is ★ (slides 73–74)
 
 Slide 73 asks "How can we do something like this?" over a sword-fighting game in which the hero's sword arm follows the player's motion controller. No animator could prepare a clip for every possible arm position.
@@ -1429,6 +1865,8 @@ B = π − β                                  rotation of the second segment fr
 The signs of A and A′ follow the directions drawn on the slide. The version on slide 84 is easier to reproduce.
 
 ### 10.6 Analytic example 2: two links with the cosine rule ★★ (slide 84)
+
+> **How to read this.** The arm has two links of lengths L1 and L2. The target is (X, Y). The angle θ1 is the first link above the horizontal. The angle θ2 is how far the second link bends from the extension of the first. The inside angle at the elbow is 180° − θ2. First, d = √(X² + Y²), the distance to the target. Second, θt = tan⁻¹(Y ÷ X), the direction to the target. Third, cos(180° − θ2) = (L1² + L2² − d²) ÷ (2·L1·L2) gives θ2. Fourth, cos(θ1 − θt) = (L1² + d² − L2²) ÷ (2·L1·d) gives θ1 = θt + that angle. Use the calculator in degrees. A solution exists only if |L1 − L2| ≤ d ≤ L1 + L2.
 
 "A simple case with two angles, given X, Y, find θ1 and θ2."
 
@@ -1515,6 +1953,10 @@ Memory hook for the features: "**feet** (position, velocity), **hip** (velocity)
 ---
 
 ## Part 11 — From the lab: Unity terms (Lab W3, 51 pages)
+
+> **In plain words.** The lab builds a small game demo in Unity with a moving hero, a platform on a curve and an opening chest. It names the Unity tools that match the lecture ideas. The exam may ask for these terms in multiple-choice questions.
+>
+> **Words in this part.** *Avatar* = a map from a model's bones to Unity's humanoid skeleton. *Animator* = the Unity component that plays animations on a character. *Animator Controller* = the asset that holds the state machine. *Apply Root Motion* = a setting that lets the clip, not the script, move the character. *Loop Time* = a setting that makes a clip repeat. *parameter* = a variable such as speed that the state machine tests. *Float, Bool* = a decimal number, and a true-or-false flag. *Trigger* = a parameter that fires once and resets itself. *Has Exit Time* = the transition waits until the current clip ends. *Blend Tree* = a node that mixes clips by parameter values. *2D Freeform Cartesian* = a blend tree with two parameters placing clips on a plane. *Pos X, Pos Y* = where a clip sits on the blend tree plane. *AnimationCurve* = a curve drawn in Unity that sets timing. *Rigidbody* = a Unity component that lets the physics engine move an object. *FixedUpdate* = a Unity function that runs at fixed time steps. *Gizmo* = a helper line drawn in the editor, not in the game. *coroutine* = a function that can pause and continue later. *Mixamo* = a website with ready-made humanoid animations. *Animation Rigging* = a Unity tool for IK on top of a clip. *dot product* = a number that says how much two directions agree.
 
 The lab builds a small action-RPG demo with three animations: a humanoid that moves, jumps and fights; a platform that moves along a Bezier curve; a chest that opens.
 

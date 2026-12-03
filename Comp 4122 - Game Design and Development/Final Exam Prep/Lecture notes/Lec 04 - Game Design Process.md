@@ -5,6 +5,330 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+This lecture asks one question: how do you design a game that people enjoy? There is no formula for this. Making a game is a creative job, so designers look at a game from many viewpoints. Each viewpoint is called a **lens**. The lecture gives you about ten lenses: why people play, what people need, who the players are, what makes a game different from a film, how to write the design down, and how to fix problems.
+
+Think of a doctor. A doctor checks your heart, your blood and your weight. Each test shows a different part of your health. A game designer does the same with a game idea. Each lens shows a different part of the design.
+
+The most important lens is **MDA**. It says: the designer builds rules, the rules create behaviour, and the behaviour creates feelings. The exam asks you to explain this and to use it on a game in a picture.
+
+### 2. What you need before you start
+
+- No maths is needed for this lecture.
+- You need a few game words: player, level, rule, prototype. They are explained below when they first appear. If you want more, read `0a - Basics From Zero.md`, section 1 (Game words).
+- The lab part at the end uses Unreal Engine words such as Actor and Pawn. Section 1 of the primer helps with "engine", "scene" and "object".
+
+### 3. The ideas, one at a time
+
+**Idea 1: There is no single recipe, so we use "lenses"**
+
+If a recipe made a perfect game, every game would be the same, and nothing would be new. So a designer looks at a design from several sides. Each side is a lens. In an exam answer, say the lens first: "Using the MDA framework, ...".
+
+The official word is **lens**. It means one viewpoint for judging a design.
+
+In the exam: you rarely get a question about this alone. You use it as the opening sentence of an analysis.
+Full detail: Part 1 below.
+
+**Idea 2: Why we play: fun is practice for survival (Natural Funativity)**
+
+"Make the game fun" is a goal, not a method. To find a method, ask why humans enjoy things. The theory says: we enjoy what once kept our ancestors alive. A kitten that chases a ball practises hunting with no danger. A game is the same: safe practice with rewards.
+
+The official word is **Natural Funativity Theory**. It says "all fun derives from practising survival and social skills". It names three kinds of fun. Remember **Body, Brain, Buddies**.
+
+- **Physical fun** trains the body: moving, aiming, timing, using tools. The slides also put exploring a place here.
+- **Mental fun** trains the brain: spotting and making patterns, planning, sorting what you collected.
+- **Social fun** trains life in a group: stories, chat, showing off, teamwork. The slides put storytelling here.
+- **Multipurpose fun** means one activity mixes all three. Such games tend to be popular.
+
+Tiny example: a team hunt in Monster Hunter. The party list is social. The attack hitting the monster is physical. Choosing and wearing armour sets is mental and social.
+
+In the exam: "Why is this game fun?" Name which of the three kinds the game gives, and point to a feature.
+Full detail: Part 2 below.
+
+**Idea 3: Games meet human needs (Maslow)**
+
+Everyone has needs, such as food, friends and respect. A game is a safe place where a need can be met. Maslow put needs in a pyramid of five layers. Bottom to top: Physiological, Safety, Belonging-Love, Self-Esteem, Self-Actualization. A memory sentence: "Please Save Before Every Attempt".
+
+The official word is **Maslow's hierarchy of needs**. The slides call the bottom two layers "basic needs", the next two "psychological needs", and the top one "self-fulfillment". Keywords: food and shelter; security; friends and family; achievement and respect; creativity.
+
+Tiny example: the slide suggests an MMORPG (online role-playing game with very many players) serves Belonging-Love, a strategy game Self-Esteem, and a sandbox game (build and play freely) Self-Actualization.
+
+In the exam: "What needs does this game fulfil?" Name one or two layers and say what in the picture serves them.
+Full detail: Part 3 below.
+
+**Idea 4: Know who the game is for (audience)**
+
+A game is made for a **target audience**: the group of people you expect to buy it. A small group of **heavy users** often brings most of the money. The slide gives two ways to say this. In the "square root" version, a group of N people has about the square root of N people who give half the result. For 10,000 players, the square root is 100, so 100 players give half the result. In the "80/20 rule", 20% of users give 80% of the sales.
+
+The official words are **hardcore gamer** (a heavy player) and **casual gamer** (all other gamers). Hardcore players play long sessions, accept frustration, and want to modify games. Casual players play short sessions and want simple controls.
+
+Tiny example: Ghost of Tsushima is named on the slide for its higher threshold for frustration, which hardcore players accept.
+
+In the exam: "What type of player would enjoy this game?" Also a small calculation of the square-root or 80/20 kind.
+Full detail: Part 4 below.
+
+**Idea 5: Types of player (Bartle and Fullerton)**
+
+Players want different things. Bartle sorted them into four types using two questions. First: does the player care about other **players** or about the game **world**? Second: does the player want to **act on** things or **interact with** them?
+
+The official word is **Bartle's player types**.
+
+- **Killer** acts on players: wants to win and defeat others (the slide shows under 1%).
+- **Achiever** acts on the world: wants points, levels, badges (about 10%).
+- **Socializer** interacts with players: wants to play with people (about 80%).
+- **Explorer** interacts with the world: wants to discover new areas (about 10%).
+
+Memory order, clockwise from top left: K-A-E-S.
+
+Fullerton has ten types and says the list is "not exhaustive": Competitor, Explorer, Collector, Achiever, Joker, Artist, Director, Storyteller, Performer, Craftsman. The last five are about what you make or show.
+
+Tiny example: a racing game with a "1st" rank and rival list suits the Killer (Bartle) or Competitor (Fullerton).
+
+In the exam: "What type of player is this?" Name the type, then point to the feature in the picture that proves it.
+Full detail: Part 4 below.
+
+**Idea 6: Escapism, and a game is HCI**
+
+Some people say games are "escapism": leaving everyday life. The lecture says this is not bad. Different games give a channel to meet different needs (Idea 3).
+
+The official word is **HCI**, short for human-computer interaction. The lecture says game development is hard because you must care about technology and psychology at the same time. What you build (rules, graphics, sound) is technology. What happens in the player's head (emotion, attention, memory) is psychology. Play happens where the two meet.
+
+In the exam: usually a short MCQ (multiple-choice question) or a supporting point. The link to remember: mechanics are on the technology side, dynamics are in the overlap.
+Full detail: Part 5 below.
+
+**Idea 7: What makes a game a game: agency, rules, feedback**
+
+A film is **linear**: events come in one fixed order, and you only watch. A game has **agency**: you make choices that change what happens. On a chess board, every position the rules allow forms the **possibility space**.
+
+But agency alone is not enough.
+
+- **Rules** give a **value structure**. Without rules, no move is better than another. Then a choice means nothing. Rules say checkmate is good and losing your queen is bad.
+- **Feedback** tells you how you are doing. The slides use MS Paint as the bad example. It has huge agency, but almost no picture you draw earns any reward. So it is a tool, not a game.
+- Feedback must come at several time scales. Short-term: "I can move the character". Mid-term: "My character survives". Long-term: "I beat the boss". 
+
+The official words are **agency**, **possibility space**, **value structure** and **feedback**.
+
+In the exam: "How is a game different from a film?" or "Why is MS Paint not a game?" Use agency, rules and feedback as a checklist.
+Full detail: Part 6 below.
+
+**Idea 8: Searching for new designs (game space and references)**
+
+Each game has its own possibility space. Put all of them together and you get the **game space**. Some regions are fun and already taken (chess, checkers). Other fun regions nobody has found yet. The designer's job is to search for a new fun region. A safe way to start is "Game Design 101": look at game references, which are known games, and explore near them.
+
+A new region can also be found by accident: Maxis planned a helicopter game, but the city tool was more fun, so they made SimCity.
+
+The official words are **game space** and **game references**.
+
+In the exam: a short explanation, or an example of "unintended exploration".
+Full detail: Part 7 below.
+
+**Idea 9: Prototypes: test, do not guess**
+
+Nobody can imagine exactly how a game will feel. So a designer builds a rough version and plays it. A rough version built to test an idea is a **prototype**. The decision loop is: build small, play, decide, repeat. The slide calls this rapid prototyping.
+
+There are two splits.
+
+- **Throwaway** prototype: test, then throw it away. The slides say it is useful for gameplay.
+- **Evolutionary** prototype: keep building on it until it is the product. The slides say it is useful for technical work.
+- **Physical** prototype (paper, cards, tokens): fast, and it helps you focus on the game mechanic.
+- **Digital** prototype: runs on a computer. It is closer to the final product but takes longer.
+
+In the exam: "Throwaway is useful for what?" The answer is gameplay. Do not reverse the two.
+Full detail: Part 8 below.
+
+**Idea 10: Verbs: list what the player can do**
+
+A **verb** is one action the player can take. Listing the verbs is the shortest way to describe a game. Checkers has three: move a checker forward, jump an opponent's checker, move a checker backwards (kings only). Few verbs make a game easy to learn. Many verbs make it rich but harder to learn.
+
+A verb can have several actions. In Mario, jump is one verb, but a long press gives a high jump. Verbs can also mix: dash plus jump gives a higher jump, and jump plus a wall gives a wall jump. A beginner still only needs "move" and "jump".
+
+The official word is **verb**. The slides say verbs "constitute operative action".
+
+In the exam: "List the verbs of this game", or "How can few verbs still give depth?"
+Full detail: Part 8 below.
+
+**Idea 11: Writing the design down (GDD)**
+
+A team must build the same game. So they write the decisions down in a **Game Design Document**, or **GDD**. There is no standard form. The slides show three styles and one helper.
+
+- **Concept art** is early drawing. It shows the direction of the game before 3D work starts.
+- **Design bible**: one huge text document, 100 or more pages, built on a template. Pro: one definitive place for everything. Cons: does not scale up, hard to update, hard to search, and people do not read it.
+- **Design wiki**: a website of small linked pages. Pros: easy to reach, easy to update, team edits it, and it tracks history. Cons: needs constant care, and it hides design relationships.
+- **One-page design**: the whole design as one labelled picture. It was proposed by Stone Librande. Pros: forces a complete and short design, and highlights relationships. Cons: cannot hold every detail, and has no fixed structure.
+
+The lecturer's advice: mix and match, and build a documentation style that works for you.
+
+In the exam: "Compare the design bible, wiki and one-page design." Remember: the wiki hides relationships, the one-page design highlights them.
+Full detail: Part 9 below.
+
+**Idea 12: MDA, the main framework: rules, behaviour, feelings**
+
+A game is a product, but its use is unpredictable. A film is the same for everyone. A game is different for each player. So the designer cannot write the experience directly. MDA gives a chain of three layers.
+
+The official word is **MDA**, short for Mechanics, Dynamics, Aesthetics.
+
+- **Mechanics** are the rules, numbers and actions the designer builds. The slide says "data representation and algorithm". Test: could you find it in the code or the rulebook?
+- **Dynamics** are the behaviour at run time, when the mechanics react to the player and to each other. Test: does it appear only when someone plays?
+- **Aesthetics** are the emotional responses the game aims to give the player. Test: is it a feeling? **It does not mean graphics.**
+
+Mechanics cause dynamics. Dynamics cause aesthetics. The designer can only change mechanics directly. The player feels the aesthetics first.
+
+The paper names eight aesthetics: Sensation (sense-pleasure), Fantasy (make-believe), Narrative (drama), Challenge (obstacle course), Fellowship (social framework), Discovery (uncharted territory), Expression (self-discovery), Submission (pastime).
+
+The key design habit is to **backpropagate the design**. That means to design backwards. Step 1: define the feeling. Step 2: predict the behaviour that gives this feeling. Step 3: design the rules that give that behaviour. Then playtest (let real people play it) to check the chain.
+
+Tiny example: you want Fellowship (aesthetic). You want players to stay close and help each other (dynamic). So a downed player can only be revived by a teammate next to them (mechanic) *(extra)*.
+
+In the exam: "Explain MDA in your own words" (5 marks), or "What is MDA and how does it help?" (1 mark). Give the three layers, the chain, the diagram, and the "decide aesthetics first" point.
+Full detail: Part 10 below.
+
+**Idea 13: MDA in action: Zelda's breaking weapon and Flower**
+
+Zelda: Breath of the Wild. Mechanic: weapons break (they have limited durability, a number that counts down). Dynamic: your weapon may break in the middle of a fight. Aesthetic: shock and a feeling of challenge.
+
+Flower is a game where you control the wind and carry petals over hills. The team chose the aesthetic first: calm and relax. Then they tested each idea against it. Time limits, scores, resources, levels and spells are "fun" in general, but they create rushing, worry and grinding, which is stress. That is the opposite of calm, so they were cut. Only "control the wind" stayed. The designer said fun does not always help the emotion you want to deliver.
+
+The lesson: a feature is not good or bad by itself. It is good if its dynamics serve the target aesthetic, and bad if they work against it.
+
+In the exam: "Is feature X good or bad for game Y? Use MDA." Say the target aesthetic first, then trace the feature through M, D, A, then give a verdict.
+Full detail: Part 10 below.
+
+**Idea 14: Seven ways to solve a design problem**
+
+Game design is decision making, so you must solve problems. The lecture gives seven methods, each with one game. A memory sentence: "Quickly Identify, Double, Flip, go Elsewhere, hit Many, Study".
+
+1. **Quick iterations** (Diablo). Try a fix, test it, discard it if it fails. Four tries ended with health globes (items that heal you) dropped by enemies.
+2. **Identify the constraints** (Halo 3). List what must stay, then change something else. The sniper kept range, damage, accuracy and insta-kill headshots (a head shot that kills at once). The time between shots went from 0.5 to 0.7 seconds.
+3. **Double or cut in half** (Civilization). Make a big change so you see the effect. The map was cut in half. This is Sid Meier's advice.
+4. **Flipping the design** (Shovel Knight). Turn a cost into a reward. Skipping a checkpoint (a place where progress is saved) was made to give gold.
+5. **Solve the problem elsewhere** (The Last of Us). Players missed the upgrade menu (the UI, the on-screen menus), so upgrades moved to a workbench in the world.
+6. **Solving multiple problems at once** (New Super Mario Bros. Wii). A dead player becomes a bubble that others rescue. This fixes waiting and different skill levels together.
+7. **Study player behaviors** (Gears of War). Pros reload early, novices empty the clip. So the last few bullets do extra damage.
+
+Tiny example: a boss with 1,000 HP feels slightly long. Test 500, not 950 *(extra)*. (HP = hit points, how much damage a character can take.)
+
+In the exam: "The design has problem P. How would you fix it?" Name one method and its game.
+Full detail: Part 11 below.
+
+**Idea 15: Guiding a player without forcing (Zelda open world)**
+
+This case study uses many earlier ideas. The target aesthetic is freedom, discovery and curiosity, while making progress. Freedom and progress pull against each other.
+
+- Problem 1: too open. No progress. This is the MS Paint problem (agency with no feedback).
+- First fix: landmark towers. But the lure (something that pulls the player) was "super effective". Players walked tower to tower in lines and the world felt linear.
+- Second fix: many more, smaller landmarks (shrines, stables, enemy camps, giant enemies), each with a different short-term reward. The player chooses which matters now (agency and feedback). The heat map (a map showing where players walked) spread over the whole map.
+- The **triangle rule**: triangle hills hide what is behind them, so the player is not overwhelmed. Walking around a hill reveals something new.
+- Powerful enemies scare the player away. Rain makes climbing hard, so the player picks other routes.
+
+Three kinds of soft guidance: **pull** (landmarks), **hide and reveal** (triangle rule), **push** (powerful enemies, weather). None is a wall.
+
+In the exam: "How do you guide a player in an open world without forcing them?" Name the three kinds of guidance with an example of each.
+Full detail: Part 12 below.
+
+**Idea 16: Level prototyping in Unreal (the lab)**
+
+The lab applies "prototype first" to levels. Build the level from plain boxes first, then real models, then lights, then final polish. The four passes are: Prototype Pass, Meshing Pass, Lighting Pass, Polish Pass. Boxes take minutes to change. Finished art takes days. The industry calls the box version a **blockout** or **greybox** *(extra, not in the lab file)*.
+
+Unreal words from the lab: an **Actor** is anything placed in a level. A **Pawn** is an Actor that a player or AI can control. A **GameMode** holds the rules of the level, such as which Pawn the player starts as.
+
+In the exam: usually "What is level prototyping, and why?" or a short MCQ.
+Full detail: Part 14 below.
+
+**Smaller topics you should recognise**
+
+- **Part 13, references.** A list of books and talks. The book *The Art of Game Design: A Book of Lenses* is the source of the word "lenses". Fullerton's book is the source of the ten player types. Low priority.
+- **Hardcore four experiences.** Internal, hard fun, easy fun, social.
+- **Lab sublevels and lighting.** A slow squeeze through a gap hides loading of the next area.
+- **Common mistakes list.** Read it at the end. It lists 17 traps.
+
+### 4. How to answer the exam questions, step by step
+
+**Type 1: "Explain the MDA framework in your own words" (about 5 marks)**
+
+Sentence frame: say what MDA stands for; why a game's use is unpredictable; one line per layer; the designer changes mechanics but the player feels aesthetics first; decide aesthetics first; one example.
+
+Model answer in simple words:
+
+MDA stands for Mechanics, Dynamics and Aesthetics. It is a framework to analyse and design games. A game is made by a designer and used by a player, but its use is unpredictable, because two players do different things. So MDA breaks a game into three layers, and each causes the next.
+
+Mechanics are what the designer builds: rules, numbers and actions. Dynamics are the behaviour that appears when people play. Aesthetics are the feelings the game aims to give, such as challenge or discovery. Aesthetics does not mean graphics.
+
+The designer can only change the mechanics directly, but the player feels the aesthetics first. So the designer decides the target feeling first, predicts the behaviour that gives it, and then builds the rules. Example: in Zelda: Breath of the Wild, weapons have durability (mechanic). So a weapon may break in a fight (dynamic). This gives shock and challenge (aesthetic).
+
+Draw the three boxes with arrows too, and a backwards arrow marked "decide aesthetics first".
+
+**Type 2: "Is feature X good or bad for game Y? Use MDA" (about 5 marks)**
+
+Sentence frame: "The target aesthetic is ... The feature is the mechanic ... It creates the dynamic ... This gives the feeling ... That matches or fights the target, so it is good or bad. A better version is ..."
+
+Model answer: a horror game has monsters that always chase you, plus a search-and-combine puzzle. The target aesthetic is fear and tension. A good case: searching keeps the player in a dangerous room, so tension rises. A bad case: combining objects needs calm thinking, but the monster never allows it, so frustration replaces fear. Verdict: more likely bad as described. Fix: make the puzzle short, in real time, so the dynamic becomes "solve under threat".
+
+**Type 3: "Analyse this game design" (picture or description, about 10 marks)**
+
+Use seven steps in order. Memory: **Who, Why, Aim, Mechanics, Dynamics, Check, Fix**. Write one or two sentences for each, and point to something you can see in the picture.
+
+1. Who: genre and audience. "This is a ... game for ... players. It mainly serves the ... type because ..."
+2. Why: need and fun. "It fulfils the need for ... and gives ... fun through ..."
+3. Aim: two or three of the eight aesthetics.
+4. Mechanics: verbs and key rules. "The player can ... The key rule is ..."
+5. Dynamics: "Because of this, players tend to ..."
+6. Check: agency, value structure, feedback at each time scale (seconds, minutes, hours).
+7. Judge and fix: one strength, one weakness, one fix that names a method.
+
+Rough marks split for 10 marks: steps 1 to 3 about 3 marks, steps 4 to 6 about 5 marks, step 7 about 2 marks. If the question says "use MDA", spend most of the answer on steps 3 to 5 and 7.
+
+Be specific. "The game has good mechanics" earns nothing. "The safe zone shrinks every few minutes, which forces hidden players to move" earns marks.
+
+Example: for a battle royale with a shrinking zone, the note's Practice analysis 1 gives a full model. Its core is: the zone makes hiding unsafe (dynamic), tension builds to a crowded final circle (aesthetic), and one mechanic fixes several problems at once.
+
+**Type 4: Short "explain" or list questions**
+
+- Player types: name the type, then the proof in the picture.
+- Compare documentation styles: say the wiki hides relationships and the one-page design highlights them.
+- Fix a problem: name one of the seven methods and its game.
+
+**Type 5: The small calculation (square root and 80/20)**
+
+Steps: write N, the number of players. Square-root version: take the square root of N; that many players give 50% of the result. 80/20 version: take 20% of N; they give 80% of the sales.
+
+Worked example (from the note): N = 10,000. The square root is 100, so 100 players give half the result. Practice: N = 40,000. The square root is 200. 20% of 40,000 is 8,000.
+
+### 5. Quick check
+
+1. In MDA, "the weapon may break during a fight" is a mechanic, a dynamic or an aesthetic?
+Answer: A dynamic. It happens at run time when the rule meets a fight. The rule "weapons break" is the mechanic.
+
+2. What should a designer decide first, according to "backpropagate the design"?
+Answer: The aesthetics, which means the feeling.
+
+3. Name Bartle's four player types and say which one acts on the world.
+Answer: Killer, Achiever, Socializer, Explorer. The Achiever acts on the world.
+
+4. Why is MS Paint not a fun game, according to the slides?
+Answer: It has huge agency but lacks feedback. Only tiny parts of the possibility space give a reward.
+
+5. Which kind of prototype is useful for gameplay: throwaway or evolutionary?
+Answer: Throwaway. Evolutionary is useful for technical work.
+
+6. Name the three kinds of fun in Natural Funativity Theory.
+Answer: Physical, mental and social.
+
+### 6. Where to go next
+
+1. Read the Parts marked with a star first: Part 10 (MDA, the most examined), then Part 11 (seven methods), Part 12 (Zelda open world), then Part 2.3, 4.3, 6.2, 6.3 and 9.7.
+2. Read "How this gets examined" in this note. Learn the seven-step template (Who, Why, Aim, Mechanics, Dynamics, Check, Fix). Then try the three practice analyses without looking at the answers.
+3. Do the section "Lecture 4 — Game Design Process" in `6 - MC Question Bank.md`.
+4. Do the design-analysis questions in `3 - Mock Exam A.md` and `4 - Mock Exam B.md`.
+5. Read the worked past-paper design questions in `2 - Past Papers Worked Solutions.md`. Compare each with the model answers for past questions A, B and C in this note.
+6. Finish with "Common mistakes" and "Check yourself" at the end.
+
+---
+
 ## The lecture in one minute
 
 - There is **no unified theory** of game design. It is a creative process, so we look at a design through several **lenses** (viewpoints). Every model below is one lens.
@@ -72,6 +396,10 @@
 
 ## Part 1 — There is no single theory of game design (slide 2)
 
+> **In plain words.** No formula makes a good game. If one did, all games would look the same. So a designer judges a design from several viewpoints, like a doctor who uses several tests. The exam likes answers that name the viewpoint first.
+>
+> **Words in this part.** *unified theory* = one single explanation that covers everything. *lens* = one viewpoint for judging a design. *quantifiable* = possible to measure with numbers. *novel* = new and different from before. *creative process* = work that needs new ideas, not a fixed recipe.
+
 **Slide says:**
 
 - "There is no unified theory or process"
@@ -97,6 +425,10 @@
 ---
 
 ## Part 2 — Why do we play games? Human psychology (slides 3–11)
+
+> **In plain words.** This part asks why humans enjoy games. The answer: we enjoy practice for survival, as a kitten enjoys chasing a ball. Fun comes in three kinds: physical, mental and social. The exam asks which kind a game gives and why.
+>
+> **Words in this part.** *fun* = the feeling of enjoying yourself. *Natural Funativity Theory* = all fun comes from practising survival and social skills. *hunter/gatherer* = a person who lived by hunting animals and collecting plants. *tribal* = living in a small close group. *stamina* = how long your body can keep working hard. *pattern matching* = noticing that things repeat or fit together. *MMO* = massively multiplayer online game, with very many players together. *powerup* = an item that gives the player a temporary boost. *in modern guise* = in a new form for today. *multipurpose fun* = one activity that gives physical, mental and social fun together.
 
 ### 2.1 What is fun? (slide 4)
 
@@ -225,6 +557,10 @@ Memory hook: **Body, Brain, Buddies** = Physical, Mental, Social.
 
 ## Part 3 — Maslow's hierarchy of needs (slide 12, marked "Recall")
 
+> **In plain words.** Maslow said human needs form a pyramid with five layers. A game is a safe place to meet a need. The exam asks which layer a game serves and what in the game serves it.
+>
+> **Words in this part.** *hierarchy* = a ranking from lowest to highest. *Physiological* = needs of the body: food, water, shelter, warmth. *Safety* = feeling secure and free from fear. *Belonging-Love* = having friends, family and a group. *Self-Esteem* = feeling skilled and respected. *Self-Actualization* = using your talent and creativity fully. *basic needs* = the bottom two layers. *psychological needs* = the middle two layers. *MMORPG* = online role-playing game with very many players. *sandbox game* = a game where you build and play freely.
+
 **Slide says:** "Game, of course, is trying to fulfill the need of humans. And the needs can be formed into a hierarchy." In a red box: **"Game design is about needs"**.
 
 The pyramid on the slide, from top to bottom:
@@ -275,7 +611,13 @@ Memory hook, bottom to top: **P-S-B-E-A** = "**P**lease **S**ave **B**efore **E*
 
 ## Part 4 — Audiences and player types (slides 13–20)
 
+> **In plain words.** A game is made for a group of buyers, and different players want different things. This part gives two ways to sort players: Bartle's four types and Fullerton's ten types. In the exam you name the type and point to proof in the picture.
+>
+> **Words in this part.** *target audience* = the group of people the game is made for. *heavy users* = a small group that gives most of the sales. *Pareto distribution* = a pattern where a few give most of the result. *80/20 rule* = 20% of users give 80% of the sales. *square root* = the number that times itself gives N, such as 10 for 100. *hardcore gamer* = a player who plays heavily and accepts difficulty. *casual gamer* = any other player, usually playing in short sessions. *visceral* = a quick, gut-level reaction, not a thought. *threshold for frustration* = how much annoyance a player accepts before quitting. *MODs* = changes that players make to a game. *killer, achiever, socializer, explorer* = Bartle's four types: beat others, collect progress, meet people, discover. *Competitor, Collector, Joker, Artist, Director, Storyteller, Performer, Craftsman* = Fullerton's other types, from winning to building and showing off.
+
 ### 4.1 Audiences (slide 13)
+
+> **How to read this.** The slide uses two rules about who brings the sales. For the square-root rule: first find the group size N. Second, take the square root of N. Third, that many people give about 50% of the result. For 10,000 players, the square root is 100. For the 80/20 rule: first find N. Second, take 20% of N. Third, those players give about 80% of the sales.
 
 **Slide says:**
 
@@ -322,6 +664,8 @@ So the designer must know who the heavy users are, because they pay for the game
 Memory hook for the four experiences: **I-H-E-S** = "Internal, Hard, Easy, Social".
 
 ### 4.3 ★ Bartle's four player types (slide 15)
+
+> **How to read this.** The grid has two lines. The top-to-bottom line runs from acting (top) to interacting (bottom). The left-to-right line runs from players (left) to world (right). First ask: is this player focused on other players or on the world? Second ask: do they act on it or interact with it? Top left is Killer, top right is Achiever, bottom left is Socializer, bottom right is Explorer. The percentages are the shares shown on the slide.
 
 **Slide says:** "According to Richard Bartle, there are four player types."
 
@@ -397,6 +741,10 @@ These slides only show pictures and a question. The slides give no answer, so th
 
 ## Part 5 — Escapism, and "Game is HCI" (slides 21–22)
 
+> **In plain words.** People call games escapism, which means leaving everyday life. The lecture says this is fine, because a game can meet needs that daily life does not. It also says games are hard to build because you must handle technology and the human mind together.
+>
+> **Words in this part.** *escapism* = stepping out of everyday life into another world. *HCI* = human-computer interaction: how people and computers work together. *virtuality* = a world that exists only on a screen. *cognition* = thinking, remembering and understanding. *motivation* = the reason a person wants to act. *perception* = how the senses notice the world. *UX* = user experience: how using the product feels. *AI* = artificial intelligence: computer-controlled characters or decisions. *fps* = frames per second: how many pictures the screen shows each second.
+
 ### 5.1 Escapism (slide 21)
 
 **Slide says:** "Escapism here is not negative here." It then quotes *Digital Games and Escapism*: digital games are seen as escapist "on two counts":
@@ -442,6 +790,10 @@ The slide shows two overlapping circles. The overlap is where play happens.
 
 ## Part 6 — What is a game? Agency, rules and feedback (slides 23–32)
 
+> **In plain words.** A game differs from a film because the player makes choices. But choice alone is not enough. A game needs rules that make some choices better than others, and feedback that tells the player how they are doing. The exam asks for this three-part checklist.
+>
+> **Words in this part.** *linear* = one fixed order that the audience cannot change. *agency* = the player's power to make choices that matter. *possibility space* = everything that can happen under the rules. *value structure* = rules that say which results are good or bad. *feedback* = the game's response that tells you how you are doing. *reward* = a good result that the game gives you. *subspace* = a small part of a larger space. *short-term, mid-term, long-term* = feedback within seconds, minutes and hours. *MS Paint* = a drawing program with endless choices but no goals.
+
 Slides 23–32 build one argument: what separates a game from other entertainment, and what must be present for a game to work.
 
 ### 6.1 Entertainment vs game (slides 24–25)
@@ -479,6 +831,8 @@ Slides 23–32 build one argument: what separates a game from other entertainmen
 **Extra example (beyond the slides).** Children playing "the floor is lava" add one rule to a living room, and the room becomes a game. The rule gave the space a value structure.
 
 ### 6.3 ★ A game requires feedback (slides 30–32)
+
+> **How to read this.** The first picture is a map. Each point on the flat plane is one possible drawing in MS Paint, and height means reward. The plane is flat nearly everywhere, so you cannot tell if you improved. The second picture is a mountain with slopes everywhere, so each small step shows if you went up or down. The loops picture reads left to right as time: 10 seconds, 10 minutes, 1 hour, 10 hours. Each loop ends in success or failure.
 
 **Slide 30 says:** "The possibility space is super large, but only small subspaces provide feedback (reward). It lacks feedback."
 
@@ -540,6 +894,10 @@ Use this as a checklist in an analysis: What can the player choose? What makes a
 
 ## Part 7 — Exploring game designs (slides 33–35)
 
+> **In plain words.** Put every game's possibility space together and you get the game space. A designer searches it for a new fun region. A good start is to look at known games and explore near them. Sometimes the fun region is found by accident.
+>
+> **Words in this part.** *game space* = all the possibility spaces of all games together. *subspace* = a smaller region inside a larger space. *novel* = new and different from before. *game references* = known games that you study before designing. *unintended exploration* = finding something fun by accident. *SimCity* = a city-building game that began as a side tool. *peak* = a high point on the map, here a known fun design.
+
 **Slide 33 says:** "Each game has its own possibility space. Combining them together, it forms into a game space." The left picture shows separate blobs, each holding one game (card games, checkers, chess, backgammon, Monopoly, Chutes and Ladders). The right picture shows one large blob labelled "Game Space" holding all of them, plus sports.
 
 **Slide 34 says:** "The job of a game designer is to search for a novel subspace that is 'fun to play'." "Game Design 101: Look for game references."
@@ -570,6 +928,10 @@ fun
 ---
 
 ## Part 8 — Specifying a game (slides 36–40, slides 37–40 marked "Recall")
+
+> **In plain words.** Design means making many decisions, but you cannot imagine exactly how a game feels. So you build rough prototypes and test them. You also list the verbs, the actions the player can do. The exam asks about prototype types and about how few verbs can give depth.
+>
+> **Words in this part.** *prototype* = a rough, quick version made to test an idea. *throwaway prototype* = one you test and then discard; good for gameplay. *evolutionary prototype* = one you keep building until it is the product; good for technical work. *physical prototype* = made of paper, cards or tokens. *digital prototype* = made to run on a computer. *spiral development model* = a process that repeats plan, build, test and improve. *rapid prototyping* = building test versions very quickly. *verb* = one action the player can take. *operative action* = an action the player actually performs. *King* = a checkers piece that may also move backwards.
 
 ### 8.1 The nature of game design (slide 37)
 
@@ -665,6 +1027,10 @@ The picture shows paper prototypes: cut paper cards, and a hand-drawn hex-grid b
 ---
 
 ## Part 9 — Game Design Documentation (slides 41–53)
+
+> **In plain words.** A team writes its design decisions down so everyone builds the same game. This part compares three styles: a huge text bible, a wiki of small pages, and a one-page picture. Each has strong and weak points, and the exam asks you to compare them.
+>
+> **Words in this part.** *GDD* = Game Design Document: the written description of the game. *concept art* = early drawings showing how the game should look and feel. *stakeholder* = anyone who cares about the project, such as the team or the client. *design bible* = one huge document, 100 or more pages. *design wiki* = a website of many small linked pages. *one-page design* = the whole design drawn as one labelled picture. *template* = a fixed layout that you fill in. *scale up* = keep working well as the project grows. *licensing and IP* = the legal rights to use names and ideas. *competitive analysis* = a study of rival games. *scope* = how big the project is. *mind map* = a drawing of ideas linked like branches.
 
 ### 9.1 What a GDD is (slide 41)
 
@@ -786,6 +1152,10 @@ Notice the mirror: the wiki **hides** design relationships, the one-page design 
 
 ## Part 10 — ★★ The MDA framework (slides 54–66)
 
+> **In plain words.** MDA is the most examined idea in this lecture. It says rules (mechanics) cause behaviour (dynamics), and behaviour causes feelings (aesthetics). The designer works backwards: choose the feeling first. Think of a recipe: the cook controls the ingredients, but the guest only tastes the result.
+>
+> **Words in this part.** *MDA* = Mechanics, Dynamics, Aesthetics. *mechanics* = the rules, data and actions the designer builds. *dynamics* = behaviour that appears at run time when people play. *aesthetics* = the emotions the game aims to give; not graphics. *run time* = the moment when the game is running and being played. *algorithm* = a list of steps a computer follows. *data representation* = how information is stored, such as numbers in a table. *media* = pictures, sound and text that present the game. *causal chain* = one thing causes the next, in order. *backpropagate* = work backwards from the result to the cause. *Sensation, Fantasy, Narrative, Challenge, Fellowship, Discovery, Expression, Submission* = the eight named kinds of fun in MDA. *durability* = how long an item lasts before it breaks. *immerse* = make the player feel fully inside the game. *playtest* = let real people play to see what happens.
+
 This is the most examined part of the lecture. Section title on slide 54: "MDA Framework: A formal way of understanding game design."
 
 ### 10.1 What MDA is (slide 55)
@@ -824,6 +1194,8 @@ The picture is the first page of the paper "MDA: A Formal Approach to Game Desig
 So mechanics are the design name for the rules, dynamics for the running system, aesthetics for the "fun".
 
 ### 10.4 ★★ The three layers (slide 59)
+
+> **How to read this.** Read the diagram left to right for cause: mechanics cause dynamics, and dynamics cause aesthetics. First, find the mechanics: the rules you could point to in code or in a rulebook. Second, find the dynamics: what players do during play because of those rules. Third, find the aesthetics: the feeling the player gets. The designer works from the left end. The player feels from the right end. Only mechanics can be changed directly.
 
 | Layer | Slide wording (learn this) | In plain words | Quick test |
 |---|---|---|---|
@@ -888,6 +1260,8 @@ Compare with the other "fun" lists in this lecture: Natural Funativity (physical
 
 ### 10.6 ★★ Backpropagate the design (slide 61)
 
+> **How to read this.** Causes run left to right, but design runs right to left. Step 1: define the feeling you want (aesthetics). Step 2: predict the behaviour that would create that feeling (dynamics). Step 3: design the rules that create that behaviour (mechanics). Then playtest to check the chain. The arrows that point backwards in the picture mean "design backwards from here".
+
 **Slide says:**
 
 - "You should first define what is 'fun' in your game"
@@ -928,6 +1302,8 @@ The screenshot shows Link striking an enemy with a burst of sparks and the on-sc
 
 ### 10.8 ★ Case study: Flower (slides 64–66)
 
+> **How to read this.** Read the table row by row. Each row has a candidate mechanic, the dynamic it would create, the feeling that results, and whether the feeling fits the target of calm. First, the aesthetic was set: calm. Second, each mechanic was tested against it. Third, any mechanic whose feeling worked against calm was cut. Only "control the wind" fits.
+
 Flower is a game in which the player controls the wind and carries flower petals across a grassy landscape. The screenshot shows a trail of petals over green hills.
 
 **Slide 65 says:**
@@ -967,6 +1343,10 @@ The slide leaves Dynamics as "…". A reasonable fill-in: with only wind control
 ---
 
 ## Part 11 — ★ Solving design problems: seven methods (slides 67–86)
+
+> **In plain words.** The lecture gives seven named ways to fix a design problem, each shown with one game. The exam gives a problem and asks which method fits and how you would use it. Learn the method and its game together.
+>
+> **Words in this part.** *iteration* = one try in a series of repeated tries. *constraint* = something that must not change. *parameter* = a number you can change, such as speed or health. *HP* = hit points: how much damage a character can take. *flipping* = turning something around to its opposite. *checkpoint* = a place where progress is saved. *UI* = user interface: the menus and screens. *upgrade bench* = a workbench in the world where you improve weapons. *novice* = a beginner. *pro* = an expert player. *reload* = refill a gun with bullets. *health globe* = an item dropped by enemies that heals you. *pacing* = how fast things happen in a game. *insta-kill* = a hit that kills at once.
 
 **Slide 68 says:** "Remember, game design is about decision making. This also means that you need to solve the problem during the game design/development process. The following are the 7 known problem-solving methods that have been proposed by game designers":
 
@@ -1105,6 +1485,10 @@ The pictures show the crafting menu (before) and the character standing at a wor
 
 ## Part 12 — ★ Zelda open world: a longer case study (slides 87–100)
 
+> **In plain words.** This case study shows how the designers kept freedom while still moving the player forward. One huge lure made the world feel linear, so they used many small lures, special terrain, strong enemies and rain. Neither pull nor push is a wall, so the player still feels free.
+>
+> **Words in this part.** *open world* = a large world the player may explore in any order. *landmark* = a visible object that attracts the player. *lure* = something that pulls the player toward it. *heat map* = a map that shows where players spent time. *triangle rule* = triangle-shaped hills that hide and then reveal landmarks. *shrine* = a small glowing building with a short challenge. *stable* = a tent-like rest stop with a horse head on top. *Hinox* = a giant enemy in the game. *Guardian* = a large machine enemy that fires lasers. *priority* = which goal matters most to you right now. *agency* = the player's power to make choices.
+
 The case study applies the earlier ideas to one game, The Legend of Zelda: Breath of the Wild: backpropagation from an aesthetic, the balance of agency and feedback, and several problem-solving methods.
 
 ### 12.1 The goal (slides 88–89)
@@ -1214,6 +1598,10 @@ The slides leave Mechanics and Dynamics as "?". Filled in from slides 90–100:
 
 ## Part 13 — References (slides 101–102, low priority)
 
+> **In plain words.** This part lists books and talks for further reading. Two books are the source of terms used earlier: "lenses" and the ten player types. It is low priority for the exam.
+>
+> **Words in this part.** *GDC* = Game Developers Conference, a yearly event with talks. *reference* = a book or talk you can read for more. *lenses* = viewpoints for judging a design. *playcentric* = focused on what the player experiences.
+
 - *The Art of Game Design: A Book of Lenses* by Jesse Schell (source of the word "lenses").
 - *Game Design Workshop: A Playcentric Approach to Creating Innovative Games* by Tracy Fullerton (source of the ten player types on slide 16).
 - A video marked "Must watch!" with the title "How to be a game designer".
@@ -1222,6 +1610,10 @@ The slides leave Mechanics and Dynamics as "?". Filled in from slides 90–100:
 ---
 
 ## Part 14 — Lab W5: Unreal level prototyping (blockout / greyboxing)
+
+> **In plain words.** The lab builds a level from plain boxes first, then adds models, light and polish. This tests the layout cheaply before art is made. The exam may ask what level prototyping is and why it helps.
+>
+> **Words in this part.** *Unreal* = a game engine, a tool for making games. *level* = one playable area of a game. *blockout / greybox* = a level built from plain boxes. *prototype pass* = the first stage: boxes only. *meshing pass* = the stage where real models replace boxes. *lighting pass* = the stage where lights and fog are added. *polish pass* = the final stage of materials and details. *mesh* = a 3D shape made of connected points. *Actor* = anything placed in a level. *Pawn* = an Actor that a player or AI can control. *Controller* = the brain that drives a Pawn. *GameMode* = the rules of the level. *Blueprint* = Unreal's visual scripting asset. *sublevel* = a smaller level loaded inside a main level. *streaming* = loading part of a level while the game runs. *emissive* = a material that glows.
 
 ### 14.1 What level prototyping is and why (lab pages 9–10)
 
@@ -1251,6 +1643,8 @@ The lab shows the same room at four stages:
 | Use CubeGrid with nothing selected in the Outliner | Creates a new StaticMeshActor (a separate room or a prop such as a table) |
 
 ### 14.3 Unreal terms the lab introduces (lab pages 4–8)
+
+> **How to read this.** Read the class diagram from top to bottom. Each lower item is a more special kind of the one above it. Everything is an Object. An Actor is an Object that you can place in a level. A Pawn is an Actor that someone can control. A Character is a Pawn that walks like a person. A Controller is the brain, human or AI, that drives a Pawn. A GameMode holds the rules of the level.
 
 | Term | Lab wording | In plain words |
 |---|---|---|
@@ -1352,6 +1746,8 @@ MDA (Mechanics, Dynamics, Aesthetics) is a framework that splits a game into its
 ```
 
 ### ★ Reusable template for "analyse this game design" (10 marks in 2025-26)
+
+> **How to read this.** Work through the seven rows in order: Who, Why, Aim, Mechanics, Dynamics, Check, Fix. Each row has a sentence frame. Copy the frame and replace each "..." with a fact about the game in the picture. First say who the game is for. Then say what need and fun it gives. Then name the target feelings. Then describe the rules, then the behaviour. Last, judge the design and give one fix that names one of the seven methods.
 
 Use these seven steps in order. Write one or two sentences for each. Point to something specific in the picture or description at every step.
 

@@ -2,6 +2,7 @@
 
 > Written in the format of the 2025-26 paper: 3 hours, Section A 10 multiple-choice questions (20%), Section B 8 long questions (80%). This mock stays close to the topics the past papers used, with new numbers and the variants most likely to appear next. All answers were checked with Python.
 > **How to sit it:** 3 hours, closed book, scientific calculator in degree mode. Write full working. Then mark yourself with the solutions in Part 2.
+> **New to a word or a symbol?** Look it up in `0b - Glossary.md`. For the maths basics, read `0a - Basics From Zero.md`.
 
 Conventions for the whole paper: left-handed coordinate system like Unity (x right, y up, z forward); the matrices below are used for all questions.
 

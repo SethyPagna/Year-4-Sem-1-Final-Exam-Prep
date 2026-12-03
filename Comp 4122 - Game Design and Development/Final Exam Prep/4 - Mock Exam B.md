@@ -2,6 +2,7 @@
 
 > Same format as the 2025-26 paper: 3 hours, Section A 10 multiple-choice questions (20%), Section B 8 long questions (80%). This mock deliberately uses the material **not yet examined** in Dr Sin's papers (Game AI, game physics, wave function collapse, the toon shader, a visibility failure on the y-axis), so that nothing on the day is new. All answers were checked with Python.
 > **How to sit it:** 3 hours, closed book, calculator in degree mode. Mark yourself with Part 2.
+> **New to a word or a symbol?** Look it up in `0b - Glossary.md`. For the maths basics, read `0a - Basics From Zero.md`.
 
 Conventions for the whole paper: left-handed coordinate system like Unity (x right, y up, z forward). The reference matrices S, T, Rx, Ry, Rz, the projection matrix P and the quaternion formulas are the same as printed at the top of Mock Exam A.
 

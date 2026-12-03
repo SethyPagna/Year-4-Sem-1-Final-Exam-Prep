@@ -5,18 +5,63 @@
 
 ---
 
-## 1. What is in this folder, and the order to use it
+## 1. How to use this pack: from zero to exam-ready
 
-| File | What it is | When |
+You do not need to know anything before you start. Follow these four steps in order.
+
+| Step | Goal | What to open | Time |
+|---|---|---|---|
+| **1. Basics** | Understand the maths and the game words that every lecture uses | `0a - Basics From Zero.md` | 1 to 1.5 hours |
+| **2. Learn** | Understand each lecture | The note for that lecture in `Lecture notes/`. Read the **Easy lesson** at the top first, then the detailed Parts | 2 to 3 hours per lecture |
+| **3. Practise** | Do the questions yourself | The group for that lecture in `5 - Calculation Drills.md`, the section for that lecture in `6 - MC Question Bank.md`, then `2 - Past Papers Worked Solutions.md` | 30 to 60 minutes per lecture |
+| **4. Test and revise** | Reach exam speed | `3 - Mock Exam A.md` and `4 - Mock Exam B.md`, timed. `1 - Cheat Sheet.md` every day | 3 hours per mock exam |
+
+**Stuck on a word?** Open `0b - Glossary.md`. It explains every term of the course in plain words, from A to Z.
+
+### How every lecture note is built
+
+Each note has the same four layers. Read them from top to bottom.
+
+| Layer | What it is | When to read it |
 |---|---|---|
-| `0 - Start Here.md` | Exam facts, what the past papers show, predicted questions, study plan | First |
-| `Lecture notes/Lec 03 - Rendering.md` | The pipeline calculation from zero | Day 1 |
-| `2 - Past Papers Worked Solutions.md` | All three papers solved step by step | After each topic |
-| `Lecture notes/` (11 notes + labs note) | One deep note per lecture, written for zero background | Days 1 to 5 |
-| `5 - Calculation Drills.md` | About 70 short calculations in 10 groups (vectors, transforms, pipeline, curves, PCG, quaternions, rays, shaders, AI, physics), with full working | Daily, 30 minutes |
-| `6 - MC Question Bank.md` | 188 multiple-choice questions by lecture, each with the answer and the reason | Days 4 to 6 |
-| `3 - Mock Exam A.md`, `4 - Mock Exam B.md` | Two full 3-hour papers in the 2025-26 format with marked solutions | Last 2 days, timed |
-| `1 - Cheat Sheet.md` | Every formula, recipe and list on a few pages | Re-read every day; last look before the exam |
+| **Easy lesson — read this first** | The whole lecture in simple words: the big picture, the ideas one at a time with tiny examples, step-by-step recipes for the exam questions, and a quick check | First, always (20 to 30 minutes) |
+| The lecture in one minute, Words you need | A short summary and a table of terms | After the easy lesson, as a recap |
+| Part 1, Part 2, ... | The full detail, in the order of the slides. Each Part starts with **In plain words** and **Words in this part**. The Parts marked ★ are the ones the exam asks most | For full marks |
+| How this gets examined, Common mistakes, Check yourself | Model answers and self-test questions | Last |
+
+**Short of time?** Read only the easy lessons of all twelve notes first. That is about five hours, and it gives you the main ideas of the whole course. Then go back for the detailed Parts, the ★ ones first.
+
+### The order to study the lectures
+
+The order follows the marks: the topics that appear in every past paper come first.
+
+| Order | Note in `Lecture notes/` | Why this position | Practice |
+|---|---|---|---|
+| 1 | `Lec 01 - Introduction and Basics.md` (the maths half, Parts 8 to 13) | Vectors and matrices are used everywhere | Drills groups A and B |
+| 2 | `Lec 03 - Rendering.md` | The pipeline calculation, 17 to 20 marks, in every paper | Drills groups B and C |
+| 3 | `Lec 02 - Animation.md` | Curves and animation, in every paper | Drills group D |
+| 4 | `Lec 06 - Procedural Content Generation.md` | The pseudo-code question | Drills group E |
+| 5 | `Lec 08 - Rotation.md` | 16 marks in the last paper | Drills group F |
+| 6 | `Lec 11 - Ray Tracing.md` | The intersection question | Drills group G |
+| 7 | `Lec 04 - Game Design Process.md` and `Lec 12 - Game Design Theory.md` | The 10-mark design analysis; no maths | Multiple-choice sections 4 and 12 |
+| 8 | `Lec 07 - Shader.md` | Short "what is this effect" questions | Drills group H |
+| 9 | `Lec 09 - Game AI.md` | Likely new long question | Drills group I |
+| 10 | `Lec 10 - Game Physics.md` | Likely new long question | Drills group J |
+| 11 | `Labs - What the labs add for the exam.md` and the first half of Lec 01 | Lab code comes back as pseudo-code | Multiple-choice section "Labs" |
+
+### All files in this folder
+
+| File | What it is |
+|---|---|
+| `0 - Start Here.md` | This page: how to study, exam facts, what the past papers show, predicted questions, study plans |
+| `0a - Basics From Zero.md` | The maths and the words you need before lecture 1, each with a tiny example and a "Try it" |
+| `0b - Glossary.md` | Every term of the course in plain words, A to Z, with a tiny example and the lecture it belongs to |
+| `Lecture notes/` | Eleven lecture notes and one labs note. Each starts with an easy lesson |
+| `1 - Cheat Sheet.md` | Every formula, recipe and list on a few pages. For revision, not for first learning |
+| `2 - Past Papers Worked Solutions.md` | The three past papers solved step by step |
+| `3 - Mock Exam A.md`, `4 - Mock Exam B.md` | Two full 3-hour papers in the 2025-26 format with marked solutions |
+| `5 - Calculation Drills.md` | About 70 short calculations in 10 groups (vectors, transforms, pipeline, curves, PCG, quaternions, rays, shaders, AI, physics), with full working |
+| `6 - MC Question Bank.md` | 188 multiple-choice questions by lecture, each with the answer and the reason |
 
 ---
 
@@ -67,6 +112,8 @@ Five things to take from this:
 ## 4. Predicted questions for this year
 
 These are estimates from the pattern above, the slide emphasis and what has not been asked yet. Treat the percentages as rough odds, not promises.
+
+Many words in these tables will be new on your first day. That is normal. Come back to this section after you have read the easy lessons. Every term here is explained in the lecture note for its topic and in `0b - Glossary.md`.
 
 ### Section B, long questions
 
@@ -149,11 +196,13 @@ Slides where he stops and asks something. Each is answered in the lecture note f
 
 Adjust the days to the time you have. Priority order never changes: pipeline → curves → PCG → rotation → rays → design → shader → AI → physics.
 
+For every lecture in the plans below, read its easy lesson first, then the ★ Parts, then do the practice.
+
 ### If you have 7 days
 
 | Day | Do | Check |
 |---|---|---|
-| 1 | Lec 01 (maths part) and Lec 03. Work the pipeline example in the Lec 03 note, then the 2025-26 Q14 solution | Solve 2024-25 Q24 alone and match all five answers |
+| 1 | `0a - Basics From Zero.md`, then Lec 01 (maths part) and Lec 03. Work the pipeline example in the Lec 03 note, then the 2025-26 Q14 solution | Solve 2024-25 Q24 alone and match all five answers |
 | 2 | Lec 02 and the road-mesh part of Lec 06. Past questions: 2025-26 Q11, 2024-25 Q21, 2023-24 Q5a–d | Sample a cubic Bezier by hand; explain the arc-length table aloud |
 | 3 | Lec 06 with the PCG lab code, then Lec 08 | Write the rock-dirt-grass pseudo-code from memory; do one SLERP end to end |
 | 4 | Lec 11 and Lec 07 with the shader lab | Draw ray-sphere and ray-box from memory; explain decal, SSR, depth fog, toon |
@@ -163,7 +212,7 @@ Adjust the days to the time you have. Priority order never changes: pipeline →
 
 ### If you have 2 days
 
-Day 1: the pipeline recipe and all three past pipeline questions; Bezier and blend shapes; PCG pseudo-code; SLERP; ray-sphere. Day 2: MDA and the design theories; decal, SSR and depth; gimbal lock; A\* and FSM vs behaviour tree; projectile and AABB; then one mock exam and the cheat sheet.
+Read the easy lessons only, plus the recipes in `1 - Cheat Sheet.md`. Day 1: sections 3 to 8 of `0a - Basics From Zero.md`; the pipeline recipe and all three past pipeline questions; Bezier and blend shapes; PCG pseudo-code; SLERP; ray-sphere. Day 2: MDA and the design theories; decal, SSR and depth; gimbal lock; A\* and FSM vs behaviour tree; projectile and AABB; then one mock exam and the cheat sheet.
 
 ---
 

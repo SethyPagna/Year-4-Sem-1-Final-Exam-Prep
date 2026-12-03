@@ -5,6 +5,363 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A game must turn a 3D world into a flat picture made of pixels. There are two main ways. **Rasterization** takes each triangle and asks, "Which pixels does this triangle cover?" **Ray tracing** takes each pixel and asks, "What does a line of sight through this pixel hit?" Ray tracing is better at reflections, glass and shadows, because you shoot more rays.
+
+Daily-life comparison: ray tracing is like looking through a window and, for each small square of glass, following the line from your eye to what you see.
+
+A third way is **ray marching**. It walks along the ray in small steps. It can draw things with no simple formula: clouds, bumpy ground and shapes stored as distance fields.
+
+```
+pixel --> RAY (start + direction)
+            |
+   +--------+-------------------------+
+ RAY TRACING                      RAY MARCHING
+ solve a formula for the hit      walk step by step
+ sphere / box / triangle          (height map, cloud, SDF)
+   |                                  |
+ hit point + normal                 sphere tracing = smart steps
+   |
+ bounce: reflect, shadow ray, refract (Whitted)
+```
+
+The exam loves one question: "Show how to test whether a ray hits a sphere, with a figure and the maths." It was worth 8 marks in 2025-26 (and a 5-mark version with the reflection step in 2023-24). Learn Idea 3 until you can draw and write it without looking.
+
+### 2. What you need before you start
+
+- Vectors: adding, scaling, length, normalising (making length 1). Read `0a - Basics From Zero.md`, section 3 (Vectors).
+- Dot product: the number `a·b` that tells how much two vectors point the same way. Read section 5 (Dot product).
+- Cross product: needed only for the ray-triangle test. Read section 6 (Cross product).
+- Coordinates and tan: needed to turn a pixel into a ray. Read section 2 (Coordinates) and section 4 (Angles, sin, cos, tan and your calculator).
+- Maths symbols and pseudo-code: sections 10 and 11. Lerp (mixing two values): section 9.
+
+### 3. The ideas, one at a time
+
+**Idea 1: A ray is a laser pointer**
+
+A laser pointer has a place where the beam starts and a direction. Nothing else. A ray is the same. The official word for the start is **origin** (O or `r_o`). The direction is a vector of length 1, a **unit vector** (D or `r_d`). To find a point on the ray, move a distance **t** from the origin along the direction:
+
+```
+point = origin + t × direction          P = O + t·D       r(t) = o + t·d
+```
+
+Because D has length 1, t is a true distance. t = 0 is the start. A negative t is behind the start, so it does not count.
+
+Tiny example: O = (1, 2, 0), D = (0, 0.6, 0.8), t = 5. D has length 1 because 0² + 0.6² + 0.8² = 1. P = (1, 2, 0) + 5·(0, 0.6, 0.8) = (1, 5, 4).
+
+In the exam: state "the ray is r(t) = r_o + t·r_d with |r_d| = 1" before any other step.
+Full detail: Part 2 below.
+
+**Idea 2: Each pixel gets its own ray direction**
+
+All camera rays start at the camera. Only the direction changes. Three small steps turn a pixel into a direction.
+
+1. **Raster space to NDC.** Pixel numbers become numbers from −1 to 1. The official word is **NDC (normalised device coordinates)**. Divide by the screen size (W, H), multiply by 2, subtract 1.
+2. **Aspect ratio.** This is width divided by height. Multiply x by it so pixels stay square.
+3. **Field of view.** The **FOV** is the camera's opening angle. The vertical one is **VFOV**, written α. The picture plane is at z = 1. Its top edge is at height tan(α/2).
+
+Then `camCoord = (NDC_x · aspectRatio · tan(α/2), NDC_y · tan(α/2), 1)`, and `camRayDir = camCoord / |camCoord|`. The division makes the length 1.
+
+Tiny example: screen 960 × 540, VFOV 90°, pixel (720, 405). NDC = (0.5, 0.5). Aspect ratio 1.7778. tan(45°) = 1. camCoord = (0.8889, 0.5, 1), length 1.4283. Direction = (0.6223, 0.3501, 0.7001).
+
+In the exam: "How does the ray for a pixel get its direction?" Name NDC, aspect ratio, tan(α/2) and normalise.
+Full detail: Part 3 below.
+
+**Idea 3: Ray-sphere intersection, the recipe (the big one)**
+
+A sphere is all points at the same distance (the **radius**) from a middle point (the **centre** C). Does the ray touch it, and where? The **geometric method** uses two right-angled triangles and Pythagoras (a² + b² = c²).
+
+**The figure to draw.** Draw a circle with centre C and a ray from O going through it. Mark:
+
+- `L`: a dotted arrow from O to C.
+- `M`: the point on the ray closest to C. Draw the line from C to the ray, at a right angle. Mark the right angle with a small square.
+- `d`: the length of C to M, the shortest distance from the centre to the ray.
+- `P0` and `P1`: where the ray enters and leaves the circle.
+- `t_ca`: distance from O to M along the ray.
+- `t_hc`: distance from M to P0, and from M to P1 (half of the chord, the path inside).
+- `t_0` = distance O to P0. `t_1` = distance O to P1.
+
+**The recipe.**
+
+1. `L = C − O`.
+2. `t_ca = L · D`. With a unit D, this is the length of L's shadow on the ray, so the distance from O to M. If `t_ca < 0`, the sphere is behind the ray. Stop: no hit.
+3. `d = √(|L|² − t_ca²)`. This is Pythagoras in triangle O, M, C. Its long side is |L|. If `d > radius`, the ray passes beside the sphere. Stop: no hit.
+4. `t_hc = √(radius² − d²)`. This is Pythagoras in triangle P0, M, C. Its long side is a radius.
+5. `t_0 = t_ca − t_hc` (near hit, entry). `t_1 = t_ca + t_hc` (far hit, exit).
+6. Hit point: `P = O + t_0·D`.
+
+Example from the note: O = (0, 0, 0), D = (0, 0, 1), C = (0, 1, 5), radius = 2.
+
+```
+L     = C − O = (0, 1, 5)
+t_ca  = L·D = 0·0 + 1·0 + 5·1 = 5               5 ≥ 0, keep going
+|L|²  = 0² + 1² + 5² = 26
+d     = √(26 − 5²) = √1 = 1                     1 ≤ 2, the ray hits
+t_hc  = √(2² − 1²) = √3 = 1.7321
+t_0   = 5 − 1.7321 = 3.2679
+t_1   = 5 + 1.7321 = 6.7321
+P     = O + t_0·D = (0, 0, 3.2679)
+check : |P − C| = |(0, −1, −1.7321)| = √(1 + 3) = 2 = radius   ✓
+```
+
+Three outcomes. If `d > radius`: miss. If `d = radius`: **tangent**, one touch point, t_hc = 0. If `d < radius`: two hits, and the visible one is t_0.
+
+In the exam: "Explain and illustrate how to check whether a ray hits a sphere, and where." Draw the figure, define every symbol, write steps 1 to 6, end with the hit point.
+Full detail: Part 4 below.
+
+**Idea 4: The normal, and simple light**
+
+The **normal** N is a unit vector pointing straight out of the surface. On a sphere it points from the centre through the hit point: `N = (P − C) / radius`. Brightness is `L·N = cos θ`, where here L is the unit direction from the surface to the light (not the L of Idea 3).
+
+Tiny example (continuing Idea 3): N = ((0, 0, 3.2679) − (0, 1, 5)) / 2 = (0, −0.5, −0.8660). 
+
+In the exam: you need N to reflect the ray at the hit point.
+Full detail: Part 4 below (section 4.10).
+
+**Idea 5: Ray-box intersection with the slab method**
+
+A box that is not rotated, with faces parallel to the axes, is an **AABB (axis-aligned bounding box)**. It is stored as two corners: `B_min` and `B_max`. Think of slabs, one per axis. The ray is inside the box only while it is inside all slabs at once.
+
+Recipe (in 2D, so two slabs):
+
+1. For each boundary, `t = (b − o) / d`: b is the boundary, o the ray start on that axis, d the ray direction on that axis. This gives `t_x0, t_x1, t_y0, t_y1`.
+2. If the ray travels in a negative direction, a pair comes out the wrong way round. **Swap** it so t_x0 ≤ t_x1 and t_y0 ≤ t_y1.
+3. Miss if `t_x0 > t_y1` or `t_y0 > t_x1`: the ray left one slab before it entered the other.
+4. Otherwise hit. Entry `t_0 = max(t_x0, t_y0)`. Exit `t_1 = min(t_x1, t_y1)`. In 3D, repeat for z.
+
+Tiny example (new, checked): B_min = (2, 1), B_max = (4, 3). Ray O = (0, 0), D = (1, 1). t_x0 = 2, t_x1 = 4, t_y0 = 1, t_y1 = 3. No swap. Is 2 > 3? No. Is 1 > 4? No. Hit. t_0 = 2, entry (2, 2). t_1 = 3, exit (3, 3).
+
+With D = (1, 2) the same box is a miss: t_x0 = 2 is bigger than t_y1 = 1.5.
+
+A rotated box is an **OBB (oriented bounding box)**. Move the ray into the box's own local space, where the box is straight, then use the AABB test.
+
+Figure: a square, four boundary lines, and a slanted ray crossing them in the order t_x0, t_y0, t_x1, t_y1.
+
+In the exam: "Does this ray hit this box?" Show the four t values, the swap and the two comparisons.
+Full detail: Part 5 below.
+
+**Idea 6: Ray-triangle and the BVH**
+
+Models are made of triangles. Take the point o where the ray meets the triangle's plane. For corners a, b, c and normal n, the point is inside when all three are positive:
+
+```
+(b − a) × (o − a) · n > 0
+(c − b) × (o − b) · n > 0
+(a − c) × (o − a) · n > 0
+```
+
+Each line asks: is the point on the inner side of this edge? Tiny example from the note: a = (0,0,0), b = (4,0,0), c = (0,4,0). The point (1, 1, 0) gives 4, 8, 4: inside. The point (3, 3, 0) gives a −8: outside. **Möller–Trumbore** is a faster test that also says where in the triangle the hit is. Know its name and purpose.
+
+Testing every triangle is slow. A **BVH (bounding volume hierarchy)** puts triangles in boxes, and boxes in bigger boxes. If the ray misses a box, skip everything inside it.
+
+In the exam: "Why is a BVH needed?" It reduces the number of ray-geometry checks.
+Full detail: Part 6 below.
+
+**Idea 7: The reflection vector**
+
+A mirror keeps the part of the ray along the surface and flips the part along the normal. The formula is `r = v − 2(v·n)n`. Here v is the incoming direction (from the camera towards the surface), n is the unit normal, r is the reflected direction. The angle in equals the angle out.
+
+Tiny example: floor n = (0, 1, 0), v = (0.6, −0.8, 0). v·n = −0.8. r = (0.6, −0.8, 0) + 1.6·(0, 1, 0) = (0.6, 0.8, 0). Only the y sign flips.
+
+For a sphere hit: find P, then `n = (P − C)/radius`, then r. The new ray starts at P. The note's chain: P = (0, 0, 3.2679), n = (0, −0.5, −0.8660), r = (0, −0.8660, −0.5).
+
+Figure: the surface as a horizontal line, n up from the hit point, v coming down from the left, r going up to the right, two equal angles θ.
+
+In the exam: "Find p and show how the ray is reflected." Intersection, then normal, then r.
+Full detail: Part 7 below (section 7.2) and Part 4.
+
+**Idea 8: Shadow rays**
+
+From a hit point P, shoot a **shadow ray** towards the light. If it hits something before the light, P is in shadow. Otherwise P is lit.
+
+Tiny example from the note: light at (0, 10, 0), blocker sphere centre (0, 5, 0), radius 1. From A = (0, 0, 0) the ray goes up and hits the blocker at t_0 = 4. Since 4 < 10, A is in shadow.
+
+In the exam: draw the hit point, the light, the shadow ray and the blocker.
+Full detail: Part 7 below (section 7.3).
+
+**Idea 9: Whitted ray tracing and the tree of rays**
+
+The **Whitted algorithm** picks one of three cases at each hit. Memory hook **D-M-T**:
+
+1. **Diffuse** (opaque, matt): compute colour with a lighting model such as Phong (a simple formula for matt and shiny light), and cast shadow rays to each light.
+2. **Mirror**: trace a reflection ray.
+3. **Transparent**: trace a reflection ray and a **refraction** ray (the ray that bends into the glass).
+
+Each transparent hit makes two rays, so rays branch like a **tree of rays**. A maximum depth stops it. The colours mix as `C_out = C_t·k_t + C_r·k_r`. The weights come from the **Fresnel equations** (maths out of scope). Example: C_t = (0.2, 0.6, 0.8), C_r = (1, 1, 1), k_t = 0.9, k_r = 0.1 give (0.28, 0.64, 0.82).
+
+In the exam: "List the three cases of the Whitted algorithm."
+Full detail: Part 7 below (sections 7.4 and 7.5).
+
+**Idea 10: Noise, samples and DLSS**
+
+Real light arrives from every direction. The **rendering equation** says: outgoing light = emitted light + sum of incoming light over the **hemisphere** (half-sphere) above the point. Following all rays costs too much, so a renderer uses a few. Few rays make **noise** (grain). More **samples per pixel (spp)** means less noise. **DLSS** is a neural network that removes noise. Tiny surface bumps (**microgeometry**) make reflections blurry.
+
+In the exam: "How can noise be reduced?" More rays, or a denoiser such as DLSS. The maths is out of scope.
+Full detail: Part 8 below.
+
+**Idea 11: Ray marching, step by step**
+
+Ray marching asks "Are we there yet?" after each small step. Move a step. Test: is this point inside the object? If not, move again. If yes, that is the hit. Give up after `maxStep` steps. It does **not** use an intersection formula.
+
+- Ray tracing solves a formula for the exact t. It needs a shape with a formula.
+- Ray marching needs only a test at a point. The answer is approximate and depends on the step size ("the result is worse"). But it can draw things that are not plain geometry.
+
+Tiny example from the note: sphere C = (0, 0, 5), radius 1, ray along z, true hit t = 4. With step 0.3, t = 3.9 is outside and t = 4.2 is inside. The march reports 4.2, error 0.2.
+
+In the exam: "Difference between ray tracing and ray marching" (2 marks). Formula against steps, exact against approximate, geometry against non-geometry.
+Full detail: Part 9 below (sections 9.1 and 9.2).
+
+**Idea 12: Parallax mapping and volumetric rendering**
+
+**Parallax mapping** makes a flat surface look bumpy. A **height map** is a grey image: white high, black low. March the view ray down through an imaginary slab. The first sample below the height map is the hit. Read the texture there. Improve with **linear interpolation** (a line between the last sample above and the first below) or **binary search** (halve the gap again and again).
+
+**Volumetric rendering** draws fog, clouds and smoke, which have a **density** but no surface. March along the ray and add each sample's colour, weighted by its opacity and by the light that survives in front: `Ĉ(r) = Σ T_i · (1 − exp(−σ_i·δ_i)) · c_i`. Σ means "add up over all samples", and exp(x) means e to the power x (a smooth curve that falls towards 0 for negative x). σ_i is density, δ_i is step length, c_i is colour, T_i is the **transmittance** (light that passed all samples in front).
+
+In the exam: "Name techniques that use ray marching." Parallax mapping, volumetric cloud and light shafts, SDFs, screen-space reflection.
+Full detail: Parts 9 and 10 below.
+
+**Idea 13: Signed distance fields (SDF)**
+
+A **signed distance field (SDF)** is a function. Give it a point; it returns the distance to the nearest surface. It is "signed": positive outside, zero on the surface, negative inside. 
+
+For a sphere with centre c and radius r: `SDF(x) = |x − c| − r`.
+
+Tiny example: c = (2, 0, 0), r = 1. At (5, 4, 0): |(3, 4, 0)| = 5, SDF = 4, outside. At (2, 0.5, 0): 0.5 − 1 = −0.5, inside. At (3, 0, 0): 0, on the surface.
+
+A model with no formula is **baked** into a 3D texture, or learned (**DeepSDF**, low priority). The note also gives line, capsule and box SDFs.
+
+In the exam: "Give the SDF of a sphere." Write |x − c| − r and explain each part.
+Full detail: Part 11 below.
+
+**Idea 14: Combining SDFs with min and max**
+
+Joining shapes is called **CSG (constructive solid geometry)**. With SDFs, each is one line:
+
+- **Union**: `min(SDF_A, SDF_B)`.
+- **Intersection** (only the overlap): `max(SDF_A, SDF_B)`.
+- **Subtraction** (A with B cut out): `max(SDF_A, −SDF_B)`.
+
+Memory hook: min joins, max keeps the overlap, max with a minus cuts.
+
+Tiny example (new, checked): SDF_A = 0.5, SDF_B = −0.3. Union = −0.3 (inside). Intersection = 0.5 (outside). Subtraction = max(0.5, 0.3) = 0.5 (outside). The note's example: 0.3 and −0.2 give −0.2, 0.3, 0.3. Also: **interpolation** `(1 − t)·SDF_A + t·SDF_B` morphs shapes, and the **smooth union** `−k·log(exp(−SDF_A/k) + exp(−SDF_B/k))` blends them softly (log is the opposite of exp; k sets how wide the blend is).
+
+In the exam: write the three formulas and say what each does.
+Full detail: Part 12 below (sections 12.2 to 12.4).
+
+**Idea 15: Sphere tracing and the SDF normal**
+
+**Sphere tracing** is ray marching with smart steps. SDF(p) is the distance to the nearest surface in every direction, so an empty ball of that radius surrounds p. Move that far along the ray. You never jump through a surface.
+
+Recipe: 1. Start at the origin. 2. `dist = SDF(p)`. 3. `p = p + D · dist`. 4. Repeat. Hit when `dist < eps` ("close enough"). Miss after `maxStep` steps.
+
+Tiny example (new, checked): sphere centre (0, 0, 10), radius 2, ray along (0, 0, 1). Step 0: SDF = 10 − 2 = 8, move 8. Step 1: SDF = |10 − 8| − 2 = 0. Hit at t = 8, as in Idea 3.
+
+The note's example: c = (0, 1.5, 6), r = 2. Moves 4.1847, 0.3549, 0.0935, 0.0294; then SDF = 0.0097 < 0.01: hit at t ≈ 4.6625.
+
+For the normal, "approximate it": sample the SDF at six points, ε on each side along x, y, z. Subtract each pair. Normalise.
+
+In the exam: make a table with columns step, t, SDF and action.
+Full detail: Part 12 below (sections 12.5 and 12.6).
+
+**Smaller topics you should recognise**
+
+- **Ray casting, ray tracing, ray marching:** "shoot ray, check for intersection"; "shoot ray, bounce ray, repeat"; "shoot ray, march until finish". (Part 2)
+- **Rasterization versus ray tracing:** triangle by triangle against pixel by pixel. (Part 1)
+- **Shadertoy and primary ray:** a pixel-program website and the first camera ray. (Part 2)
+- **Specular, diffuse, absorbed:** mirror bounce, scattered bounce, light taken in. Energy conservation: each bounce carries less light. (Parts 7 and 8)
+- **Metaball, water simulation, mesh distance field, SDF to mesh:** uses of SDFs. (Part 12)
+- **3D scanning and photogrammetry:** a sensor, or many photos. (Part 13)
+- **NeRF and 3D Gaussian splatting:** neural scene storage; for interest only. (Part 14)
+- **Screen-space reflection:** a ray march against the depth buffer (a picture that stores how far away each pixel is). (Part 9)
+
+### 4. How to answer the exam questions, step by step
+
+**Recipe A: the 8-mark ray-sphere question**
+
+1. Write the ray `r(t) = r_o + t·r_d`, with |r_d| = 1 (divide by its length if not). Write the sphere: centre s_c, radius s_r.
+2. Draw the figure of Idea 3. Label r_o, r_d, s_c, s_r, L, M, d, t_ca, t_hc, P0, P1. Define each in one line.
+3. L = s_c − r_o. t_ca = L·r_d. If t_ca < 0: no hit, sphere behind.
+4. d = √(|L|² − t_ca²). If d > s_r: no hit, ray passes outside.
+5. t_hc = √(s_r² − d²). t_0 = t_ca − t_hc, t_1 = t_ca + t_hc.
+6. Finish with p = r_o + t_0·r_d. Mention miss, tangent and two hits.
+
+Worked example (the note's): r_o = (1, 2, −1), r_d = (0.6, 0, 0.8), s_c = (5, 2, 2), s_r = 1.75.
+
+```
+L = (4, 0, 3)   t_ca = 4.8   d² = 25 − 23.04 = 1.96, d = 1.4 < 1.75: hit
+t_hc = √1.1025 = 1.05   t_0 = 3.75   t_1 = 5.85
+p = r_o + 3.75·r_d = (3.25, 2, 2)
+```
+
+**Recipe B: intersection point plus reflection (5 marks)**
+
+1. Do Recipe A to get p. 2. n = (p − s_c) / s_r. 3. r = r_d − 2(r_d·n)n. 4. The reflected ray starts at p along r. 5. Check |r| = 1.
+
+Worked example: Idea 7 above gives p, n and r = (0, −0.8660, −0.5) for the sphere of Idea 3. Its length is √(0.75 + 0.25) = 1.
+
+**Recipe C: ray tracing against ray marching (2 marks)**
+
+Model answer: Ray tracing solves a formula for the exact distance t, then bounces rays for reflection, refraction and shadow. It needs shapes that have a formula. Ray marching has no intersection formula. It walks along the ray step by step and checks each step. The hit is approximate, but it can draw clouds, fog, height maps and SDFs.
+
+**Recipe D: the other rendering process (2 marks)**
+
+Model answer: The other process is ray tracing. Rasterization goes triangle by triangle: it projects each triangle and fills pixels. It is fast, but reflections and shadows need tricks. Ray tracing goes pixel by pixel: it shoots a ray through each pixel and bounces it. Reflection, refraction and shadows come naturally, but it costs more, so it needs a BVH and a denoiser.
+
+**Recipe E: sphere tracing and shadow questions**
+
+Sphere tracing: write each SDF, take min for several shapes, set t = 0, then in a table compute SDF(p), stop if below the threshold, otherwise t = t + SDF(p). Name the shape with the small SDF at the end. Worked example: the note's steps in Idea 15.
+
+Shadow: "From the hit point P, shoot a shadow ray towards the light. If it hits an object before the light, P is in shadow; otherwise it is lit. A BVH makes each ray's hit search fast by skipping boxes the ray misses."
+
+### 5. Quick check
+
+1. In `P = O + t·D`, what does t mean when D has length 1?
+Answer: The distance from O to P along the ray.
+
+2. Which method is "shoot ray, bounce ray, repeat"?
+Answer: Ray tracing as a method. Casting only checks; marching walks in steps.
+
+3. O = (0, 0, 0), D = (0, 0, 1), sphere C = (0, 0, 10), radius 2. Find t_0, t_1 and the hit point.
+Answer: t_ca = 10, d = 0, t_hc = 2. t_0 = 8, t_1 = 12. Hit point (0, 0, 8).
+
+4. What does t_ca < 0 tell you?
+Answer: The sphere centre is behind the ray origin, so no hit (when the origin is outside).
+
+5. In which triangle does d² + t_hc² = radius² hold?
+Answer: P0, M and C. The right angle is at M; the long side C to P0 is a radius.
+
+6. Box B_min = (2, 1), B_max = (4, 3), ray O = (0, 0), D = (1, 1). Hit? Entry point?
+Answer: t_x0 = 2, t_x1 = 4, t_y0 = 1, t_y1 = 3. Neither miss test is true: hit. Entry (2, 2).
+
+7. v = (0.6, −0.8, 0) hits a floor with n = (0, 1, 0). What is r?
+Answer: v·n = −0.8, so r = (0.6, 0.8, 0).
+
+8. Name the three Whitted cases.
+Answer: Diffuse (shade and shadow rays), mirror (reflection ray), transparent (reflection and refraction rays).
+
+9. Sphere SDF, c = (0, 0, 0), r = 1, at (3, 4, 0)?
+Answer: 5 − 1 = 4. Outside.
+
+10. SDF_A = 0.5 and SDF_B = −0.3. Give union, intersection and A minus B.
+Answer: −0.3 (inside), 0.5 (outside), max(0.5, 0.3) = 0.5 (outside).
+
+### 6. Where to go next
+
+1. Read the `★` and `★★` Parts first: Part 4 (ray-sphere), Part 7 (reflection, shadow, Whitted), Part 9 (ray marching), Parts 11 and 12 (SDF, Boolean operations, sphere tracing). Then Parts 2 and 5.
+2. Do Model answers 1 and 2 and Practices 1 to 6 in "How this gets examined" below. Cover the answers and write the steps yourself.
+3. Do Group G (Ray tracing) in `5 - Calculation Drills.md`.
+4. Do the section "Lecture 11 — Ray Tracing" in `6 - MC Question Bank.md`.
+5. Read the worked past-paper ray questions in `2 - Past Papers Worked Solutions.md`.
+6. Skim Parts 13 and 14 (3D reconstruction, NeRF) last. They are for interest only.
+7. Finish with "Common mistakes" and "Check yourself" at the end of this note.
+
+---
+
 ## The lecture in one minute
 
 - There are two main ways to render: **rasterization** (project triangles onto pixels) and **ray tracing** (shoot a ray through every pixel and see what it hits). Ray tracing "is better at handling reflection".
@@ -88,6 +445,10 @@
 
 ## Part 1 — Why ray tracing (slides 1–6)
 
+> **In plain words.** There are two main ways to draw a 3D scene. Rasterization goes triangle by triangle. Ray tracing goes pixel by pixel and follows a line of sight into the scene. The exam asks you to name "the other rendering process" and say how it differs from rasterization.
+>
+> **Words in this part.** *Rasterization* = turning each triangle into the screen pixels it covers. *Ray tracing* = shooting a ray through each pixel to see what it hits. *View ray* = the ray from the camera through a pixel. *Shadow ray* = a ray from a hit point towards a light. *Reflection* = light bouncing off a shiny surface. *Screen-space reflection* = a cheap reflection that reuses only what is on screen. *BVH* = a tree of boxes that skips most ray tests. *z-buffer* = a store of the nearest depth at each pixel. *Noise* = random grain in an image.
+
 ### 1.1 The opening screenshots (slides 2–4)
 
 Slide 2 asks "Why we need ray tracing?". Slides 3 and 4 are titled "Analysis" and show two game screenshots with no text: a bright stylised scene with a character running through a sunlit golden field, and a dark forest where sunlight breaks through fog in visible shafts around a silhouetted man. The point to take away: the look of a game depends on how light behaves (glow, soft shadow, reflection, light shafts through fog), and the rest of the lecture is about ways to compute that with rays.
@@ -126,6 +487,10 @@ Where games use it: almost every game rasterizes. Ray tracing is added for refle
 
 ## Part 2 — The ray-tracing family and what a ray is (slides 7–12)
 
+> **In plain words.** Ray casting, ray tracing and ray marching are three members of one family. A ray is like a laser pointer: a start point and a direction. The formula `P = O + t·D` gives every point on it.
+>
+> **Words in this part.** *Ray casting* = shoot one ray per pixel and check what it hits. *Ray tracing (as a method)* = after a hit, send more rays for bounce and shadow. *Ray marching* = walk along the ray in steps and test each step. *Primary ray* = the first ray from the camera. *Shadertoy* = a website that runs a small program once per pixel. *fragCoord* = the pixel position given to that program. *Origin (O)* = the point where the ray starts. *Direction (D)* = which way the ray points, with length 1. *Normalized* = scaled so the length is exactly 1. *t* = how far along the ray a point is. *r(t)* = another way to write the point at distance t.
+
 ### 2.1 Shooting rays (slide 8)
 
 Slide 8's picture: a camera with its pixel grid, a **primary ray** going from the camera through one pixel to a sphere, and a **shadow ray** going from the hit point to the sun. The two captions are the definition of ray tracing for this course:
@@ -161,6 +526,8 @@ Slide 10 names the "Experiment Platform: Shadertoy". Shadertoy runs a function `
 Slide 11: "Our goal: Shoot a ray and intersection with a sphere" and "We will start with implementing ray casting".
 
 ### 2.4 ★ Defining a ray (slide 12)
+
+> **How to read this.** The formula `P = O + t·D` says: start at O, then walk t steps of length 1 in direction D. First, check that D has length 1; if not, divide it by its length. Second, pick t (zero or more). Third, multiply each part of D by t and add O. Example: O = (1, 2, 0), D = (0, 0.6, 0.8), t = 5 gives (1, 5, 4). If t is negative, the point is behind the start, so a hit with t < 0 is thrown away.
 
 A ray needs a formula so that "a point somewhere along the line of sight" can be computed.
 
@@ -198,6 +565,10 @@ A negative t would give a point behind the origin. A ray only goes forward, so h
 
 ## Part 3 — One ray per pixel: NDC, field of view, camera ray (slides 13–18)
 
+> **In plain words.** A pixel is two whole numbers, but a ray needs a 3D direction. Three small conversions bridge the gap: pixel to NDC, fix the shape with the aspect ratio, then use the field of view. The exam asks how a pixel gets its ray direction.
+>
+> **Words in this part.** *Raster space* = pixel numbers such as (720, 405). *NDC (normalised device coordinates)* = screen positions rescaled to run from −1 to 1. *uv* = pixel position divided by screen size, from 0 to 1. *Aspect ratio* = screen width divided by screen height. *FOV (field of view)* = how wide the camera opens, as an angle. *VFOV* = the field of view measured top to bottom. *α* (say 'alpha') = the vertical field of view angle. *tan* = a calculator function linking an angle to a height. *Image plane* = the imaginary screen one unit in front of the camera. *camCoord* = the point on the image plane that the ray passes through. *camRayDir* = camCoord scaled to length 1.
+
 The problem: a pixel is a pair of integers such as (720, 405). The ray needs a 3D direction. Three small steps convert one to the other.
 
 ### 3.1 Raster space to NDC space (slide 13)
@@ -224,6 +595,8 @@ NDC is a square (2 units by 2 units), but the screen is a rectangle. The slide's
 The slide shows the same scene at FOV 60, 90 and 120: the larger the angle, the more of the world fits on screen (and the smaller each object looks). The side-view diagram puts the camera at the origin and the **image plane** one unit in front of it. The top of the image is at height tan(α/2), where α is the full vertical angle.
 
 ### 3.3 ★ Getting the ray from the FOV (slides 15–17)
+
+> **How to read this.** Work in order. First turn the pixel into NDC (numbers from −1 to 1). Second, compute `camCoord_y = NDC_y · tan(α/2)`. The top of the screen is at height tan(α/2), and other pixels are a fraction of that. Third, compute `camCoord_x = NDC_x · aspectRatio · tan(α/2)`; the aspect ratio stretches x so pixels are square. Fourth, set z = 1. Last, divide by the length of camCoord to make a unit direction. Example: NDC (0.5, 0.5), aspect 1.7778, α = 90° gives (0.8889, 0.5, 1), then (0.6223, 0.3501, 0.7001).
 
 ```
 camCoord_y = NDC_y · tan(α/2)                        (slide 15)
@@ -319,6 +692,10 @@ Where games use it: the same computation turns a mouse click into a world ray (U
 
 ## Part 4 — ★★ Ray-sphere intersection (slides 19–25)
 
+> **In plain words.** This is the 8-mark exam question. You test a ray against a sphere with two right-angled triangles and Pythagoras. The answer needs a figure, defined symbols, the steps, and a hit point.
+>
+> **Words in this part.** *Sphere* = all points at one distance from a centre point. *C (centre)* = the middle point of the sphere. *radius* = the distance from the centre to the surface. *L* = the arrow from the ray origin to the sphere centre. *t_ca* = distance along the ray to the point nearest the centre. *M* = that nearest point on the ray. *d* = shortest distance from the centre to the ray. *t_hc* = half the length of the ray's path inside the sphere. *t_0, t_1* = distances to the entry and exit points. *P0, P1* = the entry and exit points. *Tangent* = touching at exactly one point. *Normal (N)* = a length-1 arrow pointing straight out of the surface. *Dot product (·)* = a number showing how much two arrows point the same way. *θ* (say 'theta') = an angle. *I* = light intensity. *Pythagoras* = in a right triangle, a² + b² = c².
+
 This Part is the 8-mark question. The slides use the **geometric method** only (project onto the ray, then two right-angled triangles). They do not show the quadratic-equation method, so the answer should follow the geometric steps below.
 
 ### 4.1 The sphere (slide 19)
@@ -358,6 +735,8 @@ A point X is on the sphere when its distance to C equals the radius: |X − C| =
 
 ### 4.3 Step 1: is the ray looking towards the sphere? (slide 20)
 
+> **How to read this.** First compute `L = C − O`: the arrow from the ray start to the sphere centre. Second compute `t_ca = L · D`. Because D has length 1, this number is how far along the ray the centre lies, measured as a shadow of L on the ray. Third, look at the sign. If `t_ca` is below 0, the centre is behind the ray and there is no hit. Example: L = (0, 1, 5), D = (0, 0, 1) gives t_ca = 5, so keep going.
+
 > "First, we tell if the ray is looking at the general direction of the sphere"
 
 ```
@@ -370,6 +749,8 @@ Why it works: the dot product of L with a **unit** vector D is the length of L's
 
 ### 4.4 Step 2: does the ray pass close enough? (slide 21)
 
+> **How to read this.** Look at the triangle O, M, C. M is the nearest point on the ray to the centre. The angle at M is a right angle. The sides are t_ca, d and the long side |L|. First compute |L|² (the dot product of L with itself). Second compute `d = √(|L|² − t_ca²)`. Third compare: if d is bigger than the radius, the ray passes beside the sphere and there is no hit. Example: |L|² = 26, t_ca = 5, so d = √1 = 1.
+
 > "Then, we tell whether the ray has intersected with the sphere with **d**"
 
 Triangle O–M–C has a right angle at M. Its sides are t_ca (along the ray), d (from M to C) and |L| (the hypotenuse). Pythagoras:
@@ -381,6 +762,8 @@ if (d > radius)  →  no intersection, because the ray is outside of the radius
 ```
 
 ### 4.5 Step 3: where does it hit? (slide 22)
+
+> **How to read this.** Now look at the triangle P0, M, C. Its long side is a radius. First compute `t_hc = √(radius² − d²)`. This is the distance from M back to the entry point (and forward to the exit point). Second compute `t_0 = t_ca − t_hc` for the near hit and `t_1 = t_ca + t_hc` for the far hit. Third compute the hit point `P = O + t_0·D`. Example: radius 2, d = 1 gives t_hc = 1.7321, t_0 = 3.2679, P = (0, 0, 3.2679).
 
 > "Finally, we can calculate where we hit the sphere with this"
 
@@ -517,6 +900,10 @@ Where games use it: bullet and line-of-sight tests against sphere colliders, pic
 
 ## Part 5 — Ray-box intersection: square, AABB, OBB (slides 26–38)
 
+> **In plain words.** A box that is not rotated has faces parallel to the axes. You find where the ray meets each pair of faces, then check whether the ray is between all pairs at the same time. The exam asks "does this ray hit this box?".
+>
+> **Words in this part.** *AABB (axis-aligned bounding box)* = a box whose faces are parallel to the axes. *OBB (oriented bounding box)* = a box that is rotated. *B_min, B_max* = the smallest and largest corners of a box. *Slab* = the space between two parallel faces of the box. *Local space* = coordinates measured from the object's own point of view. *swap* = exchange two values. *y = mx + b* = the equation of a straight line. *b_x0, b_x1* = the two x positions of the box faces. *t_x0, t_y1* = distances where the ray reaches those faces. *Entry, exit* = where the ray goes into and out of the box.
+
 Section title: "Ray-Cube Intersection — How to find the intersection".
 
 ### 5.1 Recall: line intersection (slide 27)
@@ -532,6 +919,8 @@ The slide's red line is y = (1)x + (−1) = x − 1. Its intersection with the h
 So to find where a slanted line meets an axis-aligned line, put the known coordinate in and solve for the unknown. The ray version of this is the next formula.
 
 ### 5.2 ★ The slab formula (slides 28–30)
+
+> **How to read this.** `t = (b − o) / d` answers: how far along the ray do I reach the line at position b? Here o is the ray start on that axis and d is the ray direction on that axis. First pick one boundary, such as b_x0. Second subtract the start: b_x0 − O_x. Third divide by the direction: D_x. Repeat for b_x1, b_y0 and b_y1. Example: b_x0 = 2, O_x = −1, D_x = 1 gives t = 3. These four numbers only say where the ray crosses the four lines, not whether it hits the square.
 
 > "We use axis alignment to help us find intersection" / "If the primitive is axis-aligned, we can use a minimum B_min and maximum bounding point B_max to represent"
 
@@ -571,6 +960,8 @@ Slide 29's example: b_x0 = 2, D_x = 1, O_x = −1 gives t_x0 = (2 − (−1))/1 
 The ray meets all four lines, in the order t_x0, t_y0, t_x1, t_y1. Meeting the lines is not the same as hitting the square.
 
 ### 5.3 ★ Hit or miss (slides 31–33)
+
+> **How to read this.** The ray is between the two vertical lines for t from t_x0 to t_x1. It is between the horizontal lines for t from t_y0 to t_y1. It is inside the square only when both ranges overlap. First, swap any pair that is the wrong way round. Second, miss if `t_x0 > t_y1` or `t_y0 > t_x1`. Third, if not a miss, the entry is `t_0 = max(t_x0, t_y0)` and the exit is `t_1 = min(t_x1, t_y1)`. Example: box (2, 1) to (4, 3), D = (1, 2): t_x0 = 2 is bigger than t_y1 = 1.5, so it misses.
 
 > "Now, how can we determine if a ray has actually intersected with the square?" / "They are not intersecting when t_x0 > t_y1 [or] t_y0 > t_x1"
 
@@ -691,9 +1082,15 @@ Where games use it: box colliders and triggers, block picking in voxel games, an
 
 ## Part 6 — Ray-triangle intersection and BVH (slides 39–43)
 
+> **In plain words.** Game models are made of triangles, so a ray needs a triangle test. Testing every triangle is slow, so a tree of boxes (a BVH) skips most of them. The exam asks why a BVH is needed.
+>
+> **Words in this part.** *Triangle corners a, b, c* = the three points of the triangle. *n* = the normal of the triangle, an arrow pointing out of its face. *Cross product (×)* = an operation giving an arrow at right angles to two arrows. *Plane* = a flat surface that goes on forever. *Möller–Trumbore* = a fast ray-triangle test that also says where the hit is. *u, v* = two numbers saying where inside the triangle the hit lies. *BVH (bounding volume hierarchy)* = a tree of boxes inside bigger boxes. *Leaf* = the last box in a tree branch, holding triangles. *Prune* = skip a whole branch of the tree. *log₂* = how many times you halve a number to reach 1.
+
 Meshes are made of triangles, so a ray tracer for real models needs a ray-triangle test.
 
 ### 6.1 The inside test (slides 39–41)
+
+> **How to read this.** Take the point o where the ray meets the triangle's plane. For each edge of the triangle, such as a to b, make two arrows: the edge (b − a) and the arrow from a to the point (o − a). Cross them, then dot the result with n. A positive number means the point is on the inner side of that edge. First do edge a to b. Second do b to c. Third do c to a. If all three are positive, the point is inside. Example: P = (1, 1, 0) gives 4, 8, 4, so it is inside.
 
 Slide 39 draws a ray r from origin o passing through a triangle with corners a, b, c. Slide 40 shows three pictures. In each, one edge of the triangle is extended to a full line, and the side of that line that contains the triangle is shaded. The triangle is exactly the region shaded all three times.
 
@@ -778,6 +1175,10 @@ Where games use it: every real-time ray-traced game builds a BVH of the scene; p
 
 ## Part 7 — Bouncing light: reflection, shadows, Whitted (slides 44–56)
 
+> **In plain words.** Here the rays bounce. A mirror flips the part of the ray that goes into the surface. A shadow ray tests if the light is blocked. The Whitted algorithm picks one of three cases at each hit and builds a tree of rays.
+>
+> **Words in this part.** *Reflection vector* = the direction a ray leaves a mirror. *v* = the incoming direction. *n* = the length-1 normal at the hit point. *r* = the reflected direction. *Angle of incidence* = the angle between the incoming ray and the normal. *Shadow ray* = a ray from a hit point towards a light. *Whitted algorithm* = the classic ray tracer with diffuse, mirror and transparent cases. *Diffuse* = scattering light in all directions, like chalk. *Phong* = a simple lighting formula for shiny surfaces. *Refraction* = a ray bending as it enters glass or water. *Tree of rays* = rays that branch at each hit. *Recursion* = a method that calls itself. *Fresnel equations* = physics that decide how much light reflects or passes through. *k_r, k_t* = the shares of reflected and transmitted colour. *C_r, C_t* = the reflected and transmitted colours. *Snell's law* = the rule for how much a ray bends. *Energy* = how much light a ray still carries.
+
 Section title: "Ray Tracing — Physics of Light". Parts 4 to 6 were ray casting. From here the rays bounce, which is "ray tracing as a method".
 
 ### 7.1 Reflection by bouncing (slides 45–47)
@@ -787,6 +1188,8 @@ Section title: "Ray Tracing — Physics of Light". Parts 4 to 6 were ray casting
 Slide 45's picture: a camera, a floor, a blue square, a red ball and a sun. Rays leave the camera, bounce off the floor and the square, and some reach the sun. Slides 46–47 build it up: a camera ray hits a blue sphere, bounces to a green box, and bounces again towards the sky. The render on slide 47 shows a green and a blue sphere that mirror each other, with no shadows yet.
 
 ### 7.2 ★ Calculating the reflection vector (slide 48)
+
+> **How to read this.** The formula `r = v − 2(v·n)n` has three arrows. v is the ray coming in, n is the surface normal (length 1), and r is the ray going out. First compute the dot product v·n: a number saying how much v goes into the surface. Second multiply n by 2(v·n), which is the part of v along the normal, counted twice. Third subtract that from v. Example: v = (0.6, −0.8, 0), n = (0, 1, 0) gives v·n = −0.8 and r = (0.6, 0.8, 0). Check that r still has length 1.
 
 > "To calculate the reflection vector, we can use the following. Note r, n and v are unit vectors"
 
@@ -858,6 +1261,8 @@ function InShadow(P, N, light):
 ```
 
 ### 7.4 ★ The Whitted algorithm (slides 50–52)
+
+> **How to read this.** At each hit, look at the surface type and follow one of three rules. First, diffuse: compute colour with a lighting model and send a shadow ray to each light. Second, mirror: send one reflection ray. Third, transparent: send a reflection ray and a refraction ray, then mix the two colours. Each new ray repeats the same process, so the rays branch like a tree. A maximum depth (`maxDepth`) stops the loop. Memory hook: D-M-T.
 
 > "We now know that one of the keys for ray tracing is multi-bounce modeling of light. **Whitted Algorithm** is one of the most classical method. It defines the rules for the generation of rays and coloring of pixels"
 
@@ -960,6 +1365,10 @@ Where games use it: ray-traced reflections on water, glass, metal and wet roads;
 
 ## Part 8 — Physics of light: microgeometry, the rendering equation, samples, DLSS (slides 57–63)
 
+> **In plain words.** Real light comes from every direction, and real surfaces are tiny bumps. Following all of it costs too much, so a renderer uses a few rays and gets noise. More rays or a denoiser such as DLSS give a clean image. The maths here is out of scope; the ideas are examinable.
+>
+> **Words in this part.** *Microgeometry* = tiny surface bumps too small to see. *Specular* = mirror-like reflection in one direction. *Diffuse* = scattered reflection in all directions. *Absorbed* = taken in by the surface and turned to heat. *Rendering equation* = outgoing light equals emitted light plus all incoming light. *Hemisphere* = half a sphere: all directions above a surface. *ω* (say 'omega') = a direction. *L_o, L_e, L_i* = outgoing, emitted and incoming light. *f_r* = how a material turns incoming light into outgoing light. *Ω* (capital omega) = the set of all directions in the hemisphere. *∫* = a sum over a continuous range. *spp* = samples (rays) per pixel. *DLSS* = Nvidia's neural network that cleans noisy images. *Monte Carlo* = using random samples to estimate a result. *Path tracer* = a ray tracer that bounces random rays many times. *Global illumination* = light that bounced off other objects first.
+
 ### 8.1 One ray is not enough (slide 57)
 
 > "We have been assuming that a single ray dominates the coloring. In reality, there are infinite light ray. We also need to consider the **microgeometry**. As shown below, how specular a surface is depends on how effectively the rays are reflected to the same direction"
@@ -1036,6 +1445,10 @@ Where games use it: any game with a "ray tracing" graphics option pairs it with 
 ---
 
 ## Part 9 — Ray marching and parallax mapping (slides 64–69)
+
+> **In plain words.** Ray marching is like a child on a road trip asking "Are we there yet?" after every small step. It needs no intersection formula, so it can draw things with no simple shape. The exam asks how it differs from ray tracing.
+>
+> **Words in this part.** *Ray marching* = moving along a ray in steps and testing each step. *stepSize* = how far each step moves. *maxStep* = the most steps allowed before giving up. *Ray-geometry intersection checking* = solving a formula for where a ray meets a shape. *Height map* = a grey picture where bright means high and dark means low. *Parallax mapping* = faking bumps on a flat surface by marching through a height map. *Linear interpolation* = drawing a straight line between two known values. *Binary search* = halving a range again and again to find a spot. *Depth buffer* = a picture storing how far away each pixel is. *Screen-space reflection* = a reflection found by marching a ray against the depth buffer. *Offset error* = a wrong texture position caused by a missed hit.
 
 Section title: "Ray Marching — A Road Example". The joke is a child on a road trip asking "Are we there yet?" every few minutes.
 
@@ -1170,6 +1583,10 @@ Where games use it: brick walls, cobblestones, rocky ground, bullet holes and cr
 
 ## Part 10 — Volumetric rendering (slides 70–74)
 
+> **In plain words.** Fog, smoke and clouds have no surface to hit. You march along the ray and add up the colour of every sample, each weighted by how dense it is and how much light still gets through. The exam wants the idea, not the long calculation.
+>
+> **Words in this part.** *Volumetric rendering* = drawing fog or clouds by adding up samples along a ray. *Density* = how thick the material is at a point. *3D texture* = a block of values, like a stack of images. *Sample* = one measurement taken at a step. *Transmittance* = the share of light that passes through the samples in front. *Opacity* = how much a sample blocks light. *Ĉ(r)* = the final colour returned for ray r. *Σ* (say 'sigma') = add up all the terms. *σ_i* (lowercase sigma) = the density of sample i. *δ_i* (say 'delta') = the step length at sample i. *c_i* = the colour of sample i. *T_i* = the transmittance in front of sample i. *exp* = the exponential function, e raised to a power. *Light shafts* = visible beams of light in haze.
+
 Section title: "Volumetric Rendering — Particles instead of triangles".
 
 ### 10.1 The idea (slide 71)
@@ -1179,6 +1596,8 @@ Section title: "Volumetric Rendering — Particles instead of triangles".
 Fog, smoke, clouds and medical scans have no surface to hit. They are a cloud of tiny particles with a **density** at every point. The density is stored in a **3D texture** (the slide shows a 64 × 64 × 64 teapot volume with axes W, H, D) or computed by a function. The other picture on the slide is a CT scan of a tooth: each data value is mapped to a colour and an opacity, then composited.
 
 ### 10.2 ★ The equation (slide 72)
+
+> **How to read this.** Read `Ĉ(r) = Σ T_i · (1 − exp(−σ_i·δ_i)) · c_i` as a loop. For each sample i, first find its opacity `1 − exp(−σ_i·δ_i)`: zero for empty space, near 1 for thick material. Second multiply by T_i, the light that survived the samples in front (T_1 = 1). Third multiply by the sample colour c_i. Fourth add the result to the total. After each sample, multiply T by exp(−σ_i·δ_i). Example: densities 0.5, 1, 2 and step 1 give weights 0.3935, 0.3834, 0.1929.
 
 > "When we march each step, we can **sample from a 3D texture or function** (recall our sphere function before)" / "We use the **equation below** to aggregate the particles to **compute the color of a pixel**"
 
@@ -1234,6 +1653,10 @@ Where games use it: clouds, fog, smoke, explosions, god rays (light shafts), and
 
 ## Part 11 — Signed distance fields: single shapes (slides 75–91)
 
+> **In plain words.** A signed distance field is a function. Give it a point, and it returns how far that point is from the nearest surface, negative if inside. Shapes are stored as formulas, not triangles. The exam asks for the SDF of a sphere.
+>
+> **Words in this part.** *SDF (signed distance field)* = a function giving the signed distance to the nearest surface. *Signed* = positive outside, negative inside, zero on the surface. *Implicit* = described by a function instead of a list of triangles. *x* = the point you are testing. *c* = a sphere centre. *r* = a radius. *d_c* = the distance from x to the centre. *Capsule* = a line segment with thickness. *p_A, p_B* = the two ends of a segment. *n* = how far along the segment the point projects. *Clamp* = force a number into a range. *Voxel* = a tiny 3D cell, like a pixel in 3D. *Bake* = compute once in advance and store the result. *DeepSDF* = a neural network that outputs an SDF. *θ* (say 'theta') = the weights of that network.
+
 Section title: "Signed Distance Field — An implicit method to represent shapes". "Implicit" means the shape is not stored as a list of triangles. It is described by a function, and the surface is wherever that function equals zero.
 
 ### 11.1 ★ Definition (slide 76)
@@ -1288,6 +1711,8 @@ x = (3, 0, 0):    d_c = 1                      SDF = 0                  on the s
 Code (slide 103): `float sphereSDF(vec3 center, float radius, vec3 pt){ return length(pt - center) - radius; }`
 
 ### 11.3 SDF for a line segment (slides 80–83)
+
+> **How to read this.** The nearest part of a segment p_A to p_B depends on where x is. First compute `n = (x − p_A)·(p_B − p_A) / |p_B − p_A|²`: how far along the segment x projects, with 0 at p_A and 1 at p_B. Second clamp n into 0 to 1, so points past an end use that end. Third find the nearest point `q = p_A + n(p_B − p_A)`. Fourth compute `d = |x − q|`, and subtract the radius for a thick capsule. Example: p_A = (0,0), p_B = (4,0), r = 0.5, x = (1,2) gives n = 0.25, q = (1,0), |x − q| = 2, so d = 2 − 0.5 = 1.5.
 
 > "How can we tell the SDF for a point given a line?" / "Separate into three zones" (s. 81)
 
@@ -1374,6 +1799,10 @@ Low priority. "Or use machine learning the learn the field": a neural network wi
 
 ## Part 12 — Combining SDFs, sphere tracing, normals, applications (slides 92–111)
 
+> **In plain words.** With SDFs, joining shapes is one line each: min, max, or max with a minus. Sphere tracing moves along a ray by the SDF value, so steps are big in open space and tiny near surfaces. The exam asks for the Boolean formulas and a step-by-step trace.
+>
+> **Words in this part.** *CSG (constructive solid geometry)* = building shapes by union, intersection and subtraction. *Union* = A or B, both shapes together. *Intersection* = only the space inside both shapes. *Subtraction* = A with the part inside B cut away. *min, max* = the smaller, or the larger, of two numbers. *Sphere tracing* = ray marching where each step equals the SDF value. *eps (ε, say 'epsilon')* = a tiny number meaning "close enough". *k* = the blend width in smooth union. *log, exp* = logarithm and its opposite, exponential. *Metaball* = a blob built from spheres that merges smoothly. *Mesh Distance Field* = an Unreal feature that bakes a mesh into an SDF. *Compute shader* = a GPU program for general calculation. *Interpolation* = a smooth mix between two shapes over time.
+
 ### 12.1 Constructive solid geometry (slide 92)
 
 > "A technique for solid modeling. Consists of Boolean operations. Useful for procedural modeling"
@@ -1381,6 +1810,8 @@ Low priority. "Or use machine learning the learn the field": a neural network wi
 The picture is the classic CSG tree: a cube ∩ a sphere gives a rounded cube; three cylinders are joined with ∪; subtracting the cylinders from the rounded cube gives a rounded cube with holes through it. (The slide title writes the abbreviation as "CSD"; the usual abbreviation is CSG.)
 
 ### 12.2 ★ SDF Boolean operations (slides 93–97)
+
+> **How to read this.** Each shape A and B gives a number at the point x. Union is `min(SDF_A, SDF_B)`: the nearest surface wins. Intersection is `max(SDF_A, SDF_B)`: you are inside only if both numbers are negative. Subtraction is `max(SDF_A, −SDF_B)`: flip the sign of B to mean "outside B", then intersect with A. Example: SDF_A = 0.3 and SDF_B = −0.2 give union −0.2, intersection 0.3, subtraction 0.3. Negative means inside.
 
 > "How can we tell the SDF given multiple objects?" (s. 93) / "Shapes can be combined with SDF Boolean operations" (s. 94)
 
@@ -1456,6 +1887,8 @@ The smooth value is a little smaller than the plain min where the two shapes are
 
 ### 12.5 ★ Sphere tracing (slides 100, 102)
 
+> **How to read this.** SDF(p) is the distance to the nearest surface in every direction, so a ball of that radius around p is empty. First set p to the ray start. Second compute dist = SDF(p). Third move p forward along the ray by dist. Fourth repeat. If dist falls below eps, it is a hit. If you run out of steps (maxStep), it is a miss. Example: c = (0, 1.5, 6), r = 2: the steps are 4.1847, 0.3549, 0.0935, 0.0294, and then SDF = 0.0097 is a hit.
+
 > "Remember that we use sphere tracing to move in a SDF field"
 
 Fixed-step marching (Part 9.2) wastes steps in empty space and can overshoot. With an SDF there is a better step length. SDF(p) is the distance to the nearest surface in **any** direction, so a sphere of that radius around p is guaranteed empty. Moving that far along the ray can never pass through a surface.
@@ -1510,6 +1943,8 @@ if(dist < eps){
 (Values are computed without rounding in between, so adding the rounded numbers can differ in the last digit.) The exact answer from Part 4's method is t_0 = 6 − √(2² − 1.5²) = 6 − 1.3229 = 4.6771. Sphere tracing reached it to within 0.015 in five evaluations; the 0.1 fixed step would need 47.
 
 ### 12.6 ★ SDF normal (slide 101)
+
+> **How to read this.** An SDF has no stored normal, so we measure it. First pick a tiny step ε. Second, for the x axis, compute SDF one ε ahead minus SDF one ε behind. Do the same for y and for z. This uses six samples. Third put the three differences in one arrow and make its length 1 (normalise). The SDF grows fastest straight away from the surface, so this arrow points along the normal.
 
 > "Approximate it! For 3D, sample six points and then normalize it."
 
@@ -1585,6 +2020,10 @@ Where games use it: metaball liquids and slime, soft shadows and ambient occlusi
 
 ## Part 13 — 3D reconstruction (slides 112–118)
 
+> **In plain words.** This part is about getting real objects into a game. One way uses a sensor to measure the shape. The other uses many photos. The exam is unlikely to ask for more than the two names and one step list.
+>
+> **Words in this part.** *3D reconstruction* = building a 3D model of a real object. *3D scanning* = measuring shape with a sensor such as a laser. *Point cloud* = a set of 3D points measured on an object. *Triangulation* = finding a 3D point from two or more views. *Photogrammetry* = rebuilding 3D shape from many photos. *COLMAP* = a popular free photogrammetry program. *SIFT* = a method that finds recognisable dots in images. *LIDAR* = a sensor that measures distance with laser light. *Structured light* = scanning by projecting a pattern and watching it bend. *Feature* = a recognisable dot in an image.
+
 Section title: "3D Reconstruction — Turning reality into virtual reality". This is about getting real objects into a game.
 
 ### 13.1 Two main approaches (slide 113)
@@ -1614,6 +2053,10 @@ Where games use it: scanned rocks, cliffs, buildings, food and actors' faces in 
 ---
 
 ## Part 14 — Neural rendering: NeRF and 3D Gaussian splatting (slides 119–129, "For your interest only")
+
+> **In plain words.** These are new ways to store and draw a real scene, learned from photos. They are for interest only. Know one sentence about each.
+>
+> **Words in this part.** *Neural rendering* = drawing images with a trained neural network. *NeRF* = a neural network that stores a scene as colour and density. *Neural network* = a program that learns from examples. *3D Gaussian splatting* = storing a scene as many soft coloured 3D blobs. *Gaussian* = a smooth bell-shaped blob. *Spherical harmonics* = a way to let a colour change with view direction. *SfM (structure from motion)* = finding camera positions and 3D points from photos. *Densification* = adding more blobs where the scene lacks detail. *Clone* = copy a blob. *Split* = divide one large blob into smaller ones. *FPS* = frames per second.
 
 Low priority; the section title slide carries the "For your interest only" badge. Know one sentence for each.
 

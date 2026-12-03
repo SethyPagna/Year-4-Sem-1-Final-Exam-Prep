@@ -5,6 +5,416 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+This lecture has two halves. The first half is about game design: what a game is, how designers decide things, and why they build small test versions again and again. The second half is maths. It gives you the tools that every later lecture uses to move, turn and resize things on the screen.
+
+Think of a cook. The design half is the recipe thinking: what dish do people want, and how do we taste and fix it? The maths half is the knife skills: you cannot cook anything without them.
+
+The maths half is worth many exam marks. The design half appears in multiple-choice and short "explain" questions.
+
+```
+GAME DESIGN HALF                          MATHS HALF
+what is a game?  (4 elements)             shape = mesh = triangles
+how do we decide? (prototype, spiral)       -> vertices -> vectors
+what does the player do? (verbs)          move   = add a vector
+how does the game talk back? (feedback)   resize = multiply by a number
+test again and again (Diablo story)       turn   = rotation matrix
+                                          all three = 4x4 matrices (TRS)
+                                          angle / sight / normal / area
+                                            = dot product, cross product
+```
+
+### 2. What you need before you start
+
+- Game words such as engine, scene, object and pixel: read primer section 1 (Game words).
+- Points on a line, on a flat page and in 3D space: read primer section 2 (Coordinates).
+- Vectors, their length and how to add them: read primer section 3 (Vectors).
+- Sin, cos and your calculator in degree mode: read primer section 4 (Angles, sin, cos, tan and your calculator).
+- The dot product and the cross product: read primer sections 5 and 6.
+- Matrices and how they move, turn and resize things: read primer sections 7 and 8.
+
+For the design half you need no maths. Start with Ideas 1 to 7 and come back to the maths when you are ready.
+
+### 3. The ideas, one at a time
+
+**Idea 1: A game is a team of four players**
+
+A game is not only pictures. It is pictures, sound and story working together, like an orchestra. The lecture draws four circles, and every circle is joined to the other three. The four circles are Aesthetics, Mechanics, Story and Technology.
+
+- **Aesthetics** means the feelings the player gets. It is the most visible part.
+- **Mechanics** means the rules and the moves the player is allowed to make.
+- **Story** means the plot and the world.
+- **Technology** means graphics, physics, simulation and AI. It is the least visible part. (AI means the computer controls characters.)
+
+Tiny example: in a racing game the player sees the speed and the snow first (aesthetics). The physics code that makes the car slide is hidden (technology). If you change the physics, the rules and the feel must change too.
+
+In the exam: "Which element is least visible to the player?" The answer is Technology.
+Full detail: Part 2 below.
+
+**Idea 2: One screenshot hides nine techniques**
+
+A designer can look at one game picture and name the techniques inside it. The note gives a list of nine. Learn it with the hook "My Rig Took Big Steps Up Past Lit Castles".
+
+- **3D model and textures.** A **mesh** is the shape. A **texture** is an image wrapped on the shape to give colour.
+- **Rigging and animation.** **Rigging** means putting a skeleton of bones inside a mesh so it can move.
+- **Terrain.** The ground, often made from a grey image called a **heightmap**. Bright pixels become high ground.
+- **Billboard.** A flat picture that stands in for a complex object such as a tree. It is cheap to draw.
+- **Skybox.** The far background, a picture wrapped around the whole scene.
+- **UI (user interface).** Flat 2D items drawn on top, such as the minimap.
+- **Particle effect.** Many small sprites that look like smoke, snow or fire together. (A **sprite** is a small flat picture.)
+- **Lighting and shadow.** Light decides how bright a surface is.
+- **Colliders.** Invisible simple shapes used to detect hits.
+
+Tiny example: falling snow is a particle effect. The far mountains are a skybox.
+
+In the exam: "Name four specific techniques in this screenshot and where they are used." Name the technique, point at the place, say what it does. "C# coding" earns nothing.
+Full detail: Part 2 and "How this gets examined" C below.
+
+**Idea 3: You cannot imagine a game, so you build a small one**
+
+An idea is not a design. A design is hundreds of small decisions, such as how fast the jump is. Nobody can picture all of them. So designers build a **prototype**, which is a quick trial version, play it, and decide from what they see. The official sentence is "Game design is the act of deciding what a game should be."
+
+There are two kinds of prototype by what happens to it:
+
+- A **throwaway prototype** is built fast and thrown away. It is useful for gameplay.
+- An **evolutionary prototype** is kept and grown. It is useful for technical work.
+
+There are also two kinds by material. A digital prototype is made in an engine. A physical prototype is made of paper and cards and is fast to make. The hook is "Throw the Game, Evolve the Tech".
+
+Tiny example: to test whether a card game is fun, make paper cards today. Do not code anything yet.
+
+In the exam: "Throwaway prototypes are most useful for what?" The answer is gameplay.
+Full detail: Part 3 below.
+
+**Idea 4: Games are built in circles, not in a line**
+
+Some projects follow a **waterfall**. You do each stage once, in order: design, build, finish. This works when you already know the product, like a building with a blueprint. A new game has no blueprint. The slide says "We don't have template."
+
+Game development is therefore a **spiral process**, also called **iterative**. You design, build, test, evaluate, and go round again. Each turn makes a bigger prototype. Each turn also costs more, so you want to find the problems in the early cheap turns.
+
+Tiny example: waterfall has one pass and finds problems late. Spiral has many passes and finds problems early by playtesting.
+
+In the exam: "Why is game development not waterfall?" Use the sentence frame in section 4.
+Full detail: Part 3 and Part 7 below.
+
+**Idea 5: Design for the human who plays**
+
+A game is played by a person, so the designer must know how people think. The lecture lists many facts about people. The main one is **Maslow's hierarchy of needs**, a ladder with five levels, bottom to top: Physiological, Safety, Belonging-Love, Self-Esteem, Self-Actualization. Lower needs come first. The slide boxes the line "Game design is about needs". The hook is "Please Stop Being So Selfish".
+
+The slide matches three game types to three needs:
+
+- MMORPG (a huge online game with many players) with Belonging-Love (you play with friends).
+- Strategy game with Self-Esteem (you win by skill).
+- Sandbox game (an open game where you build freely) with Self-Actualization (you create freely).
+
+Six human characteristics are listed: Modeling, Focus, Empathy, Imagination, Motivation, Judgement (hook: "My Friend Eats Ice-cream, Mango, Jelly").
+
+In the exam: "A sandbox game matches which need?" The answer is Self-Actualization.
+Full detail: Part 4 below.
+
+**Idea 6: The loop of interaction and feedback**
+
+You do something. The game answers. You decide what to do next. This is a loop. The answer you see or hear is **feedback**. It tells the player what their action did.
+
+The lecture compares a broom and dustpan with a **Swiffer** (a flat mop with a disposable cloth). The Swiffer gives **continuous feedback**: you see the floor get clean while you work. It also compares two street crossing buttons. A plain button gives no answer, so people press it again and again. A button with a "WAIT" light gives feedback, so people press once.
+
+The slide gives eight questions a designer asks. The hook is "2 Know, 4 Feel, 1 Continuous, 1 Goal". Two questions are about what the player needs and wants to know. Four are about feelings. One is about continuous feedback. One is about the goal.
+
+In the exam: "What do the Swiffer and the WAIT button have in common?" Both give feedback. The Swiffer gives it continuously.
+Full detail: Part 5 below.
+
+**Idea 7: Verbs, and why few verbs are good**
+
+A **verb** is one action the player can take, such as move, jump or shoot. Checkers has only three verbs: move forward, jump an opponent, and move backwards (kings only). Yet checkers has many **resultant actions**, which are the plans players build from the verbs, such as a sacrifice to trick the opponent. Few verbs, many resultant actions.
+
+Depth comes from mixing verbs, using one verb on different objects, and giving one verb several purposes. In Splatoon (a shooter where you paint the ground with ink), shooting ink both attacks and marks territory, and swimming in ink both moves you and heals you.
+
+Why define verbs? They fix the core rules fast. They stop **feature creep**, which means adding more and more features the game does not need. They let you test whether each verb is fun. For the player, they make the game easy to understand but hard to master.
+
+In the exam: "What is a verb and why define verbs?" Use the model answer in "How this gets examined" F.
+Full detail: Part 6 below.
+
+**Idea 8: Quick iterations — the Diablo health globes**
+
+In old Diablo (an action game), players kept drinking potions. If the player can heal at any time, the enemy must hit very hard. Blizzard (the company) tried four fixes:
+
+1. **Potion dilution.** Each potion works less for 8 seconds. Players drank more potions instead.
+2. **Non-combat regeneration.** No healing in combat. The player could not tell when they were "in combat", so this was poor feedback.
+3. **Defensive regeneration.** Heal after 3 seconds without damage. Players became passive and defensive. The designers wanted aggressive players.
+4. **Health globes.** Monsters drop globes at random. You pick one up to heal. This removed potion spamming and kept players aggressive.
+
+The hook is "Dilute, Detect, Defend, Drop". The lesson is that nobody could reason out answer 4 at a desk. Each failed prototype showed a new design problem.
+
+In the exam: "Why did iteration 3 fail?" Players became passive and defensive. Do not say they still spammed potions.
+Full detail: Part 7 below.
+
+**Idea 9: Shapes are made of points, and you move and resize them with add and multiply**
+
+Now the maths starts. A 3D model is called a **mesh**. A mesh is made of **triangles**. Each triangle has three corner points called **vertices** (one is a **vertex**). Each vertex is stored as a **vector**, which is a list of numbers (x, y, z). Here x is right or left, y is up or down, and z is forward or back. Everything a game does to a shape, it does to these vectors.
+
+A **scalar** is a single plain number such as 0.5.
+
+Tiny example: a vertex at (2, 1, 0) is 2 to the right, 1 up and 0 forward from the origin (0, 0, 0).
+
+To **translate** (move) a point, add the same vector to it. To **scale** (resize), multiply every number by the same scalar. Work one position at a time: x with x, y with y, z with z.
+
+```
+a = (4, 1),  b = (5, 5)
+b + a = (5 + 4, 5 + 1) = (9, 6)       start at b, move by a
+b − a = (5 − 4, 5 − 1) = (1, 4)       the arrow from the tip of a to the tip of b
+2a    = (8, 2)                        same direction, twice as long
+−a    = (−4, −1)                      flipped
+```
+
+The most used fact in game code: the vector from point A to point B is B − A, which means "target minus start". Its length is the distance between the points. Another tiny check: (1, 2) + (3, 1) = (4, 3).
+
+Scaling is measured from the origin. A shape away from the origin also moves towards the origin when you make it smaller.
+
+In the exam: "Find −a, c and d from the figure." Always use head minus tail.
+Full detail: Part 8 below and Part 15 Q2.
+
+**Idea 10: Length and unit vector**
+
+A vector carries two facts: how far and which way. The **length** takes out "how far". For (3, 4) the length is the square root of 3² + 4², which is √25 = 5. In symbols, |v| = √(vx² + vy² + vz²). The two bars mean "length of".
+
+A **unit vector** has length 1, so only its direction is left. You get it by dividing the vector by its own length. This is called **normalising**. The symbol is v̂ (say "v hat"). For (3, 4): v̂ = (3/5, 4/5) = (0.6, 0.8). Check: 0.6² + 0.8² = 0.36 + 0.64 = 1.
+
+The slide example is v = (5, 4, 7.5): |v| = √97.25 = 9.862 and v̂ = (0.507, 0.406, 0.761).
+
+In the exam: you need length and the unit vector inside almost every vector question.
+Full detail: Part 11.1 below.
+
+**Idea 11: The dot product — one number that says "same direction?"**
+
+The **dot product** takes two vectors and gives one number. Multiply the matching parts, then add. There are two formulas for the same number:
+
+```
+Formula 1:  a·b = ax·bx + ay·by + az·bz
+Formula 2:  a·b = |a| |b| cos θ         θ (say "theta") = the angle between a and b
+```
+
+Put them together and you get the angle: cos θ = a·b / (|a| |b|).
+
+Tiny example: (2, 3)·(4, 1) = 2·4 + 3·1 = 11. And (1, 2)·(2, −1) = 2 − 2 = 0, so those two are at a right angle.
+
+The sign tells you the story. Positive: less than 90°, roughly the same way. Zero: exactly 90°, **perpendicular** (also called **orthogonal**). Negative: more than 90°, roughly opposite. For two unit vectors, â·b̂ = cos θ directly: 1 means same direction, 0 means a right angle, −1 means opposite.
+
+Slide example: a = (5, 5, 1), b = (4, 1, −1) gives cos θ = 0.792 (the slide prints 0.840, which is a slip).
+
+In the exam: perpendicular test (set the dot product to 0 and solve for m) and "find cos θ".
+Full detail: Part 11.2 to 11.4 below.
+
+**Idea 12: Component along a vector, and "can the enemy see me?"**
+
+The **component** of a along b answers "how much of a goes in the direction of b?" Divide by the length of b, the vector after the word "along".
+
+```
+Scalar component of a along b:   a·b / |b|              (a number)
+Vector projection of a onto b:   (a·b / |b|²) · b       (a vector along b)
+```
+
+Tiny example: a = (6, 2), b = (3, 4). a·b = 26, |b| = 5. Number: 26/5 = 5.2. Vector: (26/25)(3, 4) = (3.12, 4.16).
+
+The enemy-sight test uses the same tools. The enemy stands at b and looks along the unit vector v̂. The player stands at a. Then:
+
+1. d = a − b (target minus start).
+2. Normalise it: d̂ = d / |d|.
+3. Compute v̂·d̂, which is cos θ.
+4. The player is seen when v̂·d̂ ≥ cos(FOV/2). **FOV** (field of view) is the full opening angle, so use half of it.
+
+Worked example: enemy at b = (2, 0, 3) facing (0, 0, 1), FOV 90°. Player at (5, 0, 7): d = (3, 0, 4), |d| = 5, d̂ = (0.6, 0, 0.8), v̂·d̂ = 0.8, and 0.8 ≥ 0.7071, so seen.
+
+In the exam: "Find the component of p along q" and "How do you check if an enemy sees the player?"
+Full detail: Part 11.5 and Part 11.6 below.
+
+**Idea 13: The cross product — a new arrow at right angles**
+
+The **cross product** takes two vectors and gives a new vector that is at 90° to both. The rows go yz, zx, xy:
+
+```
+a × b = ( ay·bz − az·by,  az·bx − ax·bz,  ax·by − ay·bx )
+```
+
+Slide-style example: a = (1, 2, 0), b = (0, 1, 3).
+
+```
+x: 2·3 − 0·1 = 6
+y: 0·0 − 1·3 = −3
+z: 1·1 − 2·0 = 1
+a × b = (6, −3, 1)
+Check: (6, −3, 1)·(1, 2, 0) = 6 − 6 + 0 = 0   and   (6, −3, 1)·(0, 1, 3) = 0 − 3 + 3 = 0
+```
+
+Its length is |a × b| = |a| |b| sin θ. Swapping the inputs flips it: b × a = −(a × b).
+
+A **normal** is the unit vector pointing straight out of a surface. For a triangle: make two edges from one corner, e1 = v1 − v0 and e2 = v2 − v0, cross them, then normalise. The **area** of triangle ABC is ½ |AB × AC|.
+
+In the exam: area of a triangle from three points; normal of a triangle.
+Full detail: Part 12 below.
+
+**Idea 14: Matrices, and the rotation matrices**
+
+A **matrix** is a grid of numbers. The entry a23 is in row 2, column 3 (row first). Multiplying a matrix by a vector, or two matrices, uses one rule: each result entry is (a row of the left one) dotted with (a column of the right one).
+
+Tiny example:
+
+```
+[1 2]   [5]   [1·5 + 2·6]   [17]
+[3 4] · [6] = [3·5 + 4·6] = [39]
+```
+
+A **rotation matrix** turns a vector about an axis. This course uses a left-handed system (X right, Y up, Z forward, like Unity, a popular game engine), and the note's matrices turn **clockwise** for a positive angle θ. The three matrices are Rx, Ry and Rz, with cos θ and sin θ in them. The minus sign of Ry is in the lower-left, not the upper-right.
+
+Which sign of θ do you put in?
+
+- "Rotate clockwise by 20°" means θ = +20°.
+- "Rotate anti-clockwise by 10°" means θ = −10°.
+
+Never also swap signs inside the matrix. Change only θ.
+
+Tiny example: rotate (1, 0, 0) about z by θ = 90°. Then cos θ = 0 and sin θ = 1. Rz·(1, 0, 0) = (cos θ, sin θ, 0) = (0, 1, 0).
+
+A rotation always turns around the origin, not the middle of the object. Unity applies three rotations in the order Z, then X, then Y, written R = Ry · Rx · Rz. Read a matrix product from right to left. The matrix next to the vector acts first.
+
+In the exam: rotate a vertex by a given angle, with the correct sign of θ.
+Full detail: Part 9 below.
+
+**Idea 15: The 4×4 matrix and the TRS order**
+
+Moving is an addition, but turning and resizing are multiplications. A 3×3 matrix can never move the origin. So graphics adds a fourth number, 1, to every position: (x, y, z, 1). This is the **homogeneous form**. Then the fourth column of a 4×4 matrix does the move. The **transformation matrix** T moves, S resizes, R turns, and all are 4×4.
+
+```
+    [1 0 0 tx]         [sx 0  0  0]
+T = [0 1 0 ty]     S = [0  sy 0  0]
+    [0 0 1 tz]         [0  0  sz 0]
+    [0 0 0 1 ]         [0  0  0  1]
+```
+
+T gives (x + tx, y + ty, z + tz, 1). S gives (sx·x, sy·y, sz·z, 1).
+
+**Order matters.** Matrix multiplication is not **commutative**, which means AB is often not BA. Number example: take a 90° turn about x, a move of (0, 2, 0) and the point (0, 1, 0). Rotate then move: Rx gives (0, 0, 1), then add (0, 2, 0) to get (0, 2, 1). Move then rotate: (0, 3, 0), then Rx gives (0, 0, 3). Different answers.
+
+Unity's Transform uses the **TRS matrix**, L = T · R · S. Read right to left: scale first, then rotate, then translate. If a question states its own order, follow the question: "rotate, then scale, then move" is M = T·S·R. Worked example: see Recipe B.
+
+In the exam: build or apply a chain of 4×4 matrices, then explain why the order matters.
+Full detail: Part 10 and Part 13.1 below.
+
+**Idea 16: Left-handed and right-handed**
+
+A coordinate system can be **left-handed** or **right-handed**. Hold the thumb as X and the index finger as Y. The middle finger is Z. With X to the right and Y up, the left hand's Z points away from you. The right hand's Z points towards you. Facts to hold: Unity is left-handed, Y-up (the y axis points up). Unreal (another game engine) is left-handed, Z-up (the z axis points up). Blender (a 3D modelling tool) is right-handed, Z-up. Godot and Maya are right-handed, Y-up.
+
+Handedness changes only how a drawing looks: which way +z points, whether +θ looks clockwise, and which hand shows a × b. The formulas for dot product, cross product and the matrices do not change. Textbooks call the same matrices "anti-clockwise". In this course they are clockwise for +θ.
+
+In the exam: "Which tool is left-handed and Y-up?" The answer is Unity.
+Full detail: Part 9.3 and Part 13.2 below.
+
+**Smaller topics you should recognise**
+
+- Part 1: the lecturer, the I3D conference, the two books, the "Crying for a game?" opening question.
+- Part 2.3: a game engine has many layers, from hardware at the bottom to game-specific code at the top.
+- Part 3.2: a designer needs 19 skills, so design is a generalist job.
+- Part 4.6 to 4.8: empathy (we feel what others feel), imagination (the player fills the gaps), judgement (scores and ranks; players hate unfair judgement).
+- Part 8.1: rendering pipeline preview. Vertices are transformed first, then triangles become pixels (Lec 03).
+- Part 8.4: five vector rules. Adding vectors is commutative: P + Q = Q + P.
+- Part 14: software and AI tools ("Use but DO NOT rely"), team sizes, marking scheme (project 45%, mid-term 10%, exam 45%), teaching plan.
+- Part 15 Q1: angle between thigh and calf from three lengths (about 65.2°). Q5: pipeline calculation, solved in Lec 03.
+
+### 4. How to answer the exam questions, step by step
+
+**Recipe A: the four vector short questions (4 marks each).**
+
+Layout: write the vectors as numbers, write the formula, substitute, give a final line.
+
+*Component of p along q.*
+1. Write p and q as numbers.
+2. Compute p·q.
+3. Compute |q|, the length of the vector after "along".
+4. Divide: p·q / |q|.
+
+Worked example from the note: p = 2i + 3j, q = i + j (i, j, k are the unit steps along x, y, z). So p = (2, 3), q = (1, 1). p·q = 2·1 + 3·1 = 5. |q| = √2. Component = 5/√2 = 3.536. As a vector: (5/2)(i + j) = 2.5i + 2.5j.
+
+*Find m so that two vectors are perpendicular.*
+1. Write the dot product, with m inside.
+2. Set it equal to 0.
+3. Solve. A square gives up to two answers.
+4. Check by putting m back.
+
+Worked example: p = i + 2m j + m k, q = 4i − 2j + m k. p·q = 4 − 4m + m². So m² − 4m + 4 = 0, (m − 2)² = 0, m = 2. Check: (1, 4, 2)·(4, −2, 2) = 4 − 8 + 4 = 0.
+
+*Find cos θ.* Compute a·b, then |a| and |b|, then divide a·b by (|a||b|).
+
+Worked example: a = 2i − 3j + k, b = 3i + j − 2k. a·b = 6 − 3 − 2 = 1. |a| = √14, |b| = √14. cos θ = 1/14 = 0.0714.
+
+*Area of a triangle from three points.*
+1. Subtract to get two edges from one corner: AB = B − A, AC = C − A.
+2. Cross them (in 2D, only the z part: ABx·ACy − ABy·ACx).
+3. Take the length and multiply by ½.
+
+Worked example: A = (−2, 2), B = (1, 5), C = (6, −1). AB = (3, 3), AC = (8, −3). 3·(−3) − 3·8 = −33. Area = ½ × 33 = 16.5.
+
+**Recipe B: the rotation or "scale, rotate, move" calculation.**
+1. Add the fourth number: (x, y, z, 1).
+2. Decide θ. Clockwise means +θ. Anti-clockwise means −θ. Use degrees on your calculator.
+3. Write the matrices S, R, T.
+4. Multiply in the order of the words. The first operation is next to the vector, so "scale, rotate, move" is T·R·S.
+5. Applying the steps one at a time is safer.
+
+Worked example from the note: scale (2, 2, 2), Ry(90°), move (1, 0, 3), vertex (1, 0, 0). Scale gives (2, 0, 0). Rotate gives (0, 0, −2). Move gives (1, 0, 1). The wrong order S·R·T gives (6, 0, −4).
+
+**Recipe C: "Name four techniques in this screenshot."**
+Sentence frame: "**[Technique]**. The [thing in the picture] is a [technique], which [what it does there]."
+Model answer: "**Skybox.** The mountains and clouds far behind the road are a skybox: sky images on a cube drawn around the whole scene. They are a picture, so they cost almost nothing to draw."
+
+**Recipe D: "Why is game development iterative, not waterfall? Give an example."**
+Sentence frame: "A waterfall needs [a known template], but a new game has [none]. People do not have perfect imagination, so we decide from [a prototype]. Example: [Diablo]."
+Model answer: "A waterfall needs a known template, and a new game has none. People cannot imagine the game perfectly, so designers build a prototype, play it, and go round again. In Diablo, potion dilution failed because players drank more potions. Regeneration after 3 seconds failed because players became passive. Health globes worked."
+
+**Recipe E: "What is a verb and why define verbs?"**
+Sentence frame: "A verb is [an action the player can take]. Defining verbs [fixes the core rules], [avoids feature creep] and lets us [test each verb]. Example: [Splatoon]."
+Model answer: "A verb is an action the player can take, for example move or jump in checkers. Defining verbs fixes the core rules quickly, avoids feature creep and lets the team test whether each verb is fun. In Splatoon, shooting both attacks and marks territory."
+
+### 5. Quick check
+
+1. In the four-element diagram, which element is least visible?
+Answer: Technology.
+
+2. Why did Diablo iteration 3 fail?
+Answer: Players became passive and defensive, but the designers wanted aggressive play.
+
+3. What is the vector from A = (1, 2) to B = (4, 6)?
+Answer: B − A = (3, 4). Its length is 5.
+
+4. Find the dot product of (2, 3) and (4, 1). Are (1, 2) and (2, −1) perpendicular?
+Answer: 2·4 + 3·1 = 11. Yes: 1·2 + 2·(−1) = 0.
+
+5. Do you put θ = +30° or −30° for "rotate anti-clockwise by 30°" in this course?
+Answer: θ = −30°. Positive θ turns clockwise in the left-handed system.
+
+6. In L = T·R·S, which operation happens first?
+Answer: Scale. Read right to left: scale, rotate, then translate.
+
+7. Find (1, 2, 0) × (0, 1, 3).
+Answer: (6, −3, 1). Check: the dot product with each input is 0.
+
+8. An enemy faces (1, 0, 0) with FOV 60°. The player is at direction (0.8, 0, 0.6). Is the player seen?
+Answer: v̂·d̂ = 0.8. cos 30° = 0.866. 0.8 is less than 0.866, so the player is not seen.
+
+### 6. Where to go next
+
+1. Read these ★ Parts first: Part 11 (length, unit vector, dot product), Part 12 (cross product, normal, area), Part 9 and Part 10 (rotation, 4×4 matrices, order), and Part 13 (TRS and handedness).
+2. Then read the ★ design Parts: Part 2.1 and 2.2 (four elements, nine techniques), Part 3.3 and 3.4 (prototypes, waterfall and spiral), Part 5 (feedback), Part 6 (verbs) and Part 7 (Diablo).
+3. Practice: do Group A (Vectors) and Group B (Transformations) in `5 - Calculation Drills.md`.
+4. Practice: do the section "Lecture 1 — Introduction and Basics" in `6 - MC Question Bank.md`.
+5. Work through the solved tutorial in Part 15 (Q1 to Q4) and the four vector short questions in "How this gets examined" A and B. Q5 is the rendering calculation, solved in Lec 03.
+6. Finish with "Common mistakes" and "Check yourself" at the end of the note.
+
+---
+
 ## The lecture in one minute
 
 - A game is "an orchestra of visual, audio and storytelling". The slide diagram links four elements: Aesthetics (most visible), Mechanics, Story, Technology (least visible).
@@ -74,6 +484,10 @@
 
 ## Part 1 — Course opening (slides 1–8)
 
+> **In plain words.** This Part is the course opening: who teaches, which conference and books matter, and a starter question. It is like the front page of a book. The exam rarely asks about it, but one fact could appear as a multiple-choice option.
+>
+> **Words in this part.** *I3D* = a conference about interactive 3D graphics and games. *SIGGRAPH* = a big yearly conference on computer graphics. *Virtual Reality* = a computer world you see through a headset. *Neural rendering* = making images with trained computer models. *Slide* = one page of the lecture file.
+
 Low priority. One or two facts could appear as an MCQ option.
 
 - **Lecturer (slides 2–5):** Dr Zackary P. T. Sin. Research areas on the slide: "Computer graphics, Human-computer interaction, Virtual Reality" and "Neural rendering, graphics authoring tools, novel interfaces, novel immersive experiences". The pictures are samples of that research.
@@ -84,6 +498,10 @@ Low priority. One or two facts could appear as an MCQ option.
 ---
 
 ## Part 2 — What is a game, and what is on the screen (slides 9–22)
+
+> **In plain words.** This Part says what a game is: sound, pictures and story playing together, like an orchestra. It gives four elements and a list of nine techniques you can spot in one screenshot. The exam asks you to name specific techniques and say where they are used.
+>
+> **Words in this part.** *Aesthetics* = the feelings and experience the player gets. *Mechanics* = the rules and the moves the player may make. *Technology* = the code behind the game, such as graphics and physics. *Mesh* = the shape of a 3D model, made of triangles. *Texture* = an image wrapped on a shape for colour. *Rigging* = putting a skeleton of bones inside a mesh. *Heightmap* = a grey image where bright means high ground. *Billboard* = a flat picture that stands in for a complex object. *Skybox* = a far background picture wrapped around the scene. *UI* = short for user interface; flat 2D items on top of the picture. *Particle effect* = many small sprites together look like smoke or snow. *Collider* = an invisible simple shape used to detect hits. *Sprite* = a small flat picture. *Wireframe* = a drawing that shows only the edges of triangles. *AI* = short for artificial intelligence; the computer controls characters. *Physics* = rules for how things move and hit each other. *Renderer* = the part of the engine that draws the picture.
 
 ### 2.1 The four elements (slides 9–10, 47, 57) ★
 
@@ -156,6 +574,10 @@ A zoomed box shows the **Low-Level Renderer**: Materials and Shaders, Static and
 ---
 
 ## Part 3 — What is game design (slides 23–29)
+
+> **In plain words.** This Part explains why designers build small test versions before the real game. An idea is not a design, because nobody can imagine every detail. So designers go round in a circle of design, build and test. The exam asks why game development is iterative, not waterfall.
+>
+> **Words in this part.** *Game design* = making the many decisions about look, rules and feel. *Prototype* = a quick trial version built to test an idea. *Throwaway prototype* = built fast, then discarded; useful for gameplay. *Evolutionary prototype* = kept and grown; useful for technical work. *Waterfall* = each stage is done once, in a fixed order. *Spiral process* = design, build, test, evaluate, then go round again. *Iterative* = repeating a cycle many times to improve. *Gameplay* = what the player does and how it feels. *Template* = a known plan you can copy.
 
 ### 3.1 The definition and why it needs prototypes (slide 24) ★
 
@@ -245,6 +667,10 @@ The right side of slides 28–29 shows the classic **spiral model**: a line spir
 ---
 
 ## Part 4 — The human perspective (slides 30–40)
+
+> **In plain words.** This Part is about how people think, because a person plays the game. It covers needs (Maslow), pattern guessing, the hidden mind, how two pictures create a meaning, and six human traits. The exam can ask which need a game type serves.
+>
+> **Words in this part.** *Maslow's hierarchy* = a ladder of five human needs; lower needs come first. *Physiological* = the body's needs, such as food and water. *Belonging-Love* = the need for friends and family. *Self-Esteem* = the need to feel skilled and respected. *Self-Actualization* = the need to create and grow. *MMORPG* = an online role-playing game with very many players. *Sandbox game* = a game where you build and play freely. *Deduction* = reaching a conclusion by logic, such as guessing a pattern. *Subconscious* = the part of the mind you do not notice. *Association* = the mind joins two things next to each other. *Empathy* = feeling what another person feels. *Modeling* = keeping a simplified picture of the real world in the mind. *Judgement* = being given a score, rank or grade.
 
 Section title: "Human Perspective. What we need to consider when designing a game." A game is played by a person, so the designer must know how people think.
 
@@ -361,6 +787,10 @@ The slide shows only a sentence: **"The mailman punch me on my face yesterday"**
 
 ## Part 5 — The loop of interaction (slides 41–47)
 
+> **In plain words.** This Part is about the loop between player and game: the player acts, the game answers, the player decides again. The answer is called feedback. A Swiffer mop that shows the dust and a button with a WAIT light both give it. The exam asks what they have in common.
+>
+> **Words in this part.** *Feedback* = what the game shows so the player knows what happened. *Continuous feedback* = feedback that never stops while the player acts. *Swiffer Sweeper* = a flat mop with a throw-away cloth. *Loop of interaction* = act, game answers, decide, act again. *Aesthetics* = the feelings the player gets from the game.
+
 ### 5.1 Dustpan vs Swiffer (slides 41–42) ★
 
 "When doing home cleaning. Which do you prefer?" The slide compares a broom with dustpan and a Swiffer Sweeper (a flat mop with a disposable cloth). "The Swiffer solved several problems."
@@ -422,6 +852,10 @@ Memory hook: **2 Know, 4 Feel, 1 Continuous, 1 Goal.** Two questions about knowi
 ---
 
 ## Part 6 — Verbs (slides 48–57)
+
+> **In plain words.** This Part is about verbs, the actions a player can take. A few verbs can give many strategies, like a few letters make many words. The exam asks what a verb is and why a short verb list helps.
+>
+> **Words in this part.** *Verb* = one thing the player can do, such as move or jump. *Resultant action* = a plan the player builds from the verbs. *Feature creep* = adding more and more features the game does not need. *Mechanic* = a rule or action in the game. *Redundant* = not needed because something else already does it. *Prototyping* = building a quick trial version. *Splatoon* = a game where shooting ink attacks and marks territory. *Checkers* = a board game with only three verbs.
 
 Section title: "Verbs. Finding the key actions."
 
@@ -495,6 +929,10 @@ Slide 57 shows the four-element diagram with the note on **Mechanics**: "The rul
 
 ## Part 7 — Quick iterations: the Diablo health globe story (slides 58–64) ★
 
+> **In plain words.** This Part tells how the Diablo game fixed players drinking too many potions. The designers tried four ideas, and three failed in useful ways. It is the model example for iteration. The exam asks why some iterations failed.
+>
+> **Words in this part.** *Diablo* = an action game by Blizzard. *Potion* = an item that gives the player health back. *Dilution* = making something weaker, here each potion works less. *Regeneration* = health slowly coming back by itself. *Health globe* = a ball dropped by a monster that heals you. *Combat* = the time when a monster is trying to attack you. *Iteration* = one turn of the design, build, test cycle. *Passive* = waiting and not acting.
+
 Section title: "Quickview of Game Design Process. Quick Iterations." The example is from a GDC talk by Blizzard ("Through the Grinder: Refining Diablo").
 
 **The design problem (slide 59):** "In the old Diablo game, players often keep drinking potions. Blizzard want to stop this behavior because else the enemy need to hit very hard." If the player can heal instantly at any time, the only way to threaten them is with huge hits. "So, they tried many solution."
@@ -516,6 +954,10 @@ Memory hook: **"Dilute, Detect, Defend, Drop"** (dilute the potion, detect comba
 ---
 
 ## Part 8 — Mesh, vertices and vectors (slides 65–75)
+
+> **In plain words.** This Part starts the maths. A 3D model is a mesh, a mesh is made of triangles, a triangle has three vertices, and a vertex is a vector (a list of numbers). To move a point you add a vector. To resize you multiply by a number.
+>
+> **Words in this part.** *Mesh* = the shape of a 3D model, made of triangles. *Vertex* = a corner point of a triangle; the plural is vertices. *Vector* = a list of numbers such as (x, y, z). *Scalar* = a single plain number such as 0.5. *Translate* = move something without turning or resizing it. *Scale* = make something bigger or smaller. *Origin* = the point (0, 0, 0), where all axes meet. *Component* = one of the numbers inside a vector. *i, j, k* = short ways to write (1, 0, 0), (0, 1, 0), (0, 0, 1). *Rendering pipeline* = the steps that turn 3D shapes into a 2D picture. *Rasterization* = turning triangles into small coloured pixels. *Fragment* = a candidate pixel before its final colour is chosen. *v′* (say 'v prime') = the new value of v after a change. *Commutative* = order does not change the result.
 
 Section title: "Mesh and Vertices. The basic building blocks for graphics." From here the lecture is maths. Notation used below: a vector is written (x, y, z). In exam questions the same vector may be written xi + yj + zk, where i = (1, 0, 0), j = (0, 1, 0), k = (0, 0, 1). So 2i − 3j + k = (2, −3, 1).
 
@@ -539,6 +981,10 @@ Only the idea is needed here: vertices are transformed first (with the matrices 
 So the chain is: **model → mesh → triangles → vertices → vectors**. Everything a game does to a shape, it does to these vectors.
 
 ### 8.3 Vector addition, subtraction and scaling (slides 69–70) ★
+
+> **How to read this.** Work one position at a time. Add: a + b means add x to x, y to y, z to z. Subtract: a − b does the same with minus. Multiply by k: multiply every number by k. Minus a (−a) flips every number's sign. The vector from A to B is B − A: take the target's numbers, subtract the start's numbers.
+>
+> **Words in this part.** *a + b* = add matching numbers of the two vectors. *k·a* = multiply each number of a by k. *e, f, d, c* = names of the result vectors in the slide example. *Tip to tail* = draw the second arrow from the tip of the first.
 
 What problem this solves: "Say that we want to move a point to a new location." Adding a vector to a point moves the point by that arrow.
 
@@ -591,6 +1037,10 @@ Vector addition is commutative. Keep that in mind for Part 10, where matrix mult
 
 ### 8.5 Translation and scaling of a triangle (slides 72–75) ★
 
+> **How to read this.** First choose the change. To move, take each vertex v0, v1, v2 and add the same vector to every one; subtracting (2, 0, 2) is adding (−2, 0, −2). To resize, multiply every number of every vertex by the same scalar, such as 0.5. Do x, y and z separately, row by row, so no number is missed.
+>
+> **Words in this part.** *v′* (say 'v prime') = the new vertex after the change. *v0, v1, v2* = the three vertices of the triangle. *sx, sy, sz* = scale factors for the x, y and z numbers.
+
 (Slides 74–75 repeat slides 72–73.)
 
 **Translation (move).** "If we want to move (translate) a triangle, we simply need to change the values of its vertices." Add the same vector to every vertex. The slide subtracts (2, 0, 2), which is the same as adding (−2, 0, −2):
@@ -619,7 +1069,15 @@ v2 = (−0.3, 0,   −6.3)   ->  (−0.15, 0,   −3.15)
 
 ## Part 9 — Matrices and rotation (slides 76–80)
 
+> **In plain words.** This Part introduces matrices, grids of numbers that change vectors, and the three rotation matrices. In this course, a positive angle turns clockwise in a left-handed system, and Unity turns in the order Z, X, Y. The exam asks you to rotate a vertex with the right sign of the angle.
+>
+> **Words in this part.** *Matrix* = a grid of numbers arranged in rows and columns. *Element* = one number inside a matrix. *Rotation matrix* = a matrix of sin and cos that turns a vector about an axis. *θ* (say 'theta') = an angle, usually in degrees. *cos θ* = the cosine of θ, a number from −1 to 1. *sin θ* = the sine of θ, a number from −1 to 1. *Clockwise* = the same way as the hands of a clock. *Anti-clockwise* = the opposite way to a clock; also called counter-clockwise. *Left-handed system* = axes that match the thumb, index and middle finger of the left hand. *Right-handed system* = the same, with the right hand. *Axis* = a straight line you measure along or turn around. *Rx, Ry, Rz* = the rotation matrices about the x, y and z axes. *cx, sx, cy …* = short for cos θx, sin θx, cos θy and so on. *Unity* = a game engine used in this course.
+
 ### 9.1 Matrix and matrix multiplication (slides 76–77) ★
+
+> **How to read this.** To find the entry in row i, column j of A·B: take row i of A, take column j of B, multiply matching pairs, and add them. Do this for every row and column pair. For matrix times vector, the vector is one column, so you get one number per row. The size check: A needs as many columns as B has rows.
+>
+> **Words in this part.** *a₂₃* = the element in row 2, column 3 (row first). *A·B* = matrix A multiplied by matrix B. *Row* = a left-to-right line of numbers. *Column* = a top-to-bottom line of numbers. *3×3* = 3 rows and 3 columns.
 
 "A matrix is formed by elements." The element a₂₃ sits in row 2, column 3 (row first, then column).
 
@@ -660,6 +1118,10 @@ row 3: 0·6 + 0·2 + 1·0 = 0      0·4 + 0·2 + 1·0 = 0      0·1 + 0·1 + 1·
 Size check: A·B only exists when A has as many columns as B has rows. A 3×3 times a 3×1 vector gives a 3×1 vector.
 
 ### 9.2 The three rotation matrices (slide 78) ★
+
+> **How to read this.** First pick the axis. Rx keeps x fixed, Ry keeps y fixed, Rz keeps z fixed. Second, pick θ: put +θ for clockwise and −θ for anti-clockwise in this course. Third, work out cos θ and sin θ (use degree mode on the calculator). Fourth, put them in the matrix, then multiply the matrix by the column vector. Never change the signs inside the matrix; change only θ.
+>
+> **Words in this part.** *cos(−θ) = cos θ* = cos does not change when the angle turns negative. *sin(−θ) = −sin θ* = sin flips sign when the angle turns negative. *Ry(−60°)* = the y-axis rotation matrix with θ = −60°. *x′, y′, z′* = the new x, y and z numbers after rotating.
 
 What problem this solves: turning a vertex around an axis cannot be done by adding or by multiplying by one number. It needs a matrix of sines and cosines.
 
@@ -725,6 +1187,10 @@ All three match the slide. The y values do not change, because the rotation is a
 
 ### 9.3 The right-handed remark (slide 79) ★
 
+> **How to read this.** The matrix and the numbers stay the same in both systems. Only the drawing changes. In a left-handed drawing positive θ looks clockwise. In a right-handed drawing the same numbers look anti-clockwise. So read the wording of the question, choose the sign of θ, and leave the matrix alone.
+>
+> **Words in this part.** *Right-handed coordinate system* = axes that match the thumb, index and middle finger of the right hand.
+
 Slide wording: "However, typically, a **right-handed coordinate system** is used for illustrating rotation matrices. The same matrices in the previous slide are used but for rotating **anti-clockwise** by x, y and z axis by θ degrees in right-handed coordinate system."
 
 The slide then repeats the Ry(−60°) example in a right-handed drawing and asks "What are the differences?"
@@ -739,6 +1205,10 @@ Answer: the matrix is the same and the numbers are the same: (1.1, 7.2, 1.3) sti
 Why this matters: textbooks and websites call these same matrices "anti-clockwise" rotations. In this course's left-handed system the same matrices are clockwise. Do not change the matrix. Change only the sign of θ according to the wording of the question.
 
 ### 9.4 Combining rotations and Unity's order (slide 80) ★
+
+> **How to read this.** Read the product R = Ry·Rx·Rz from right to left. The matrix next to the vector acts first. So Rz turns the vector first, then Rx, then Ry. With numbers, do it in three small steps instead of multiplying the three matrices out. If you swap the order, you often get a different answer.
+>
+> **Words in this part.** *R·v* = apply the matrix R to the vector v. *Ry·Rx·Rz* = the three rotations joined; Z acts first, Y last. *θx, θy, θz* = the turn angles about the x, y and z axes.
 
 - "Of course, we can combine these rotation together."
 - "Different applications may use different conventions!"
@@ -782,7 +1252,15 @@ Same three angles, different order, different answer.
 
 ## Part 10 — Homogeneous 4×4 matrices and why order matters (slides 81–82)
 
+> **In plain words.** This Part shows how to put move, turn and resize into one kind of matrix, by adding a fourth number 1 to every position. It then shows that the order of matrices matters. The exam asks you to build these matrices and to explain why T·Rx is not Rx·T.
+>
+> **Words in this part.** *Homogeneous form* = adding a fourth number (1) to each vector so moving can be a matrix. *4×4 matrix* = a grid with 4 rows and 4 columns. *Transformation matrix* = one matrix that does a whole change, such as move and turn. *T* = the translation (move) matrix. *S* = the scale (resize) matrix. *R* = a rotation matrix. *tx, ty, tz* = how far to move along x, y and z. *sx, sy, sz* = how much to resize along x, y and z. *Commutative* = an operation where order does not matter. *AB ≠ BA* = A times B is often not B times A.
+
 ### 10.1 Homogeneous representation (slide 81) ★
+
+> **How to read this.** Step one: write the position as (x, y, z, 1) in a column. Step two: pick the matrix. T has the move amounts tx, ty, tz in the fourth column. S has the scale factors on the diagonal. R has the 3×3 rotation in the top-left corner. Step three: multiply the matrix by the column. The 1 picks up the fourth column, which is why T can move things.
+>
+> **Words in this part.** *Diagonal* = the line of entries from top-left to bottom-right. *Homogeneous vector* = a vector with a fourth number added, (x, y, z, 1). *Fourth column* = the right-most column of the 4×4 matrix.
 
 What problem this solves: scaling and rotation are matrix multiplications, but translation is an addition. A 3×3 matrix can never move the origin, because any matrix times (0, 0, 0) is (0, 0, 0). Graphics code wants one kind of operation for everything, so that many steps can be joined into one matrix.
 
@@ -823,6 +1301,10 @@ What each matrix does to (x, y, z, 1):
 (extra, beyond the slides) A position has fourth number 1. A pure direction (such as a normal) has fourth number 0, so translation does not affect it.
 
 ### 10.2 Matrix multiplication is not commutative (slide 82) ★
+
+> **How to read this.** T·Rx means: rotate first, then move. Rx·T means: move first, then rotate. Write the two orders as numbers and compare them. A rotation always swings things about the origin, so after a move the point is far from the origin and swings in a big arc. That is why the results differ.
+>
+> **Words in this part.** *T·Rx* = apply Rx first, then T (right to left). *Rx·T* = apply T first, then Rx. *Rx(90°)* = a 90° turn about the x axis. *T(0,2,0)* = a move of 2 along y.
 
 Slide wording: "Matric multiplication is not commutative. Meaning that it is often the case that AB ≠ BA." Then the question: **"Can we visualize why most cases T·Rx ≠ Rx·T?"**
 
@@ -873,7 +1355,15 @@ The two orders give the same result only in special cases, for example when the 
 
 ## Part 11 — Length, unit vector and dot product (slides 83–85)
 
+> **In plain words.** This Part gives you the length of a vector, the unit vector and the dot product. The dot product is one number that tells how much two vectors point the same way. It answers many 4-mark questions: component, perpendicular test, cos θ, and whether an enemy sees the player.
+>
+> **Words in this part.** *Length* = how long a vector is, written |v|. *Unit vector* = a vector of length 1; only its direction matters. *v̂* (say 'v hat') = the unit vector of v. *Normalise* = divide a vector by its length to get length 1. *Dot product* = multiply matching parts and add; gives one number. *a·b* = the dot product of a and b. *Perpendicular* = at exactly 90° to each other. *Component (projection)* = how much of one vector goes along another. *FOV* = short for field of view, the full opening angle of sight. *Cone of vision* = the cone-shaped area an enemy can see. *arccos* = the calculator button that turns a cosine back into an angle. *√* = square root. *≥* = greater than or equal to. *Pseudo-code* = plain steps that look like code but do not run.
+
 ### 11.1 Length and unit vector (slide 83) ★
+
+> **How to read this.** To get a length: square each number, add the squares, take the square root. To get a unit vector: first find the length, then divide each number of the vector by that length. The result always has length 1. The distance between two points A and B is the length of B − A.
+>
+> **Words in this part.** *|v|* = the length of v. *vx, vy, vz* = the x, y and z numbers of v. *v̂* = v divided by |v|.
 
 What problem this solves: a vector mixes two things, how far and which way. Length takes out the "how far". The unit vector takes out the "which way".
 
@@ -892,6 +1382,10 @@ v̂  = (5/9.862, 4/9.862, 7.5/9.862) = (0.507, 0.406, 0.761)
 A unit vector always has length 1. Turning a vector into its unit vector is called normalising. The distance between two points A and B is |B − A|.
 
 ### 11.2 Dot product: two formulas for one number (slide 84) ★
+
+> **How to read this.** Formula 1 multiplies the matching parts and adds: use it when you know the numbers. Formula 2 is |a||b| cos θ: use it when you know the angle. To find an angle, first compute a·b from the numbers, then the two lengths, then divide: cos θ = a·b / (|a||b|), then press arccos.
+>
+> **Words in this part.** *ax, ay, az* = the x, y and z numbers of a. *|a||b|* = the length of a times the length of b. *θ* (say 'theta') = the angle between a and b. *â·b̂* = the dot product of two unit vectors; it equals cos θ.
 
 What problem this solves: "Dot product can be used to find the 'similarity' between two vectors." It tells how much two vectors point the same way, and from that the angle between them.
 
@@ -955,6 +1449,10 @@ When a vector contains an unknown m, write the dot product, set it to 0 and solv
 
 ### 11.5 Component (projection) of one vector along another ★
 
+> **How to read this.** Step one: write a·b. Step two: find |b|, the length of the vector after the word 'along'. Step three: divide a·b by |b| for the number (the scalar component). For the vector projection, divide a·b by |b|² instead, then multiply by b. The number can be negative; the vector lies along b.
+>
+> **Words in this part.** *comp* = the scalar component, a number. *proj* = the vector projection, a vector along b. *|b|²* = the length of b multiplied by itself.
+
 What problem this solves: "how much of a goes in the direction of b?" For example, how fast a car moves along the road when its velocity points slightly sideways.
 
 ```
@@ -988,6 +1486,10 @@ proj = (24/18)·(4, 1, −1) = 1.3333·(4, 1, −1) = (5.333, 1.333, −1.333)
 Note the order of the words. "The component of a along b" divides by the length of **b**, the vector after the word "along".
 
 ### 11.6 "How to check if the enemy has discovered the player?" (slide 85) ★
+
+> **How to read this.** First make the arrow from enemy to player: d = a − b. Second, shrink it to length 1: d̂ = d / |d|. Third, compute v̂·d̂, which is cos θ, where v̂ is the facing direction. Fourth, compare with cos(FOV/2): if v̂·d̂ ≥ cos(FOV/2), the player is inside the cone and is seen. Use half of the FOV, because the angle is measured from the middle line.
+>
+> **Words in this part.** *a* = the player's position. *b* = the enemy's position. *d* = the arrow from the enemy to the player. *d̂* = d scaled to length 1. *v̂* = the unit vector the enemy faces. *FOV/2* = half the field of view.
 
 The slide draws a player standing at position **a**, an enemy standing at position **b**, and the enemy's facing direction **v̂** with dotted lines for the edges of its cone of vision. It gives no answer. The answer uses everything in this Part.
 
@@ -1038,7 +1540,15 @@ A player directly behind the enemy gives v̂·d̂ = −1, the smallest possible 
 
 ## Part 12 — Cross product and the normal of a triangle (slides 86–87)
 
+> **In plain words.** This Part gives the cross product, which makes a new vector at right angles to two others. With it you find the normal (the straight-out direction) of a triangle and the area of a triangle. The exam asks for triangle area from three points.
+>
+> **Words in this part.** *Cross product* = a new vector at right angles to both inputs. *a × b* = the cross product of a and b. *Orthogonal* = at 90° to each other; same as perpendicular. *Normal* = the unit vector pointing straight out of a surface. *Normalise* = divide a vector by its length to get length 1. *Edge vector* = the arrow along one side of a triangle. *Parallelogram* = a four-sided shape with two pairs of parallel sides. *Left-hand rule* = curl the left fingers from a to b; the thumb shows a × b. *ĉ* (say 'c hat') = the unit vector perpendicular to both a and b. *Vertices* = the corner points of a shape.
+
 ### 12.1 Cross product (slide 86) ★
+
+> **How to read this.** Write the three rows as pairs: x uses y and z, y uses z and x, z uses x and y. Each row is first·second minus second·first. For a = (1, 2, 0) and b = (0, 1, 3): x = 2·3 − 0·1, y = 0·0 − 1·3, z = 1·1 − 2·0. Then check: the dot product of the result with a, and with b, must both be 0.
+>
+> **Words in this part.** *ay·bz* = the y number of a times the z number of b. *c = a × b* = the new vector at right angles to a and b. *|a × b| = |a||b| sin θ* = the length of the cross product.
 
 What problem this solves: given two directions, find the direction that is at right angles to both. Slide wording: "The cross product is the following, it produces c which is orthogonal to a and b."
 
@@ -1081,6 +1591,10 @@ Compare: the dot product uses cos θ and is largest when the vectors are paralle
 
 ### 12.2 Normal of a triangle (slide 87) ★
 
+> **How to read this.** Step one: pick one corner, v0, and make two edges: e1 = v1 − v0 and e2 = v2 − v0. Step two: cross them, n = e1 × e2. This is at right angles to both edges, so it points straight out of the triangle. Step three: divide n by its length to get the unit normal n̂.
+>
+> **Words in this part.** *e1, e2* = the two edge vectors from corner v0. *n* = the normal before it is scaled to length 1. *n̂* = the unit normal, of length 1.
+
 - "Normal is the direction of a point on surface."
 - "Hence, a triangle's normal is a triangle's direction."
 - The picture of a faceted ball with short cyan lines sticking out of every face shows one normal per triangle.
@@ -1108,6 +1622,10 @@ n̂  = (45.36, 39.44, −45.72) / 75.52 = (0.601, 0.522, −0.605)
 Crossing in the other order (e2 × e1) gives the opposite vector, which is the normal of the back side. (extra, beyond the slides) In Unity, when the vertices v0, v1, v2 are listed clockwise as seen from the front, (v1 − v0) × (v2 − v0) points out of the front face. Normals are what lighting uses, so a wrong normal gives wrong lighting.
 
 ### 12.3 Area of a triangle from the cross product ★
+
+> **How to read this.** Step one: subtract to get two edges from one corner: AB = B − A and AC = C − A. Step two: take their cross product. Step three: find its length. Step four: multiply by ½, because a triangle is half of a parallelogram. For 2D points, only the z number exists: ABx·ACy − ABy·ACx.
+>
+> **Words in this part.** *AB, AC* = the arrows from A to B and from A to C. *ABx, ACy …* = the x or y number of AB or AC. *½* = one half.
 
 (The slides give |a × b| = |a||b| sin θ. The area use below follows from it and has been examined.)
 
@@ -1140,7 +1658,15 @@ Small check: A = (0, 0), B = (2, 0), C = (1, 3). AB = (2, 0), AC = (1, 3). Area 
 
 ## Part 13 — The TRS matrix and handedness (slides 88–89)
 
+> **In plain words.** This Part joins scale, rotate and move into one matrix, L = T·R·S, which is what Unity's Transform does. It also explains left-handed and right-handed axes. The exam asks you to multiply these matrices in the right order and to name the handedness of a tool.
+>
+> **Words in this part.** *TRS matrix* = Unity's Transform as one matrix, L = T·R·S. *Transform* = the part of a Unity object that stores position, rotation and scale. *L* = the combined local matrix. *r11 … r33* = the nine numbers of the rotation block. *Handedness* = whether axes follow the left hand or the right hand. *Y-up / Z-up* = which axis points up in a tool. *Godot* = a free game engine. *Maya* = a 3D modelling and animation program. *Blender* = a free 3D modelling program. *Unreal Engine* = a big game engine. *Gizmo* = the small axis picture in an editor.
+
 ### 13.1 TRS matrix (slide 88) ★
+
+> **How to read this.** Read L = T·R·S from right to left: scale first, then rotate, then move. In a worked example, first do S on the vertex, then R on that result, then T on that result. Or multiply the matrices once and apply L. If a question states its own order, follow the question: 'rotate, then scale, then move' gives T·S·R.
+>
+> **Words in this part.** *L = T·R·S* = the matrix that scales, then rotates, then moves. *Ry(90°)* = a 90° turn about the y axis.
 
 "Recall the Transform component in Unity? What is the order of transformation? It is using a TRS matrix, it is aggregated from translation, rotation and scale matrix."
 
@@ -1228,6 +1754,10 @@ What changes with handedness, and what does not:
 
 ## Part 14 — Software, AI tools, team sizes, marking scheme, teaching plan (slides 90–109)
 
+> **In plain words.** This Part holds low-priority facts: tools for each job, AI tools, why game teams are generalists, the marking scheme and the teaching plan. It is like the course handbook. The exam may use one of these facts as a multiple-choice option.
+>
+> **Words in this part.** *Generalist* = a person who can do many different kinds of work. *Monetization* = making money from a game. *MCP* = a way for AI tools to connect to other software. *Meshy* = an AI tool that makes 3D models. *ElevenLabs* = an AI tool that makes speech and sound. *Mid-term* = a test in the middle of the course. *Project* = the game you build in your group. *Trailer* = a short video that advertises a game. *Deadline* = the last day to hand in work.
+
 Low priority. MCQ-level facts only.
 
 ### 14.1 Software (slides 90–92)
@@ -1313,9 +1843,17 @@ Slides 108–109 are the closing slides ("Thank you").
 
 ## Part 15 — The maths tutorial, solved (Lecture 6 exercise sheet)
 
+> **In plain words.** This Part solves the five questions of the maths tutorial in the style of an answer book. Q1 to Q4 use only vectors from this lecture, and Q5 is the full rendering calculation solved in Lec 03. Doing them teaches how to lay out a 4-mark answer.
+>
+> **Words in this part.** *Thigh / calf* = the upper and lower leg bones of a character. *Knee* = the joint where thigh and calf meet. *Projection* = the shadow of one vector along another. *Ray* = a straight line from a point in one direction. *Shield* = a flat triangle that a ray may bounce off. *Surface* = the flat face of the triangle. *Inverse kinematics* = finding joint angles so a foot reaches a target. *NDC* = short for normalised device coordinates, a standard screen box. *Clip space* = the space just before the screen box. *View space* = positions measured from the camera. *φ, α* (say 'phi', 'alpha') = angles. *|x|* = the length, or the size without sign.
+
 Five questions. Q1 to Q4 use only this lecture. Each solution is written the way it should appear in an answer book.
 
 ### Q1. Angle between thigh and calf ★
+
+> **How to read this.** Idea: the two legs and the line between the ends make a triangle. Step one: find |OF|² = 50² + 20². Step two: use |OF|² = 50² + 50² − 2 a·b to find a·b. Step three: cos θ = a·b / (50 × 50). Step four: press arccos to get θ.
+>
+> **Words in this part.** *O, K, F* = the origin, the knee and the foot. *|OF|* = the straight distance from O to F. *a, b* = the two leg arrows drawn from the knee. *arccos* = turns a cosine back into an angle.
 
 **Question.** A humanoid character lies on the floor. Its thigh and calf are both 50 cm. The leg moves in the XY plane as in the figure. Calculate the angle between thigh and calf.
 
@@ -1405,6 +1943,10 @@ The trap is c. The diagonal of the parallelogram is a + b, but the arrowhead is 
 
 ### Q3. Find c, the projection of a onto b ★
 
+> **How to read this.** This asks for the vector projection of a onto b. Step one: find a·b. Step two: find |b|², the length of b squared. Step three: divide, then multiply by b to get c. Check: a − c must be perpendicular to b, so (a − c)·b = 0.
+>
+> **Words in this part.** *c* = the shadow of a along b, a vector. *a − c* = the arrow from the foot of the drop to the tip of a.
+
 **Question.** a = (3.5, 4), b = (7, 2). Find and calculate c.
 
 **The figure.** a and b start from the same point. A line drops from the tip of a onto b and meets it at a right angle. c is the blue vector from the common start to the foot of that line. So c is the vector projection of a onto b (Part 11.5).
@@ -1436,6 +1978,10 @@ Length of c = a·b / |b| = 32.5 / √53 = 32.5 / 7.280 = 4.464
 Check: a − c = (−0.792, 2.774) should be perpendicular to b. (−0.792)(7) + (2.774)(2) = −5.55 + 5.55 = 0. Correct.
 
 ### Q4. Will the ray bounce off the triangle shield? ★
+
+> **How to read this.** Step one: make two edges from one corner. Step two: cross them to get the normal n. Step three: find cos φ = |r̂·n| / |n|, where r̂ is the ray direction. Step four: the angle to the surface is 90° minus φ. Compare it with 15°. The absolute value is used because the shield works on both sides.
+>
+> **Words in this part.** *r̂* = the unit vector of the ray direction. *φ* (say 'phi') = the angle between the ray and the normal. *α* (say 'alpha') = the angle between the ray and the surface. *|r̂·n|* = the dot product with its sign removed.
 
 **Question.** A ray bounces off the shield only if the angle between the ray and the shield's **surface** is less than 15°. Otherwise it damages the shield. The ray direction is r̂ = (1/√3, 1/√3, 1/√3). The shield is the triangle a = (1, 1, 1), b = (2, 4, 1.5), c = (4, 1.5, 1.25). Does the ray bounce off? The shield works on both sides.
 

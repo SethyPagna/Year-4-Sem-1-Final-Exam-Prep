@@ -5,6 +5,390 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A game needs characters that act. Guards must notice you, enemies must chase you, and soldiers must walk around walls. **Game AI** (artificial intelligence) is the code that does this. Its goal is not to win. Its goal is to look smart enough to make the game fun.
+
+Think of a game master in a board game. The master does not crush the players. The master gives a challenge and lets them win in the end.
+
+The lecture covers decision making ("when to do what"), pathfinding ("how to go where"), strategy maps for armies, and why the strongest AI is the wrong tool.
+
+```
+   SENSE  ->  THINK  ->  ACT                (the loop every character runs)
+   see/hear   rules, FSM, trees,            move, attack
+              utility, GOAP                    |
+                                               v
+                          PATHFINDING: grid -> Dijkstra -> A* -> NavMesh -> flow field
+   STRATEGY: influence maps tell the AI where to attack, defend and expand
+```
+
+### 2. What you need before you start
+
+- Coordinates (a cell is a pair like (3, 3)): `0a - Basics From Zero.md`, section 2.
+- Vectors and the dot product (one number saying how much two arrows point the same way): sections 3 and 5. Only the sight cone needs them.
+- Reading pseudo-code: section 11. Reading symbols such as I₊ and I₋: section 10.
+- All other calculations use adding and comparing small whole numbers.
+
+### 3. The ideas, one at a time
+
+**Idea 1: Game AI is for fun, not for winning**
+
+A computer can beat the best human at the board game Go. That is not what a game wants. A game wants an enemy that looks clever and can lose. The lecture gives three reasons not to use a very strong AI. Memory hook **F-D-C**:
+
+- **F**un: an enemy that always wins is frustrating.
+- **D**esignable: a designer must be able to say "this guard notices you after two seconds" and get exactly that.
+- **C**ost: a powerful AI is expensive. The lecture's example is an indie game that paid over $1,000 a day to cloud AI services.
+
+The official words are **game AI** (behaviour that looks smart and supports gameplay) and **designable** (a designer can tune and predict it).
+
+In the exam: "Should a studio use AlphaGo (the Go-winning AI) or an LLM (a large language model, a chatbot AI) for its enemies?" Answer with fun, designable, cost.
+Full detail: Part 1 below.
+
+**Idea 2: Every character runs Sense, Think, Act**
+
+When you cross a road you look (sense), decide (think) and walk or wait (act). A game character does this every frame (one picture update). The official words are **Sense-Think-Act**.
+
+- **Sense** reads the game state: "is the player near?"
+- **Think** chooses an option: "chase or shoot?"
+- **Act** changes the game: "move to the player".
+
+Parts of the lecture fit in these three boxes. Rules, state machines, trees, utility and GOAP are ways to **Think**. Pathfinding serves **Act**.
+
+In the exam: "Describe the AI of an enemy as Sense-Think-Act." Name a technique for each box.
+Full detail: Part 2 below.
+
+**Idea 3: Seeing and hearing**
+
+A guard does not see through walls or behind its back. The game gives it a wedge of vision, like a torch beam. The official word is **sight cone**. A target is seen when three tests pass, cheapest first:
+
+1. **Range**: the target is closer than the view distance R.
+2. **Angle**: the target is inside the wedge. We compare the dot product f · d̂ with cos(half the field of view). Here f is the guard's forward arrow and d̂ is the arrow to the target, shrunk to length 1.
+3. **Line of sight**: a **ray cast** (an invisible laser line) from the guard reaches the target with no wall in the way.
+
+Tiny example from the note: guard at G = (2, 0, 3), facing f = (0, 0, 1), field of view 90°, so half-angle 45°, R = 10. Player at P = (5, 0, 7).
+
+```
+d    = P − G = (3, 0, 4)
+|d|  = √(3² + 0² + 4²) = 5          5 ≤ 10, range passes
+d̂    = (0.6, 0, 0.8)
+f · d̂ = 0·0.6 + 0·0 + 1·0.8 = 0.8
+cos 45° = 0.7071                    0.8 ≥ 0.7071, angle passes
+```
+
+Last, cast the ray. If the first thing it hits is the player, the player is **seen**. Hearing is simpler: the game measures the walking distance through doorways and says "heard" if it is short enough.
+
+In the exam: "Can the guard see the player?" Do range, angle and ray cast in that order.
+Full detail: Part 2 below.
+
+**Idea 4: Rule-based AI is a list of if-else lines**
+
+The simplest brain is a list: "If I see an enemy, chase. If my health is low, retreat. Otherwise wander." The official word is **rule-based AI**. The computer checks the lines from the top. The first true rule wins, so **the order is the priority**.
+
+Tiny example: the NPC (a computer-controlled character) sees an enemy and has low health. With "chase" first, it chases. With "retreat" first, it retreats. Swapping two lines changes the character. The weakness: it has no memory and it becomes a tangle when you add many rules.
+
+In the exam: "What does the order of the statements mean?" It means priority.
+Full detail: Part 3 below (3.1).
+
+**Idea 5: A finite state machine remembers what it is doing**
+
+Think of a traffic light: it is in one state at a time and a condition moves it to the next. The official word is **finite state machine (FSM)**. The slide says: "A node is a state and an edge is a condition." A **node** is a box. An **edge** is an arrow between boxes.
+
+Tiny example: a Pac-Man ghost has states Roam (the **initial state**), Chase and Evade. If it sees Pac-Man, it moves to Chase. If Pac-Man eats a power pellet (`blue` is true), it moves to Evade. Each tick (one update step) it checks `blue` first, then `seePlayer`.
+
+Two problems and one fix. **State explosion**: each new yes/no feature can double the states and multiply the arrows (N times as many states). **Hierarchical FSM** puts a small FSM inside one big state, so a shared arrow is drawn once.
+
+In the exam: "Draw an FSM for a guard." Mark the initial state and write a condition on every arrow.
+Full detail: Part 3 below (3.2 to 3.5).
+
+**Idea 6: A decision tree asks questions and ends in an action**
+
+A decision tree is a flowchart. You start at the top, answer a question, follow a branch and keep going until you reach an answer. A question box is a **decision node**. An answer is a **leaf node**. Each question is about an **attribute** (a current fact).
+
+Tiny example: is the bot dead? If yes, Spawn (the bot appears again in the game). If no, does it see an enemy? If yes and its health is low, Retreat. If yes and its health is fine, Attack. The lecture's full tree replaces a messy nine-state FSM with five questions and six leaves. It has no memory: it starts at the top again every time.
+
+In the exam: "Draw the decision tree for these four facts." Do not mix it up with a behaviour tree.
+Full detail: Part 4 below.
+
+**Idea 7: A behaviour tree runs tasks in order**
+
+A behaviour tree is like a to-do list with back-up plans. The computer visits the tree from the root, left to right. Every node reports **success** or **failure** to its parent. There are four kinds of node:
+
+- **Rule** (condition): checks a fact. It changes nothing.
+- **Action**: does something, such as "One Hand Grasp".
+- **Sequence** (symbol →): do the children in order. It fails at the first failure. Think AND, a checklist.
+- **Selector** (symbol ?, also called **fallback**): try the children in order. It succeeds at the first success. Think OR, plan A else plan B.
+
+Tiny example: Sequence[ Selector[ rule "has key", action "find key" ], action "open door" ]. If the rule is true, "find key" is skipped and the door opens. Left children have higher priority. A **blackboard** is the tree's memory (facts such as SeeingPlayer). A **decorator** gates a branch ("only run if SeeingPlayer is set").
+
+In the exam: "Compare FSM and behaviour tree." In a behaviour tree, adding a behaviour adds one branch. In an FSM it adds a state and many arrows.
+Full detail: Part 5 below.
+
+**Idea 8: A utility system gives each task a score**
+
+A Sim in *The Sims* can do dozens of things. A tree with one branch per task would be huge. A **utility system** gives each task a number (the **utility score**) that says how much the character wants it now. The score comes from current needs, personality and the designer.
+
+Tiny example from the slide: toilet 9, shower 7, bed 6, talk 5, fun 4. The sum is 31.
+
+```
+Pick the highest:        Use toilet (9).
+Score as probability:    toilet 9/31 = 0.290, shower 7/31 = 0.226, bed 6/31 = 0.194,
+                         talk 5/31 = 0.161, fun 4/31 = 0.129
+```
+
+Using probability keeps Sims varied.
+
+In the exam: "How does the NPC in The Sims pick what to do?" Score every task, then pick the best or use the scores as chances.
+Full detail: Part 6 below.
+
+**Idea 9: GOAP lets the character make its own plan**
+
+In an FSM or tree, the developer writes which action follows which. In **GOAP** (goal-oriented action planning) the developer lists only the goal and the actions. A **planner** finds the order. Compare it to a satnav: you give the destination, and it finds the route.
+
+- **Goal**: the world state you want.
+- **Action**: a step with **preconditions** (what must be true before) and **effects** (what changes).
+- **Plan**: the chain of actions.
+
+In the planning graph a **world state** is a node and an **action** is an edge. A* (Idea 12) chooses the sequence.
+
+Tiny example: the goal is "enemy dead". Attack needs a drawn, loaded weapon. Reload needs a drawn weapon. Working backward gives Draw Weapon → Reload Weapon → Attack.
+
+In the exam: "The NPC must plan its own sequence of actions." Answer GOAP, and name goal, action, precondition, effect.
+Full detail: Part 11 below.
+
+**Idea 10: Pathfinding turns the map into a graph**
+
+Pathfinding means finding a route from A to B around obstacles. First cut the map into square **cells**. Each cell is a **node**. Each allowed step to a neighbour is an **edge** with a cost. This is a **graph**, and finding a route is a **state space search**.
+
+The lecture's costs, which you must use exactly:
+
+```
+straight step (up, down, left, right)   costs 10
+diagonal step                           costs 14   (10 × √2 = 14.14, rounded)
+```
+
+One more rule: a diagonal step may not cut the corner of a blocked cell.
+
+**Depth-first search (DFS)** always continues from the newest cell, so finding the target is "a matter of luck". **Breadth-first search (BFS)** (extra) explores in rings and is shortest only when every step costs the same.
+
+In the exam: "Why not use DFS?" It depends on luck and is usually not shortest.
+Full detail: Part 7 below.
+
+**Idea 11: Dijkstra's algorithm radiates outward**
+
+**Dijkstra's algorithm** is like BFS with costs. It keeps, for each cell, the cheapest known cost **D** from the start. Rules:
+
+1. Start cell D = 0. Every other cell D = ∞ (not reached yet).
+2. Take the unvisited cell with the smallest D (the current cell). If it is the target, stop.
+3. For each neighbour, try D(current) + step cost. If smaller than the neighbour's D, store it and remember the parent. Go to 2.
+
+Do not stop when the target is first seen. Stop when it becomes the current cell. Here is a tiny grid (columns 1 to 3, rows 1 to 3; `#` is a wall; cell names are (column, row)). A = (1, 2), B = (3, 2). I checked the trace with a short Python program using the lecture's rules, taking the most recently added cell on a tie.
+
+```
+       col   1   2   3
+     row 1   .   .   .
+     row 2   A   #   B
+     row 3   .   .   .
+```
+
+| Step | Current (D) | What it adds |
+|---|---|---|
+| 1 | A (0) | (1,1) = 10 and (1,3) = 10. The diagonals (2,1) and (2,3) are refused: they cut the corner of the wall |
+| 2 | (1,3) (10) | (2,3) = 20 |
+| 3 | (1,1) (10) | (2,1) = 20 |
+| 4 | (2,1) (20) | (3,1) = 30. The diagonal to B is refused (corner of the wall) |
+| 5 | (2,3) (20) | (3,3) = 30 |
+| 6 | (3,3) (30) | B = 40 |
+| 7 | (3,1) (30) | B would be 40 again: no change |
+| 8 | B (40) | B is the target: stop |
+
+Path (follow the parents back): A → (1,3) → (2,3) → (3,3) → B. Cost 10 + 10 + 10 + 10 = 40. Dijkstra expanded 8 cells. It always finds the shortest path, but it searches in every direction (a growing circle), so it is slower.
+
+In the exam: "Show the steps of Dijkstra." Write a table of current cell, new D values and updates.
+Full detail: Part 8 below.
+
+**Idea 12: A* adds a guess to point at the target**
+
+When you walk to a building, you do not explore every street. You head toward it. **A\*** (say "A star") does this. It uses a **heuristic H**: a quick guess of the remaining cost to the target. Three numbers per cell:
+
+- **g** = exact cost from the start (the same as Dijkstra's D).
+- **h** = guess to the target. The lecture uses the **Manhattan distance** × 10: h = 10 × (columns to B + rows to B). No diagonals, and walls are ignored.
+- **f** = g + h. A* expands the cell with the smallest f. On a tie, take the **most recently added** cell.
+
+The **Euclidean distance** is the straight-line distance: 10 × √(dx² + dy²).
+
+Same tiny grid as above. h(A) = 10 × (2 + 0) = 20.
+
+| Step | Current (g, h, f) | What it adds |
+|---|---|---|
+| 1 | A (0, 20, 20) | (1,1): g10 h30 f40. (1,3): g10 h30 f40. Diagonals refused |
+| 2 | (1,3) (10, 30, 40), the newest of the tie | (2,3): g20 h20 f40 |
+| 3 | (2,3) (20, 20, 40) | (3,3): g30 h10 f40. The diagonal to B is refused |
+| 4 | (3,3) (30, 10, 40) | B: g40 h0 f40 |
+| 5 | B (40, 0, 40) | Target: stop |
+
+A* gives the same path and cost 40, but it expanded 5 cells instead of 8. Here is the catch. A* is only guaranteed to find the shortest path if H **never overestimates** the real remaining cost. Such an H is **admissible** (extra word). If h is too big, the best route can wait in the list and A* may return a longer route. If H = 0 everywhere, A* becomes Dijkstra. In games we prefer A*.
+
+In the exam: "Dijkstra versus A*"; "when does A* fail?"
+Full detail: Part 9 below.
+
+**Idea 13: Big maps, navigation meshes and smooth paths**
+
+Searching cell by cell on a huge map is slow. **Hierarchical pathfinding** groups cells into big blocks, searches the blocks first, then searches inside each block ("country, then city, then street"). The result can be slightly longer than the best path.
+
+A **navigation mesh (NavMesh)** covers the walkable floor with a few **convex** polygons. Convex means no dents: any two points inside can be joined by a straight line that stays inside. So an agent walks straight inside one polygon with no search. A* only chooses which polygons to cross. The path can zig-zag, so **path smoothing** deletes waypoints you can skip in a straight line. Pipeline: bake (build the mesh), locate, search (A*), smooth, steer.
+
+The NavMesh is the map. A* is the search that runs on it. They are not alternatives. In Unity: **NavMeshAgent** walks, **NavMeshObstacle** is a moving thing to avoid, **OffMeshLink** joins two pieces (a jump).
+
+In the exam: "What is a NavMesh and how does an agent use it?"
+Full detail: Part 10, Part 12 and Part 16 below.
+
+**Idea 14: A flow field serves a whole crowd**
+
+Five thousand units walk to one castle. Running A* five thousand times is too slow. Instead, run one **flood fill** (a Dijkstra that starts at the **target** and spreads outward). Each cell stores its distance to the target. Then each cell stores an arrow pointing to the neighbour with the smallest number. The numbers and arrows are the **flow field** (also called a **Dijkstra map**). A unit reads the arrow under its feet and steps that way.
+
+Tiny example from the note (steps cost 1, `#` is a wall, T is the target):
+
+```
+distance field            flow field
+ 7   6   #   2   1         >   v   #   >   v
+ 6   5   #   1   T         >   v   #   >   T
+ 5   4   3   2   1         >   >   >   >   ^
+```
+
+The top-left cell (7) has neighbours 6 and 6, so either arrow works.
+
+In the exam: "Thousands of units walk to one target: which technique?" Flow field: one fill per target, not one search per unit.
+Full detail: Part 13 below.
+
+**Idea 15: Influence maps tell a strategy AI where to act**
+
+Strategy needs to know where to go. Each object **extrudes influence**: it adds a number to the cells near it, smaller with distance. My objects count positive. Enemy objects count negative. The official formulas:
+
+```
+My Influence        I₊   (all influence from my objects)
+Opponent Influence  I₋   (all influence from enemy objects)
+Influence map       I_Δ = I₊ − I₋    who controls the cell
+Tension map         T   = I₊ + I₋    how much force from both sides
+Vulnerability map       = T − I_Δ    tension I do not control
+```
+
+Tiny example (new, checked with Python): six cells in a row. My unit is on cell 2 with strength 3. It loses 1 per cell of distance. The enemy has strength 3 on cell 5.
+
+```
+Cell                      1    2    3    4    5    6
+I₊ (mine)                 2    3    2    1    0    0
+I₋ (opponent)             0    0    1    2    3    2
+Influence  I₊ − I₋        2    3    1   −1   −3   −2
+Tension    I₊ + I₋        2    3    3    3    3    2
+Vulnerability T − I_Δ     0    0    2    4    6    4
+```
+
+Decisions from the slide: build defences where my vulnerability is **highest**. Put workers where it is **lowest**. Send soldiers where tension is **highest**. Expand where tension is **lowest** and I have a slight advantage. Hook: **V-low = hide, V-high = defend, T-high = fight, T-low = grow.**
+
+In the exam: "How can an RTS (real-time strategy game) AI be strategic? Give the formulas."
+Full detail: Part 14 below.
+
+**Smaller topics you should recognise**
+
+- **State space of tic-tac-toe**: board positions form a graph. Minimax (assume the opponent picks your worst case) and MCTS (Monte Carlo tree search: play many random games) search it *(extra)*.
+- **Naive movement**: "I know where the target is, I move there." It fails at a wall.
+- **Reinforcement learning**: a network learns by trial, error and reward. Demo only; hard to design and costly.
+- **Genetic algorithm and fitness function**: score each candidate, keep the best, copy with small changes. The fitness function says what "good" means (asked in 2023-24).
+- **Case study**: a cover shooter uses a sight cone, behaviour tree, utility scores for cover, influence map, NavMesh and A*.
+- **Bigger agents on a grid**: a 3 × 3 group needs the whole square free.
+- **Labs**: W11 (Unity) uses NavMesh Surface, Bake, NavMeshAgent, NavMesh Link and NavMeshObstacle. W12 (Unreal) builds a slime with a Behavior Tree, Blackboard and decorators.
+- **Steering and flocking** *(extra)*: seek, flee, arrive; boids (a flocking model) with separation, alignment and cohesion.
+
+### 4. How to answer the exam questions, step by step
+
+**Recipe A: "Run A* on this grid and show the steps"**
+
+1. Write the rules: straight 10, diagonal 14, h = 10 × (columns + rows to B), f = g + h, tie = most recently added, no corner cutting.
+2. Expand the open cell with the lowest f. List each neighbour with g, h, f and parent. If a neighbour already has a worse g, update it.
+3. Stop when B is the **current** cell. Follow the parents back and add the costs.
+
+Worked example from the note (A = (1, 2), B = (5, 2), the wall is in column 3, rows 1 and 2):
+
+```
+       col   1   2   3   4   5
+     row 1   .   .   #   .   .
+     row 2   A   .   #   .   B
+     row 3   .   .   .   .   .
+```
+
+| Step | Expand (lowest f) | New or changed cells: g, h, f |
+|---|---|---|
+| 1 | A (g 0, f 40) | (2,2): 10, 30, 40. (2,1): 14, 40, 54. (2,3): 14, 40, 54. (1,1): 10, 50, 60. (1,3): 10, 50, 60 |
+| 2 | (2,2) (f 40) | Nothing changes: the wall blocks, and the corner cut to (3,3) is not allowed |
+| 3 | (2,3) (f 54, tie, newest) | (3,3): 24, 30, 54 |
+| 4 | (3,3) (f 54, newest) | (4,3): 34, 20, 54. The diagonal to (4,2) cuts a corner: not allowed |
+| 5 | (4,3) (f 54) | B: 48, 0, 48. (4,2): 44, 10, 54. (5,3): 44, 10, 54 |
+| 6 | B (f 48) | Target: stop |
+
+Path A → (2,3) → (3,3) → (4,3) → B. Cost 14 + 10 + 10 + 14 = 48. A* expanded 6 cells. Dijkstra expands 11.
+
+**Recipe B: "Show Dijkstra on this graph"**
+
+Follow Idea 11. Note example: S–A = 4, S–B = 1, B–A = 2, A–T = 1, B–T = 5. Current S: A = 4, B = 1. Current B (1): A = 3 (update), T = 6. Current A (3): T = 4 (update). Current T (4): stop. Path S → B → A → T, cost 4.
+
+**Recipe C: "Compare / explain" questions**
+
+Frame: "X is ___ . Y is ___ . The main difference is ___ . Use X when ___ . Use Y when ___ ."
+
+FSM versus behaviour tree: "An FSM is a graph where a node is a state and an edge is a condition. A behaviour tree is a tree of tasks with sequence and selector nodes. The main difference is how you add behaviour. An FSM needs a new state and arrows to many states. A behaviour tree needs one new branch, and sub-trees can be reused. I use an FSM for a few clear modes, such as a ghost, and a behaviour tree for many layered behaviours."
+
+Dijkstra versus A*: "Both expand the cheapest known node. Dijkstra uses D, the cost from the start. A* uses F = D + H, where H guesses the cost to the target. Dijkstra is slower but always shortest. A* is faster but only shortest if H never overestimates."
+
+**Recipe D: "Design a guard" or "Can the enemy see the player?"**
+
+For a design, name Sense (sight cone, hearing), Think (FSM for a few modes, behaviour tree for many) and Act (NavMesh with A*). Mark the initial state and write a condition on every arrow. For sight, follow Idea 3 and compare f · d̂ with cos(half the field of view). Example: f · d̂ = 0.6 and FOV 120° gives cos 60° = 0.5, so the target is inside the cone. It is seen only if the ray cast reaches it.
+
+**Recipe E: strategy and crowds**
+
+For influence maps, write the three formulas and one example: I₊ = 5, I₋ = 3 gives I_Δ = 2, T = 8, vulnerability = 8 − 2 = 6. For a crowd, answer "flow field": one fill from the target is shared by all units.
+
+### 5. Quick check
+
+1. What are the three reasons not to use a very strong AI in a game?
+Answer: It is not fun (always wins), not designable, and costly.
+
+2. A sequence has children P, Q, R. P succeeds, Q fails. What does the sequence return, and is R run?
+Answer: The sequence fails at Q. R is never run.
+
+3. A selector has children P, Q, R. P fails, Q succeeds. What does it return, and is R run?
+Answer: It succeeds at Q. R is never run.
+
+4. A cell is 5 columns and 2 rows from the target. Give the Manhattan h with cell size 10.
+Answer: 10 × (5 + 2) = 70.
+
+5. Three tasks have utility scores 2, 3 and 5. If the score is a probability, what is the chance of the third task?
+Answer: 5 / (2 + 3 + 5) = 5/10 = 0.5.
+
+6. In a cell, I₊ = 6 and I₋ = 2. Give influence, tension and vulnerability.
+Answer: Influence = 6 − 2 = 4. Tension = 6 + 2 = 8. Vulnerability = 8 − 4 = 4.
+
+7. When is A* guaranteed to return the shortest path?
+Answer: When H never overestimates the real remaining cost.
+
+8. Why must every NavMesh polygon be convex?
+Answer: Any two points inside one convex polygon are joined by a straight line that stays inside, so the agent walks straight with no search.
+
+### 6. Where to go next
+
+1. Read the Parts marked ★★ first: 3.2 (FSM), 5.1, 5.2 (behaviour trees), 8.1 and 8.2 (Dijkstra), 9.2, 9.4, 9.6 (A*), 12.1 and 12.3 (NavMesh and smoothing), 13.2 (flow field), 14.3 and 14.4 (influence maps).
+2. Then read the other ★ sections of Parts 1, 2, 4, 6, 11 and 16.
+3. Do Group I (Game AI) in `5 - Calculation Drills.md`.
+4. Do the section "Lecture 9 — Game AI" in `6 - MC Question Bank.md`.
+5. Do the AI questions in `3 - Mock Exam A.md` and `4 - Mock Exam B.md`.
+6. Practise the worked questions in "How this gets examined": Question 1 (A*), 2 (FSM versus tree), 4 (sight cone), 6 (Dijkstra versus A*), 9 (influence maps, flow field) and 10 (fitness function, asked in 2023-24).
+7. Finish with "Common mistakes" and "Check yourself" at the end of this note.
+
+---
+
 ## The lecture in one minute
 
 - Game AI is **not** about building a model that always wins. Slide 4: the key point is "to develop solutions that can **display intelligent-like behavior that can support gameplay**", and the AI must be **designable**.
@@ -78,6 +462,10 @@ Memory hook for the decision-making ladder: **R**ules, **F**SM, **H**FSM, **D**e
 ---
 
 ## Part 1 — What game AI is for (slides 1–8)
+
+> **In plain words.** This part says what game AI is for. A game wants characters that look smart and make the game fun. It does not want an enemy that always wins. The exam asks "why not use a very strong AI?" and the answer is fun, designable, cost.
+>
+> **Words in this part.** *AI* = artificial intelligence, code that makes a machine act smart. *Game AI* = code that makes characters look smart and support play. *Designable* = a designer can tune and predict it. *AlphaGo* = a strong AI that beats humans at Go. *LLM* = large language model, a chatbot-style AI. *Graph* = dots (nodes) joined by lines (edges). *Node* = one dot in a graph. *Arc* = a line joining two nodes. *Root* = the start node at the top. *State* = one situation, such as a board position. *State space search* = looking through a graph of states for a solution path. *Minimax* = pick the move that is best if the opponent plays its best. *MCTS* = Monte Carlo tree search, which plays many random games to rate moves.
 
 Section title on slide 2: "Preliminary Discussion — Regarding Game AI".
 
@@ -158,6 +546,10 @@ So there are three reasons not to drop a powerful model into a game. Memory hook
 
 ## Part 2 — Decision making: Sense, Think, Act (slides 9–12)
 
+> **In plain words.** Every character repeats three steps: sense the world, think about what to do, act. This part also shows how a game models seeing (a wedge-shaped sight cone) and hearing (distance through doors). The exam asks you to decide whether a guard sees the player with a dot product.
+>
+> **Words in this part.** *Sense-Think-Act* = the loop of reading the world, choosing, then doing. *Agent* = a character controlled by the computer. *Frame* = one picture update of the game. *Sight cone* = a wedge in front of the eyes where the guard can see. *FOV* = field of view, the full angle of the wedge. *Vector* = an arrow with a direction and a length. *Unit vector* = an arrow of length 1. *Dot product* = a number that says how much two arrows point the same way. *cos* = cosine, a calculator button that turns an angle into a number. *Ray cast* = an invisible line that reports the first thing it hits. *Line of sight* = no wall between the eye and the target. *d̂* = say "d hat", the arrow d shrunk to length 1. *f* = the guard's forward arrow. *R* = the view distance. *Diffraction* = sound bending around objects in real life.
+
 Section title on slide 9: "Decision Making — **When to do what**". (The second half of the lecture, pathfinding, is "How to go where".)
 
 ### 2.1 The Sense-Think-Act loop ★ (slide 10)
@@ -183,6 +575,8 @@ The picture on the slide is a monster with the name plate "Lv50 Territorial Cact
 Everything in Parts 3 to 6 and Part 11 (rules, FSM, trees, utility, GOAP) is a way to do **Think**. Pathfinding (Parts 7 to 13) serves **Act**.
 
 ### 2.2 Sensing with a sight cone ★ (slide 11)
+
+> **How to read this.** The note tests three things in order. First range: find d = P − G, the arrow from guard to target, and check its length |d| against the view distance R. Second angle: shrink d to length 1 to get d̂, work out f · d̂, and compare it with cos(FOV / 2). If f · d̂ is at least that number, the target is inside the cone. Third line of sight: cast a ray, and the target is seen only if the ray hits it first. Do the cheap tests first and the ray cast last.
 
 "For sensing, you can use **sight cone** to model. Of course, you can mix with other variables (brightness of the scene). Zelda BOTW has a similar system."
 
@@ -264,6 +658,10 @@ In plain words: a game does not simulate waves. It measures the walking distance
 
 ## Part 3 — Rule-based AI and finite state machines (slides 13–20)
 
+> **In plain words.** This part starts with the simplest brains. A rule list checks if-else lines in order. A finite state machine (FSM) keeps one current state and moves along arrows when a condition is true. The exam asks you to draw an FSM and to say why big FSMs become messy.
+>
+> **Words in this part.** *Rule-based AI* = a list of if-then rules checked from the top. *Priority* = which rule wins when several are true. *FSM* = finite state machine, a set of states with condition arrows. *State* = what the agent is doing now. *Edge* = an arrow between two states. *Condition* = a yes-or-no test on an arrow. *Initial state* = the state the agent starts in. *Tick* = one update step of the AI. *Self-loop* = an arrow that returns to the same state. *State explosion* = the number of states grows very fast. *Hierarchical FSM* = an FSM with small FSMs inside big states. *Super-state* = a big state that holds a small FSM. *Attribute* = one current fact, such as low health. *Playmaker* = a Unity tool to draw FSMs. *HP* = hit points, the health number. *Mana* = the points used for spells.
+
 ### 3.1 Rule-based AI ★ (slides 13–14)
 
 Slide 13: "**Fancy name for if-else statements**."
@@ -299,6 +697,8 @@ Slide verdict: "**Not able to support complex design**."
 Used by (extra): simple enemies such as the Terraria zombie on slide 34 ("the player is on the left, I move to the left").
 
 ### 3.2 Finite state machine (FSM) ★★ (slides 15–16)
+
+> **How to read this.** Read the diagram as boxes and arrows. Each box is a state; each arrow has a condition such as `see true`. Start in the initial state (Roam). Each tick, check the conditions on the arrows that leave the current state, in the order of the flowchart (`blue` first, then `seePlayer`). If one is true, follow that arrow. The walk-through table shows the input, the old state, the arrow taken and the new state.
 
 Slide 15: "Instead, we can use a finite state machine (FSM). **A node is a state and an edge is a condition**."
 
@@ -456,6 +856,10 @@ In plain words: when every state connects to every other state, the current stat
 
 ## Part 4 — Decision trees (slides 21–22)
 
+> **In plain words.** A decision tree is a flowchart of questions that ends in an action. You start at the top and follow the answers down. It has no memory, so it is read again from the top each time. The exam asks you to draw one and not to confuse it with a behaviour tree.
+>
+> **Words in this part.** *Decision tree* = a flowchart of questions that ends in an action. *Decision node* = a box that asks one question. *Leaf node* = an end box that holds the action. *Root node* = the first question at the top. *Attribute* = one current fact the question asks about. *Branch* = a line from a question to an answer. *t / f* = true and false. *E, S, D, L* = enemy seen, sound heard, die, low health. *Sub-tree* = a smaller tree inside a bigger tree.
+
 ### 4.1 The idea ★ (slide 21)
 
 - "Instead of going between states, we **directly go to a state based on the attributes**."
@@ -534,6 +938,10 @@ Games (extra): the creature in *Black & White* learned decision trees from the p
 
 ## Part 5 — Behaviour trees (slides 23–28)
 
+> **In plain words.** A behaviour tree is a tree of tasks that the computer runs from the root, left to right. Each task says success or failure. Sequence nodes need all children to pass. Selector nodes need one child to pass. The exam asks you to trace a tree and compare it with an FSM.
+>
+> **Words in this part.** *Behaviour tree* = a tree that sets the order in which tasks run. *Tick* = run the tree once from the root. *Success / failure* = the answer each node gives its parent. *Rule* = a node that checks a fact and changes nothing. *Action* = a node that does something. *Sequence (→)* = run children in order; fail at the first failure. *Selector (?)* = try children in order; succeed at the first success. *Fallback* = another name for a selector. *Control flow node* = a sequence or selector node. *Task* = any node or sub-tree, treated as one job. *Modular* = built from parts you can reuse. *Abstraction* = hiding detail behind one name. *Decorator* = a gate that lets a branch run only if a fact is true. *Blackboard* = the tree's memory, a table of facts. *Running* = a third answer for a task that is not finished. *Unreal* = a game engine with a built-in behaviour tree editor. *Root (Ø)* = where the tree starts.
+
 ### 5.1 What a behaviour tree is ★★ (slide 23)
 
 Slide 23, five bullets:
@@ -547,6 +955,8 @@ Slide 23, five bullets:
 The tree is run ("ticked") from the root. Each node, when run, reports **success** or **failure** to its parent. (extra) Real engines add a third answer, **running**, for a task that takes time such as walking; the parent then waits.
 
 ### 5.2 The node types ★★ (slides 25–26)
+
+> **How to read this.** Read every tree from the root downward and from left to right. A rule or action returns success or failure. A sequence (→) runs its children one by one and fails at the first failure. A selector (?) runs its children one by one and succeeds at the first success. Left means higher priority. A decorator is a gate on a branch.
 
 Slide 25: "There are **Rule** and **Action**."
 
@@ -602,6 +1012,8 @@ Read it in words: "To fetch the object, do two things in order. First, know wher
 The pattern **Selector[ condition, actions... ]** means "if the condition already holds, skip the work; otherwise do the work". It appears twice here and in most behaviour trees.
 
 ### 5.4 Tracing it ★ (slide 27)
+
+> **How to read this.** To trace a tree, write the node you visit and the result it returns. Go down to the first child. When a node returns, tell its parent. A selector stops at the first success and skips the rest. A sequence stops at the first failure. Here "Obj. Pos. Retrieved" succeeds, so the three Search actions are skipped.
 
 Slide 27: "consider the case where object position has already been retrieved, not grasped and can be grasp by one hand". The red arrows on the slide follow this order:
 
@@ -692,6 +1104,10 @@ Games: Unreal Engine has a built-in behaviour tree editor (slide 28). (extra) *H
 
 ## Part 6 — Utility system (slides 29–31)
 
+> **In plain words.** Some characters, such as a Sim, can do dozens of tasks. A utility system gives each task a score and picks the best. It can also use the scores as chances so that characters differ. The exam asks how an NPC picks a task in The Sims.
+>
+> **Words in this part.** *Utility* = a number showing how much a task is wanted now. *Score* = the utility number given to a task. *NPC* = non-player character, a character the computer controls. *Probability* = a chance from 0 to 1. *Multiplier* = a number you multiply by, bigger when a need is urgent. *Need* = something the character wants, such as sleep. *Personality* = fixed weights that make characters differ. *Sum* = all the scores added up. *argmax* = the item with the highest score. *Weighted random* = a random pick where a higher score is more likely.
+
 ### 6.1 The problem (slide 29)
 
 "In Sims, or many simulation games, agents have **many possible tasks** to do. How can the tasks be picked?" The slide shows a theme-park game and *The Sims*: hundreds of visitors or a household of Sims, each with dozens of things they could do. An FSM or a tree with one branch per possible task would be huge.
@@ -708,6 +1124,8 @@ Games: Unreal Engine has a built-in behaviour tree editor (slide 28). (extra) *H
 4. "Or rather, use the score as a **probability**"
 
 ### 6.3 Where the score comes from ★ (slide 31)
+
+> **How to read this.** First add all scores to get the sum (9 + 7 + 6 + 5 + 4 = 31). To pick the best, choose the task with the highest score. To use scores as chances, divide each score by the sum: P(task) = score / sum. For example, toilet is 9/31 = 0.290. All the chances add up to 1.
 
 "How to provide a score to a task? We need to consider how important the task is to the NPC":
 
@@ -778,6 +1196,10 @@ Games: *The Sims* (slides 29–31) and park or city simulation games. (extra) Of
 ---
 
 ## Part 7 — Pathfinding: the problem, the grid, and blind search (slides 32–37)
+
+> **In plain words.** Pathfinding means finding a route from A to B around obstacles. First the map is cut into square cells and becomes a graph. Costs are 10 for a straight step and 14 for a diagonal step. Blind searches such as depth-first search are not good enough.
+>
+> **Words in this part.** *Pathfinding* = finding a route around obstacles. *Cell* = one small square of the map grid. *Grid* = rows and columns of cells. *Impassable* = cannot be walked on, such as a river. *Cost* = the price of one step. *Diagonal* = a step across a corner of a cell. *Corner cutting* = a diagonal step past a blocked cell; it is not allowed. *DFS* = depth-first search, always continue from the newest cell. *BFS* = breadth-first search, explore in rings of equal distance. *Stack* = a list where the newest item leaves first. *Queue* = a list where the oldest item leaves first. *Greedy best-first* = search that uses only the guess to the target. *Heuristic* = a quick guess, not an exact answer.
 
 Section title on slide 32: "Pathfinding — **How to go where**".
 
@@ -864,7 +1286,13 @@ function DFS(start, target):                 // (extra: standard form)
 
 ## Part 8 — Dijkstra's algorithm (slides 38–57)
 
+> **In plain words.** Dijkstra's algorithm finds the cheapest route. It always works on the unvisited cell with the smallest cost from the start, so its search spreads like a circle. It is always right but slow. The exam asks you to run it by hand.
+>
+> **Words in this part.** *Dijkstra's algorithm* = expand the unvisited node with the smallest distance from the start. *D(n)* = the cheapest known cost from the start to node n. *∞* = infinity, meaning not reached yet. *U* = the set of unvisited nodes. *Current node (c)* = the node being worked on now. *Neighbour* = a node joined to c by one step. *e* = the cost of one step. *Parent* = the node you came from. *Update* = replace a cost with a cheaper one. *Expand* = look at all neighbours of a node. *Radiates* = spreads outward in all directions. *Redundant* = more than needed. *Non-negative cost* = a cost that is zero or more.
+
 ### 8.1 The algorithm ★★ (slide 38)
+
+> **How to read this.** D(n) is the cheapest known cost from the start to node n. Step 1: D(start) = 0 and every other node is ∞. Step 2: if the current node c is the target, stop. Step 3: for each neighbour b, work out D(c) + e, where e is the step cost. If this is less than D(b), replace D(b) and set the parent of b to c. Step 4: make the unvisited node with the smallest D the new current node, and go back to step 2.
 
 "Alternatively, we can consider a breadth-first-search-like solution. We may consider using Dijkstra's algorithm."
 
@@ -897,6 +1325,8 @@ function Dijkstra(start, target):
 ```
 
 ### 8.2 By hand on a graph ★★ (the graph on slide 75)
+
+> **How to read this.** Each row is one step. The second column names the current node (the unvisited node with the smallest D). The third column lists "D(c) + e" for each neighbour and says whether it is better. The last column is the D table for nodes 1 to 9. Follow the parents back from the target to read the path. Remember: stop when the target is the current node, not when it is first seen.
 
 Slide 75 gives a nine-node graph for Dijkstra. Start = node 1, target = node 9.
 
@@ -1000,6 +1430,10 @@ Games: used when distances to many places are needed at once, such as flow field
 
 ## Part 9 — A* (slides 58–76)
 
+> **In plain words.** A* is Dijkstra plus a guess of the distance still to go. It picks the cell with the smallest f, where f = g + h. It is faster because it heads toward the target. The exam asks you to run it by hand and to say when it is not shortest.
+>
+> **Words in this part.** *A\** = say "A star", a search that uses cost so far plus a guess. *Heuristic (H)* = a quick guess of the remaining cost to the target. *g* = exact cost from the start to this cell. *h* = guessed cost from this cell to the target. *f* = g + h, the estimated cost of the whole trip. *Manhattan distance* = horizontal steps plus vertical steps, no diagonals. *Euclidean distance* = the straight-line distance. *dx, dy* = the column difference and the row difference. *Tie-break* = the rule used when two cells have the same f. *Open list* = cells found but not yet expanded. *Closed list* = cells already expanded. *Admissible* = a heuristic that never guesses too high. *Overestimate* = guess more than the true cost. *Optimal* = the best possible, here the shortest.
+
 ### 9.1 Heuristic search ★ (slide 58)
 
 "To go from one place to another, do you strictly use BFS or Dijkstra's algorithm? You probably look if you are at least **getting closer to the target** ← **Heuristic**."
@@ -1007,6 +1441,8 @@ Games: used when distances to many places are needed at once, such as flow field
 The slide shows a street map with a destination pin and a photo of the building. A person walking there does not explore every street in rings. They head roughly toward the building. A **heuristic** is that rough sense of "how far is it still": a quick estimate, not an exact answer.
 
 ### 9.2 The algorithm ★★ (slide 59)
+
+> **How to read this.** A* is Dijkstra with one change. Each neighbour b gets F(b) = D(c) + e + H(b). In short names: g = cost from the start, h = guess to the target, f = g + h. Always expand the open node with the smallest f, not the smallest g. Stop when the target is the current node. Use the same update rule as Dijkstra if a cheaper way to a node appears.
 
 "In games, **we prefer the A\* algorithm** for path finding. Instead of using the shortest expected distance like Dijkstra's algorithm to determine the best candidate, it uses heuristics."
 
@@ -1029,6 +1465,8 @@ Dijkstra picks the smallest g.      A* picks the smallest f.
 
 ### 9.3 Which heuristic? ★ (slide 60)
 
+> **How to read this.** Let dx be the number of columns between the cell and the target, and dy the number of rows. Manhattan: h = 10 × (dx + dy). Euclidean: h = 10 × √(dx² + dy²). For dx = 3 and dy = 2, Manhattan is 50 and Euclidean is 36.06. The slides use Manhattan and ignore walls.
+
 "What should be the heuristic cost H? **It depends.** For 2D map, it can be distance: **Euclidean distance**, **Manhattan distance**."
 
 ```
@@ -1043,6 +1481,8 @@ Slide 60's example: A is 3 columns and 2 rows from B, and the slide shades the L
 The slides use Manhattan for every h value: obstacles are ignored when computing h.
 
 ### 9.4 The slide run on the grid ★★ (slides 61–74)
+
+> **How to read this.** Each cell shows f (top left), g (bottom left) and h (bottom right). To check a cell: count its step cost from the parent to get g, count columns plus rows to B and multiply by 10 to get h, then add them for f. At each step expand the cell with the lowest f. On a tie, take the most recently added cell. If a cell is reached again more cheaply, update g, f and the parent.
 
 Same grid as 7.4: A = (3, 3), B = (7, 3), river in column 5, rows 1 to 4. Each cell on the slides shows `f` (top left), `g` (bottom left), `h` (bottom right) and an arrow from its parent.
 
@@ -1114,6 +1554,8 @@ Result: S → d → e → G, cost 2 + 3 + 2 = 7. The search first went down the 
 
 ### 9.6 A* vs Dijkstra, and when A* fails ★★ (slide 76)
 
+> **How to read this.** Compare the two searches by what they pick next: Dijkstra picks the smallest g and A* picks the smallest f = g + h. A* is guaranteed shortest only if h never exceeds the true remaining cost. In the failing example, h at A is 50 but the true cost is 44. If the tie at A goes to (4, 2), the cell that starts the real shortest route keeps f = 50 and is never expanded, so A* returns 50. (Which cell wins the tie depends on the order the neighbours were added; the lesson only shows that a wrong h can give a longer path.)
+
 Slide 76, word for word:
 
 - "Dijkstra's algorithm is **slower**, but **guarantees shortest path**"
@@ -1145,8 +1587,9 @@ A heuristic that never overestimates the true remaining cost is called **admissi
 
 - True shortest path (Dijkstra): A → (3, 3) → (2, 3) → (1, 2) → B = 10 + 10 + 14 + 10 = **44**.
 - Manhattan h at A = 10 × (3 + 2) = 50, which is **more** than the true cost 44. The heuristic overestimates because Manhattan distance assumes no diagonal steps, but diagonal steps are allowed here.
-- A* run: A's neighbours (3, 3) and (4, 2) both get g = 10, h = 40, f = 50. The tie goes to (4, 2). Then (4, 1) f = 50, (3, 1) f = 50, (2, 1) f = 50, and B is reached with g = **50**. Cell (3, 3), the start of the real shortest route, still sits in the list with f = 50 and is never expanded.
+- A* run: A's neighbours (3, 3) and (4, 2) both get g = 10, h = 40, f = 50. Suppose (4, 2) was added to the list last, so the tie goes to (4, 2). Then (4, 1) f = 50, (3, 1) f = 50, (2, 1) f = 50, and B is reached with g = **50**. Cell (3, 3), the start of the real shortest route, still sits in the list with f = 50 and is never expanded.
 - A* returns 50, not 44. The path is valid but not the shortest.
+- The lecture does not say in which order the neighbours of a cell are added to the list. If (3, 3) is added last instead, the tie goes to (3, 3) and A* happens to find 44. So with a heuristic that overestimates, the result depends on luck. That is what "not guaranteed" means.
 
 (extra) For a grid with diagonal steps the safe choices are the Euclidean distance or the "diagonal distance" H = 14 × min(dx, dy) + 10 × |dx − dy|. With that heuristic the same run returns 44. On the lecture's big grid the Manhattan run happened to return the true optimum 68; the point of slide 76 is that this is not *guaranteed*.
 
@@ -1192,6 +1635,10 @@ Games: slide 59 says "In games, we prefer the A* algorithm for path finding". Un
 
 ## Part 10 — Hierarchical pathfinding (slides 77–80)
 
+> **In plain words.** Searching a huge map cell by cell is slow. Hierarchical pathfinding groups cells into big blocks, searches the blocks first, then searches inside each block. It is like planning country, city, street. The path may be a little longer than the best one.
+>
+> **Words in this part.** *Hierarchical pathfinding* = search big blocks first, then small cells. *Block / cluster* = a group of cells treated as one piece. *Entry point* = an opening between two neighbouring blocks. *Coarse level* = the small graph of blocks or openings. *Fine level* = the full graph of single cells. *Locally* = inside one block only.
+
 Slide 77: "It could be **slow to search cell by cell**. Thus, we can convert cells into grids" (meaning: group the small cells into bigger blocks). The picture is a wide map with A at the top left, B at the bottom right, a river and several trees.
 
 Slide 78 draws yellow rectangles over the map. Open areas become one big block; around the trees the blocks are small. Slide 79 removes the cells and keeps only the blocks, with a speech bubble: "**Cost depends on how entered**". Crossing a big block is not one fixed cost: going in at the left edge and out at the right edge is far, going in and out at the same corner is short.
@@ -1233,6 +1680,10 @@ Games (extra): large strategy and open-world maps. The idea is the same as plann
 
 ## Part 11 — Goal-Oriented Action Planning, GOAP (slides 81–83)
 
+> **In plain words.** In GOAP the developer lists goals and actions, and a planner finds the order of actions. The planner treats world states as nodes and actions as edges, then runs A*. The exam asks "the NPC must plan its own steps".
+>
+> **Words in this part.** *GOAP* = goal-oriented action planning, where the AI plans with A*. *Goal* = the world state the NPC wants. *World state* = a list of facts about the world. *Action* = one step that changes the world state. *Precondition* = what must be true before an action. *Effect* = what the action changes. *Plan* = the chain of actions that reaches the goal. *Planner* = the code that builds the plan. *Sensor* = code that fills in the world state. *Plan runner* = code that carries out the plan step by step. *Atomic* = one step that cannot be split.
+
 ### 11.1 The idea ★ (slide 81)
 
 "Instead of the developer defining the logic of the AI, **we convert the logic of the AI as a path finding problem**."
@@ -1250,6 +1701,8 @@ The slide's top picture shows loose action bubbles (Sleep, Dodge, Activate Objec
 The bottom picture is the architecture: **Sensors** fill in the **World State** (a list of properties); the **Planner** takes the **Goal Set** and the **Action Set** and produces a chain of actions; the **Plan Runner** executes them one after another.
 
 ### 11.2 Planning as graph search ★ (slide 82)
+
+> **How to read this.** Write the current world state and the goal. Find an action whose effect gives a fact the goal needs. Then ask what that action needs (its preconditions) and repeat. Stop when everything needed is already true now. Read the chosen actions from first to last to get the plan.
 
 "In real-time, we need to update a thinking graph":
 
@@ -1314,6 +1767,10 @@ Games (extra): *F.E.A.R.* is the classic GOAP game; the technique was later used
 
 ## Part 12 — Navigation meshes and path smoothing (slides 84–92)
 
+> **In plain words.** A navigation mesh covers the walkable floor with a few convex polygons instead of many squares. A* runs on those polygons. Path smoothing then removes waypoints so the walk is straight. The exam asks you to explain what a NavMesh is and how an agent uses it.
+>
+> **Words in this part.** *Navigation mesh (NavMesh)* = the walkable floor cut into polygons. *Polygon* = a flat shape with straight sides. *Convex* = no dents; any two inside points join by a line that stays inside. *Concave* = a shape with a dent. *Bake* = build the NavMesh from the level before play. *Path smoothing* = delete waypoints you can skip in a straight line. *Waypoint* = one point along a path. *Funnel / string pulling* = pull the path tight like a string. *NavMeshAgent* = the Unity component that walks on the NavMesh. *NavMeshObstacle* = a moving object that agents avoid. *OffMeshLink* = a link joining two pieces of NavMesh, such as a jump. *Walkable* = can be stood on.
+
 ### 12.1 From squares to polygons ★★ (slides 84–85)
 
 Slide 84: "Aside from squares, can we consider other shapes? Yes! We have seen it already! Aside from squares we can use **Navigation Meshes**." (The picture is the blue NavMesh over the maze from Lab W11.)
@@ -1375,6 +1832,8 @@ The slide draws three polygons twice. On the left, the path from A to B is force
 
 ### 12.3 The problem, and path smoothing ★★ (slides 87–91)
 
+> **How to read this.** Start at the first point of the path. Look at the last point and ask: can I walk straight there without leaving the walkable area? If not, try the point before it, and so on. When a straight line works, keep that point and delete all points in between. Start again from that point. Repeat until you reach the end.
+
 Slide 87: "Here, we show another example of using a navigation mesh. **What problem do we have here?**" The picture is a NavMesh of streets around building blocks. Red dots mark the nodes (corners and edge midpoints). The path from "start" to "end" (yellow) hops from node to node, so it wiggles up and down along an open, straight corridor.
 
 The problem: the path is correct on the graph but **not straight**. A character following it would weave for no reason.
@@ -1434,6 +1893,10 @@ Right picture: a grand-strategy game whose map is made of provinces. Each provin
 
 ## Part 13 — Many agents: agent size and flow fields (slides 93–98)
 
+> **In plain words.** For a crowd that shares one target, running A* for each unit is too slow. A flow field fills outward from the target once and stores an arrow in every cell. Each unit follows the arrow under it. The exam asks which technique suits thousands of units.
+>
+> **Words in this part.** *Agent size* = how many cells wide the unit is. *Passable* = can be walked through. *Flood fill* = spread outward from a start cell step by step. *Flow field* = a grid where each cell holds a direction toward the target. *Dijkstra map* = another name for a flow field. *Distance field* = a grid holding each cell's distance to the target. *Iteration* = one round of a repeated step. *Racing line* = the best path around a track. *Velocity* = speed with a direction.
+
 ### 13.1 Bigger agents on a grid (slides 93–94)
 
 Slide 93: "How can we handle situation when we have **multiple agents walking together**?" (picture: an army marching in formations).
@@ -1451,6 +1914,8 @@ The slide shows a pink 3 × 3 square centred on A, then the same square shifted 
 ```
 
 ### 13.2 Flow field ★★ (slides 95–97)
+
+> **How to read this.** Step 1: put 0 at the target and flood outward. Each cell gets its neighbour's number plus the step cost, so every cell holds its distance to the target. Walls get no number. Step 2: in every cell, point to the neighbour with the smallest number. A unit reads the arrow under it and steps that way each frame.
 
 Slide 95: "But what about this?" with a picture of thousands of units swarming a castle. Running A* once per unit is far too slow, and they all want to reach the same place anyway.
 
@@ -1513,6 +1978,10 @@ Three pictures of one corner of a track: the plain track; the same with a green 
 
 ## Part 14 — Influence maps (slides 99–103)
 
+> **In plain words.** An influence map turns a battlefield into a grid of numbers. My units add positive numbers and enemy units add negative numbers around them. Three maps made from these numbers tell a strategy AI where to defend, attack and expand. The exam asks for the formulas.
+>
+> **Words in this part.** *Influence* = the number an object adds to nearby cells. *Extrude* = push outward onto the cells around. *Fall-off* = influence gets smaller as distance grows. *I₊* = say "I plus", my total influence in a cell. *I₋* = say "I minus", the opponent's total influence. *I_Δ* = say "I delta", the influence map I₊ − I₋. *Δ (delta)* = a Greek letter, here only a label. *Influence map* = shows who controls each cell. *Tension map* = I₊ + I₋, how much force from both sides is there. *Vulnerability map* = tension minus influence. *RTS* = real-time strategy game. *Front line* = where the two sides meet. *Heat map* = a picture that colours cells by number.
+
 ### 14.1 The question (slide 99)
 
 "**How can AI be strategic?** How can an AI see the placements of soldiers and defensive structures?" (pictures: a base-building game under attack and a large real-time strategy battle).
@@ -1543,6 +2012,8 @@ One unit of strength 4, losing 1 per cell of distance (extra: any fall-off rule 
 The influence of a side at a cell is the sum of the influence of all its objects there.
 
 ### 14.3 The three maps ★★ (slide 101)
+
+> **How to read this.** I₊ is my total influence in a cell and I₋ is the opponent's. Influence map: I_Δ = I₊ − I₋. A positive number means I control the cell. Tension: T = I₊ + I₋. Vulnerability: T − I_Δ. For one cell with I₊ = 5 and I₋ = 3: I_Δ = 2, T = 8, vulnerability = 8 − 2 = 6.
 
 The slide's definitions, in a table:
 
@@ -1576,6 +2047,8 @@ Cell 3: I_Δ = 2 − 2 = 0, T = 2 + 2 = 4, vulnerability = 4 − 0 = 4.
 (extra) Taken literally, T − I_Δ = (I₊ + I₋) − (I₊ − I₋) = 2 × I₋, which only measures the enemy. The usual form of this formula subtracts the *size* of the influence: vulnerability = T − |I_Δ|. For the row above that gives 0, 2, 4, 2, 0: highest exactly at the contested border, which is what the slide's picture shows (a bright band along the front line). In an exam, write the slide's formula "Tension map − Influence map" and add that it is high where both sides are strong and neither clearly controls the cell.
 
 ### 14.4 Making decisions with the maps ★★ (slide 102)
+
+> **How to read this.** Read the table as "what I want to do, and where". Hide vulnerable things where vulnerability is lowest. Build defences where vulnerability is highest. Send soldiers where tension is highest. Expand where tension is lowest and I have a slight advantage. Hook: V-low = hide, V-high = defend, T-high = fight, T-low = grow.
 
 "What can I do with influence maps? **Make decisions!**"
 
@@ -1616,6 +2089,10 @@ Games (extra): real-time strategy and colony games of the kind pictured on slide
 ---
 
 ## Part 15 — Reinforcement learning, and the case study (slides 104–110)
+
+> **In plain words.** Reinforcement learning trains a neural network by trial, error and reward. It can learn to drive, but it is hard to design and costly. This part also gives a case study: build the AI of a cover shooter by combining the earlier tools.
+>
+> **Words in this part.** *Reinforcement learning* = learning by trying actions and getting rewards. *Neural network* = a learning model made of many linked numbers. *Reward* = a number that says an action was good or bad. *Generation* = one round of training or one group of candidates. *Observation* = what the agent senses. *Genetic algorithm* = keep the best candidates and copy them with small changes. *Fitness function* = one number scoring how well a candidate did. *Case study* = a worked example from a real game. *Cover shooter* = a game where you hide behind objects and shoot.
 
 ### 15.1 Reinforcement learning (slides 104–106)
 
@@ -1660,6 +2137,10 @@ Slide 108 shows a cover-based third-person shooter and asks: "**How can we make 
 ---
 
 ## Part 16 — The labs: Unity Navigation (W11) and Unreal Animation and Simple AI (W12)
+
+> **In plain words.** These are the two lab sessions that build the lecture's ideas. In Unity you bake a NavMesh and code a small A*. In Unreal you build a slime enemy with a behaviour tree. The exam can use lab terms in short questions.
+>
+> **Words in this part.** *Unity / Unreal* = two game engines. *NavMesh Surface* = the Unity component that owns and bakes the NavMesh. *Step Height* = the tallest step an agent can climb. *Cost Modifier* = a number that makes a link more or less attractive. *Priority queue* = a list that always gives the cheapest item first. *Blackboard* = the tree's memory in Unreal. *AI Controller* = the brain object that runs a behaviour tree. *Decorator* = a gate on a branch. *Observer Aborts* = lets a decorator stop a running branch. *Pawn Sensing* = the Unreal part that sees the player. *Blend Space* = a mix of animation clips by speed. *Animation Blueprint* = the graph that drives character animation. *Montage* = an animation clip played on demand. *Gizmo* = a coloured debug shape in the editor.
 
 ### 16.1 Lab W11 — Navigation (Unity) ★
 
@@ -1779,6 +2260,10 @@ The rest of Part II is combat (the sword's overlap event calls the slime's `OnHi
 ---
 
 ## Part 17 — Movement techniques that are not on these slides (extra)
+
+> **In plain words.** This extra part covers steering, which moves an agent smoothly toward a goal, and flocking, which makes groups like birds. Flocking uses three simple rules. It is not on the slides, but it can come up as an "explain and illustrate" question.
+>
+> **Words in this part.** *Steering behaviour* = a rule that pushes an agent's velocity. *Seek / Flee* = move toward or away from a point. *Arrive* = slow down when near the target. *Pursue / Evade* = seek or flee the future position of a mover. *Wander* = move in a random but smooth way. *Boid* = one bird-like agent in a flock. *Separation* = steer away from close neighbours. *Alignment* = steer toward the neighbours' average direction. *Cohesion* = steer toward the neighbours' average position. *Emerge* = appear from simple rules without a leader. *dt* = the time of one frame. *wS, wA, wC* = weights that set how strong each rule is. *|offset|²* = the squared length of an arrow.
 
 Everything in this part is extra, beyond the slides. It is here because steering and flocking are standard game-AI topics and are easy to ask as "explain and illustrate". Learn flocking properly; skim the rest.
 

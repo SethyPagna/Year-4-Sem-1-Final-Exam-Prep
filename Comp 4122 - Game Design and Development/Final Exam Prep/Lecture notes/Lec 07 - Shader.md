@@ -5,6 +5,377 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+For every picture, the graphics card must decide where each corner of each object goes and what colour each pixel gets. A **shader** is the small program that makes these decisions. This lecture uses shaders to make glass, fog, cartoon looks, bullet holes, fur, glow and mirrors.
+
+Think of a shader as a recipe card given to a kitchen with thousands of cooks. Each cook follows the same card on a different pixel.
+
+```
+ shader = vertex shader (place the corners) + fragment shader (colour the pixels)
+        |
+        +-- depth texture (how far is each pixel?) --> fog, force-field glow, decals, reflection
+        +-- blending (mix new colour with old)       --> glass, fur, force field
+        +-- moving vertices                          --> grass sway, toon outline, fur shells
+        +-- whole-image tricks                       --> HDR, tone mapping, bloom, reflection
+```
+
+### 2. What you need before you start
+
+- **3D model words** (mesh, vertex, triangle, normal, texture, shader): read `0a - Basics From Zero.md`, section 12.
+- **Vectors and the dot product** (used for lighting and reflection): sections 3 and 5.
+- **Matrices as "moving between spaces"** (object space to world space and back): sections 7 and 8.
+- **Lerp, mixing two values**: section 9. The alpha formula is a lerp.
+- **Reading pseudo-code**: section 11. The shader code in this note is short and uses simple maths.
+
+### 3. The ideas, one at a time
+
+**Idea 1: A shader is a small program with two jobs**
+
+A 3D object is a mesh: a list of corner points joined into triangles. To draw it, the graphics card runs two small programs that you write. The first program runs once for every corner. The second runs once for every pixel the triangle covers. Between them, fixed hardware works out which pixels each triangle covers.
+
+The official words are:
+
+- **Vertex shader** means the program that runs once per vertex (corner). It decides where the vertex lands on the screen. It can also move the vertex.
+- **Fragment shader** means the program that runs once per fragment. A **fragment** is one pixel that a triangle covers. It returns one colour.
+- **Rasterizer** means the fixed hardware between the two. It is not your code.
+
+Tiny example: a triangle has 3 vertices, so the vertex shader runs 3 times. If it covers 5,000 pixels, the fragment shader runs 5,000 times.
+
+In the exam: "Which shader runs per vertex and which runs per pixel?" Do not say the vertex shader runs per pixel.
+Full detail: Part 1 below (1.1).
+
+**Idea 2: The depth texture is a picture of distances**
+
+The graphics card keeps a **z-buffer**. It holds one number per pixel: the depth of the nearest surface drawn there so far. If a new surface is farther, the card throws it away. This is how solid objects hide each other.
+
+The official word is **depth texture**. It means the z-buffer given to your shader as a picture. A shader can read it. In Unity it is called `_CameraDepthTexture`. Picture a grey image: dark for near, light for far.
+
+Two facts matter. The depth texture holds the **solid** scene only. And its stored number is **not** a real distance: `LinearEyeDepth` changes it into **eye depth**, the distance in front of the camera in world units.
+
+In the exam: "What is the depth texture and how do you read it?" Say: the z-buffer as a texture; sample it at the pixel's screen position; use `LinearEyeDepth` to get a distance.
+Full detail: Part 1 below (1.3 and 1.4).
+
+**Idea 3: Where is this pixel on the screen? (clip space, w, screen UV)**
+
+The vertex shader must output a position in **clip space**. This has four numbers: x, y, z, w. The last number, **w**, equals how far the point is in front of the camera. That is its eye depth.
+
+The graphics card divides x and y by w. This is the **perspective divide**. The results are called **NDC** (normalised device coordinates), and x and y run from −1 to 1. Then `× 0.5 + 0.5` gives the **screen UV**, which runs from 0 to 1 across the screen. You use the screen UV as an address into a screen-sized picture such as the depth texture.
+
+Tiny example from the note: clip position (2, −1, 3.5, 4) gives NDC (0.5, −0.25, 0.875), screen UV (0.75, 0.375) and eye depth 4.
+
+In the exam: "Why use the w component as the eye depth?" Answer: the projection matrix copies the view-space depth into w.
+Full detail: Part 1 below (1.4).
+
+**Idea 4: Alpha blending, mixing new colour with old colour**
+
+Glass lets you see what is behind it. When a see-through pixel lands on a pixel that already has a colour, you must mix the two. The official word is **alpha blending**. **Alpha (α)** means opacity: 1 is solid, 0 is invisible.
+
+```
+c_out = α_s · c_s + (1 − α_s) · c_d
+```
+
+- `c_s` is the colour of the **source**: the new object being drawn.
+- `α_s` is the alpha of the source.
+- `c_d` is the colour of the **destination**: what is already in the frame buffer (the image being built for the screen).
+
+It is a lerp from the old colour to the new colour. A new example: a red source (1, 0, 0) with α_s = 0.5 over a blue destination (0, 0, 1).
+
+```
+c_out = 0.5·(1, 0, 0) + 0.5·(0, 0, 1) = (0.5, 0, 0.5)
+```
+
+The note's slide example gives (0.58, 0.16, 0.42). The alpha belongs to the new object, not the background.
+
+In the exam: "Blend this colour over that background." Use the formula, show each step.
+Full detail: Part 2 below (2.2).
+
+**Idea 5: Porter-Duff operators keep the alpha too**
+
+Alpha blending gives only three numbers. It does not say how see-through the result is. That matters when you combine two see-through layers into a new layer. The official words are **Porter-Duff compositing operators**. There are twelve rules. Each one chooses two weights, F_A and F_B:
+
+```
+α_o = α_A·F_A + α_B·F_B
+C_o = C_A·F_A + C_B·F_B
+```
+
+A is the source (new) and B is the destination (already drawn). Two rules to know well:
+
+- **A over B**: A in front, B shows where A does not cover. Output alpha: `α_o = α_A + α_B·(1 − α_A)`.
+- **A atop B**: A is painted onto B but clipped to B's shape. Output alpha: `α_o = α_B`.
+
+Tiny example from the note: A = (0.9, 0.2, 0.1) with α_A = 0.6, and B = (0.1, 0.1, 0.9) with α_B = 0.5. A over B gives α_o = 0.6 + 0.5·(1 − 0.6) = 0.8. A atop B gives α_o = 0.5.
+
+Memory hook for five rules: **O**ver, **I**n, **O**ut, **A**top, **X**or. Slide 7 has a typo in the *over* colour formula. Write (1 − α_A), not (1 − α_B).
+
+In the exam: "Give the alpha and colour of A over B or A atop B."
+Full detail: Part 2 below (2.3).
+
+**Idea 6: Drawing order, and why it fails (depth peeling)**
+
+The z-buffer keeps one surface per pixel, so it cannot handle glass well. The common fix is to draw solid objects first. Then draw see-through objects from far to near. The setting is `"Queue" = "Transparent"`.
+
+Sorting fails when objects interlock. Three bars can be in a cycle: blue in front of yellow, yellow in front of red, red in front of blue. No object can go first.
+
+The official word for the fix is **depth peeling**. You sort per pixel instead of per object:
+
+Pass 1 draws the nearest see-through surface (layer 0). Pass 2 draws again but rejects pixels that match layer 0, which reveals layer 1. Repeat for 4 to 8 layers. Then blend the layers **back to front** (farthest first) with the *over* operator.
+
+The cost is large: 4 to 8 layers means drawing the see-through geometry 4 to 8 times.
+
+In the exam: "Why can't we sort transparent objects?" Name interlocking objects and depth peeling. Remember back to front.
+Full detail: Part 2 below (2.1, 2.4 and 2.5).
+
+**Idea 7: Fog, tint by depth**
+
+What you see: a pool where far objects look foggier and deep objects almost vanish. How it is made: read the depth texture, then tint each pixel towards a fog colour. The tint is stronger when the depth is larger.
+
+```
+fog = saturate((d - _FogStart) / (_FogEnd - _FogStart))
+col.rgb = lerp(col.rgb, _FogColor.rgb, fog)
+```
+
+`d` is the depth, and `saturate` clamps to 0..1. Tiny example (checked): d = 15, start = 10, end = 20 gives fog = 0.5. With col (0.8, 0.8, 0.8) and fog colour (0.4, 0.5, 0.6) the result is (0.6, 0.65, 0.7). For water, the useful depth is the gap from the surface to the bottom: the lab's `deltaDepth`.
+
+In the exam: "How would you make fog?" Say: depth texture, then tint the colour by depth.
+Full detail: Part 3 below (3.1).
+
+**Idea 8: Grass sway, move the vertices**
+
+What you see: grass blades waving in the wind. How it is made: the **vertex shader** pushes each vertex sideways. The push comes from a sine wave or a scrolling noise picture. The roots should move least. The move happens before the transform to clip space. The mesh file never changes. Tiny example: a tip vertex (uv.y = 1) moves by the full sway and a root vertex (uv.y = 0) by 0.
+
+
+In the exam: "How would you animate grass?" Say: apply vertex movement in the vertex shader.
+Full detail: Part 3 below (3.2) and Part 7 (7.3).
+
+**Idea 9: Toon shading, outline plus flat light**
+
+What you see: a cartoon look, like *The Wind Waker*. The official words are **toon shading** or **cel shading**. It uses two tricks.
+
+**The outline** has three steps:
+
+Draw the object again in an extra pass (one more drawing of the mesh by the shader). Push every vertex outward along its **vertex normal** and colour the copy black. **Flip the faces**: draw only faces pointing away from the camera (`Cull Front`, which skips faces that point at the camera). The copy then hides behind the real object and shows only as a ring around the edge.
+
+**The lighting** is cut into steps. Normal diffuse light is `NdotL`, which changes smoothly. Toon light uses `float lightIntensity = NdotL > 0 ? 1 : 0;`. This means: lit or unlit, nothing between. The result is two flat bands.
+
+Tiny example (checked): a surface with N·L = 0.8 gets light 0.8 in normal shading and 1 in toon shading. A surface with N·L = −0.8 gets 0 in both.
+
+In the exam: "How would you make a cartoon look?" Give both tricks and the key lines.
+Full detail: Part 3 below (3.3), and P5 in the practice questions.
+
+**Idea 10: Decals, stickers projected through a hidden box**
+
+What you see: bullet holes on a wall. You cannot cut the wall for every shot. The official word is **decal shader**. It projects a texture onto a surface through a **proxy object**: a hidden box (cube) that marks where the sticker goes.
+
+The cube's own fragment is called the "Faker". It pretends to be the point further away on the real surface. Steps:
+
+1. Read the **depth texture** at this pixel to find the real surface behind the cube.
+2. Rebuild that point's **world position**.
+3. Multiply by the cube's **world-to-object (w2o)** matrix to get its local space.
+4. If any local coordinate is outside −0.5..0.5, discard the pixel. Otherwise `UV = local.xy + 0.5`. Sample the sticker.
+
+Tiny example from the note: local point (0.1, −0.1, −0.5) is inside, and UV = (0.1 + 0.5, −0.1 + 0.5) = (0.6, 0.4).
+
+In the exam: "What is this shader called?" Answer: decal shader. Do not say the texture is drawn on the cube.
+Full detail: Part 3 below (3.4), and Q3.
+
+**Idea 11: Triplanar mapping, texture without UVs**
+
+A terrain made by the computer (marching cubes) has no hand-made UVs. So `tex2D` (the call that reads a colour from a texture at a UV) has nothing to read. The official word is **triplanar projection**: projection from three planes. Use the world position as the UV three times, along x, y and z. Then blend the three by the normal.
+
+```
+float3 triW = abs(parameters.normal);
+triW = triW / (triW.x + triW.y + triW.z);
+surface.albedo = albedoX * triW.x + albedoY * triW.y + albedoZ * triW.z;
+```
+
+`abs` drops the sign. Dividing by the sum makes the weights add up to 1. Tiny example from the note: normal (0.6, 0.8, 0) has sum 1.4, so the weights are (0.4286, 0.5714, 0): 43 % x and 57 % y.
+
+In the exam: "Texture a generated cave." Say: triplanar, sample three times, weight by the absolute normal, divide by the sum.
+Full detail: Part 3 below (3.5), and P6.
+
+**Idea 12: Fur, many shells of the same mesh**
+
+What you see: a fuzzy ball. The official word is **shell**. You draw the same mesh many times. Each copy is slightly bigger and shows only dots where hairs are. Stacked dots look like hairs. The key line is:
+
+```
+float3 P = v.vertex.xyz + v.normal * _FurLength * FURSTEP;
+```
+
+Each pass has a larger `FURSTEP` (0.00, 0.05, 0.10 ...). The shells are alpha-blended. Outer shells have fewer, fainter dots, so hairs taper. N shells means the mesh is drawn N times.
+
+In the exam: "Which line makes each shell bigger?" The line above. `FURSTEP` changes from pass to pass.
+Full detail: Part 3 below (3.6).
+
+**Idea 13: Post-processing, HDR, tone mapping and bloom**
+
+A **post-processing** effect works on the finished image of the whole screen. These ideas go together:
+
+- **LDR** (low dynamic range): colour values stop at 1, so the sun and a lamp look equally bright.
+- **HDR** (high dynamic range): values above 1 are allowed.
+- **Tone mapping** squeezes HDR values into 0..1, because a screen shows only 0 to 1. Basic **Reinhard** is `C_mapped = C_HDR / (1 + C_HDR)`.
+- **Bloom** adds a soft glow around bright regions.
+
+Tiny example from the note: C_HDR = 1 gives 0.5. C_HDR = 4 gives 0.8. Basic Reinhard never reaches 1. The extended form `C_HDR · (1 + C_HDR / C_white²) / (1 + C_HDR)` maps C_white to exactly 1.
+
+Memory hook: **HDR stores it, bloom spreads it, tone mapping squeezes it.**
+
+In the exam: "Calculate the tone-mapped value." Use the formula and show each step.
+Full detail: Part 4 below.
+
+**Idea 14: Four ways to make a reflection**
+
+What you see: a shiny floor or a mirror. The lecture shows four ways (**D-M-P-S**):
+
+1. **Duplicate world**: build a flipped copy of the room behind a window. Old and exact, but everything is drawn twice.
+2. **Mirror camera**: a second camera behind the mirror draws into a **render texture**, which is shown on the mirror. Costly: the scene is drawn again per mirror.
+3. **Reflection probe**: render the surroundings once into a **cube map** (six square pictures forming a cube). Cheap, but baked. Moved objects are not shown.
+4. **Screen-based reflection** (SSR): search the image already drawn.
+
+Full detail: Part 5 below (5.1 to 5.3).
+
+**Idea 15: Screen-space reflection, step by step**
+
+SSR is a post-processing trick. It finds what a shiny pixel reflects by searching the image the camera has already drawn. It uses four maps: Scene Color, Scene Normal, Reflection Mask (which pixels are reflective) and Scene Depth.
+
+1. Draw the scene and keep the four maps.
+2. For each reflective pixel, rebuild its view-space position. Read its normal N.
+3. V is the ray from the camera to that point. Reflect it: `R = V − 2(V·N)N`.
+4. **Ray march**: step along R. At each step read the depth stored at that screen position.
+5. When the step is **behind** the stored depth, the ray has hit. Copy the scene colour there.
+6. If the ray leaves the screen, fall back to a probe or sky.
+
+Tiny example from the note: V = (0, −0.6, 0.8) and N = (0, 1, 0). V·N = −0.6. R = (0, −0.6, 0.8) − 2·(−0.6)·(0, 1, 0) = (0, 0.6, 0.8). The ray bounces up and keeps going forward.
+
+Limit: it reflects only what is on screen.
+
+In the exam (2 marks): "What is SSR and how does it work?" Define it, list the steps, add one limitation.
+Full detail: Part 5 below (5.4), and Q2.
+
+**Idea 16: The lab's force field, built in eight steps**
+
+The lab builds a blue see-through dome. Memory hook: **T**exture, **L**ight, **D**epth, **D**elta, **F**lip, **B**order, **T**ransparent, **A**nimate.
+
+1. **Texture**: `tex2D(_MainTex, i.uv)` reads the hexagon texture at this pixel's UV.
+2. **Light**: `max(0, dot(lightDirection, i.normal)) * col`. The dot product says how much the surface faces the light. Example: N·L = 0.8 multiplies the colour by 0.8.
+3. **Depth**: `ComputeScreenPos` gives the screen address. The fragment shader divides by w, then reads the depth texture there.
+4. **Delta** (the key step): `my_z = i.screenPos.w` is the shield's own eye depth. `background_z = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, screenPos.xy))` is the eye depth of the solid thing behind it. `deltaDepth = (background_z - my_z)` is the gap. It is 0 where the dome touches something.
+5. **Flip**: we want bright where the gap is small. Divide by `_DepthEffect`, then `1 - deltaDepth`, then `max(0, ...)`, then `pow(effect, _EffectPow)`. From the note: gap 0.1 gives 0.5724. `_DepthEffect` is the glow width and `_EffectPow` is its sharpness.
+6. **Border**: `effect += pow(max(1-dot(i.normal, i.viewDir), 0), _EffectPow);`. `viewDir` points from the surface to the camera. The glow is about 0 in the middle of the dome and about 1 at the outline. At 60° it is 0.5^2.5 = 0.1768.
+7. **Transparent**: `"Queue" = "Transparent"` draws after solid objects. `ZWrite Off` does not save the shield's depth. `Blend SrcAlpha OneMinusSrcAlpha` is alpha blending. `return fixed4(_Color.xyz, effect)` uses `effect` as alpha.
+8. **Animate**: `animatedUV.x += _Time * _AnimSpeed;` slides the texture and needs **Wrap Mode = Repeat** (addresses past 1 wrap back to the start). `effect * texColor.r` makes the glow show only on hexagon cells.
+
+Two traps: use `LinearEyeDepth` before you subtract, and keep the shield out of the depth texture, or `deltaDepth` would be 0 everywhere.
+
+In the exam: "Explain `background_z` and `deltaDepth`" (1 mark). Also "explain each line" of the flip, border and transparency code.
+Full detail: Part 6 below (6.1 to 6.9), and Q1, P1, P2, P3.
+
+**Idea 17: Talking to a shader from C#, the hit ripple**
+
+A script can feed numbers to a shader every frame with `mat.SetInt`, `mat.SetFloat`, `mat.SetVector` and `mat.SetVectorArray`. In the lab, a click casts a ray with `Physics.Raycast` to find the hit point. The script keeps a list: world position in xyz and a **progress** value in w that rises from 0 to 1 over one second. In the shader, a fragment is inside a ripple if `length(hitPos - i.worldPos) < _HitRadius * hitProgress`. The circle grows with time, and the hit colour fades back with `lerp`.
+
+Tiny example from the note: progress 0.4 gives radius 0.25·0.4 = 0.1, so a fragment 0.08 away is inside.
+
+In the exam: "Explain what this loop draws and how the C# script drives it." See P4.
+Full detail: Part 6 below (6.10), and P4.
+
+**Idea 18: Shader Graph and the drag-deform shader**
+
+**Shader Graph** is a node-based editor: you wire boxes (nodes) instead of typing code. It works with URP (the Universal Render Pipeline). The graph ends in a **Vertex** block (Position) and a **Fragment** block (Base Color and more).
+
+The DragDeform graph pulls vertices near a grabbed point. Each vertex measures its distance `d` to the grab point. Its weight is `Maximum((1 − d) / EffectSize, 0)`, so close vertices get a high weight and follow the drag vector (EndDrag − StartDrag). `DragEffect` is the final Lerp amount: 1 is deformed, 0 is original. The result goes from world space back to object space because the Vertex block expects object space.
+
+Tiny example from the note: EffectSize = 2, d = 0 gives weight 0.5. d = 0.5 gives 0.25. d = 1 gives 0.
+
+In the exam: "What does `DragEffect` do, and why is there a World to Object node?"
+Full detail: Part 7 below.
+
+**Smaller topics you should recognise**
+
+- **Semantics** (`POSITION`, `NORMAL`, `TEXCOORD0`, `SV_POSITION`, `SV_Target`): tags that tell the graphics card what each field means.
+- **ShaderLab, Properties and structs** (`appdata`, `v2f`): a property needs a variable of the same name in the code. A **material** is a shader plus its input values.
+- **`UnityObjectToClipPos`** moves a vertex to clip space. **`TRANSFORM_TEX`** applies tiling and offset. **Swizzling** picks parts such as `.xyz`.
+- **Render queue and `IgnoreProjector`**: the queue sets draw order. `IgnoreProjector` stops Projector components affecting the object.
+- **Porter-Duff list**: over, clear, source, in, out, atop, dest, dest.over, dest.in, dest.out, dest.atop, xor.
+- **Rim lighting or Fresnel effect** *(extra)*: the usual name for the force-field border glow.
+- **Soft particles and shoreline foam** *(extra)*: other uses of `deltaDepth`.
+- **Unity's decal shader** (Decal Projector, slide 30) and **bloom in the lab ("Boom!")**: values above 1 with bloom on blow the view out to white.
+- **Code versus graph**: ForceField is typed code. DragDeform is a Shader Graph.
+
+### 4. How to answer the exam questions, step by step
+
+**Type A: "Explain `background_z` and `deltaDepth`" (read this code)**
+
+Frame: "`my_z` is ... because ... . `background_z` is ... found by ... . `deltaDepth` is ... so it is about 0 where ... ."
+
+Model answer: `my_z = i.clipPos.w` is the eye depth of the fragment being drawn, because w of a clip-space position holds the view-space depth. `background_z` is the eye depth of the solid scene behind this pixel. It comes from sampling `_CameraDepthTexture` at the pixel's screen position, then `LinearEyeDepth` turns the raw value into a distance. `deltaDepth = background_z − my_z` is the gap between this surface and what lies behind it. It is about 0 where the object touches other geometry and large where only empty space is behind.
+
+**Type B: "What is screen-space reflection and how does it work?" (2 marks)**
+
+Frame: "SSR is a ... technique that uses only ... . Steps: 1 ..., 2 ..., 3 ... . Its limit is ... ."
+
+Model answer: SSR is a post-processing technique that finds reflections using only what is already drawn on screen: colour, depth and normals. Unlike a probe, it copes with moving objects. For each reflective pixel, rebuild its view-space position and read its normal N. Reflect the camera ray V with R = V − 2(V·N)N. Ray march along R and compare each step with the depth buffer. When the ray goes behind the stored depth, copy the scene colour there. The limit: it cannot show anything off-screen or hidden.
+
+**Type C: "What is this shader called?" and "How would you make this effect?"**
+
+Frame: "I would use ... . The idea is ... . The steps are ... . The key line is ... ."
+
+Model answer for a decal: A decal shader. A hidden proxy cube covers the surface. For each pixel, read the depth texture, rebuild the surface point's world position, and use the world-to-object matrix to get local space. If it is inside −0.5..0.5, local xy + 0.5 is the UV. Example: local (0.1, −0.1) gives UV (0.6, 0.4).
+
+For "name four techniques in this screenshot", name the technique and the object: "decal shader for the bullet holes on the wall", "screen-space reflection on the wet floor", "bloom around the neon sign", "toon shading with outline on the characters".
+
+**Type D: Blending and number questions**
+
+Steps for blending: write the formula, name the source (new) and destination (old), multiply the source by α_s, multiply the destination by (1 − α_s), then add number by number.
+
+Worked example from the note (check question 3): colour (0.2, 0.8, 0.4), alpha 0.25, over (0.6, 0.4, 0.0).
+
+```
+c_out = 0.25·(0.2, 0.8, 0.4) + 0.75·(0.6, 0.4, 0.0) = (0.05, 0.2, 0.1) + (0.45, 0.3, 0) = (0.5, 0.5, 0.1)
+```
+
+For the force-field flip (P1) with `_DepthEffect = 0.5`, `_EffectPow = 2.5`, gap 0.1: 0.1/0.5 = 0.2, 1 − 0.2 = 0.8, max(0, 0.8) = 0.8, 0.8^2.5 = 0.5724. For triplanar (check question 15): normal (0, 0.6, −0.8) gives weights (0, 0.4286, 0.5714). For tone mapping (check question 16): C_HDR = 3 gives 0.75 (basic) and 1.0 (extended, C_white = 3).
+
+### 5. Quick check
+
+1. Which shader runs once per vertex, and which runs once per pixel?
+Answer: The vertex shader runs once per vertex. The fragment shader runs once per fragment (pixel).
+
+2. Blend red (1, 0, 0) with alpha 0.5 over blue (0, 0, 1).
+Answer: 0.5·(1, 0, 0) + 0.5·(0, 0, 1) = (0.5, 0, 0.5).
+
+3. In depth peeling, in which order are the layers blended?
+Answer: Back to front (farthest layer first).
+
+4. What does `LinearEyeDepth` do?
+Answer: It turns the raw 0..1 depth value into a distance in front of the camera, in world units.
+
+5. `my_z = 3.2`, `background_z = 3.5`, `_DepthEffect = 0.5`, `_EffectPow = 2`. What is `effect`?
+Answer: deltaDepth = 0.3. 0.3/0.5 = 0.6. 1 − 0.6 = 0.4. 0.4² = 0.16.
+
+6. What stops the black outline copy from hiding the whole object?
+Answer: The faces are flipped (only back faces are drawn), so the copy sits behind the object and shows only around the edge.
+
+7. A decal cube point has local position (0.2, 0.7, 0). Is it inside?
+Answer: No. y = 0.7 is more than 0.5, so the pixel is discarded.
+
+8. Which reflection method cannot show an object that moved after set-up?
+Answer: The reflection probe, because its cube map is baked in advance.
+
+### 6. Where to go next
+
+1. Read these `★` Parts first: 2.2 (alpha blending), 2.3 (Porter-Duff), 2.5 (depth peeling), 3.3 (toon), 3.4 (decal), 4.2 (tone mapping), 5.4 (screen-based reflection), 6.5 (`deltaDepth`) and 6.8 (transparency). Then read Parts 1.3 and 1.4, and Part 6 in order.
+2. Do Group H (Shaders) in `5 - Calculation Drills.md`.
+3. Do the section "Lecture 7 — Shader" in `6 - MC Question Bank.md`.
+4. Study the worked past-paper questions the note names, solved in `2 - Past Papers Worked Solutions.md`: Q1 (`background_z` and `deltaDepth`), Q2 (screen-space reflection) and Q3 (the proxy-cube shader). Then try practice questions P1 to P6 in the note.
+5. Finish with "Common mistakes" and "Check yourself" at the end of the note.
+
+---
+
 ## The lecture in one minute
 
 - A **shader** is a small program that runs on the graphics card. The **vertex shader** runs once per vertex and decides where the vertex lands on screen. The **fragment shader** runs once per covered pixel and decides its colour.
@@ -67,6 +438,10 @@
 
 ## Part 1 — Shader basics you need before the slides (recap; lab pp. 9–14)
 
+> **In plain words.** This part explains what a shader is, using the lab's code. A shader is a small program with two jobs: the vertex shader places corners and the fragment shader colours pixels. Think of one worker who moves the corners and many workers who each paint one pixel. The exam cares because later questions quote this code.
+>
+> **Words in this part.** *shader* = small program that runs on the graphics card. *vertex* = a corner point of a mesh. *vertex shader* = runs once per vertex and places it on screen. *fragment* = one pixel that a triangle covers. *fragment shader* = runs once per fragment and returns a colour. *rasterizer* = fixed hardware that finds which pixels a triangle covers. *clip space* = four-number position the vertex shader outputs. *NDC* = clip x, y, z divided by w; x and y run −1 to 1. *w* = the fourth clip number; here it equals eye depth. *perspective divide* = dividing by w. *UV* = a 2D address into a texture, from 0 to 1. *sampling* = reading the colour of an image at an address. *z-buffer* = per-pixel record of the nearest depth so far. *depth texture* = the z-buffer given to a shader as a picture. *eye depth* = distance in front of the camera, in world units. *ZTest* = compare a new depth with the stored one. *ZWrite* = save the new depth into the z-buffer. *material* = a shader plus the values for its inputs. *ShaderLab* = Unity's wrapper language for shader files. *Properties* = inputs you can edit on the material. *semantic* = tag after a colon that says what a field means. *swizzling* = picking parts such as .xyz or .w. *fixed4* = low-precision four-number type, used for colours. *sampler2D* = a texture variable in shader code. *TEXCOORD0* = general data slot, often the UV. *SV_POSITION* = the clip-space position output. *SV_Target* = marks the colour that the fragment shader returns. *lerp* = mix two values: lerp(a, b, t) = a + (b − a)·t.
+
 The lecture slides assume you already know what a shader is. The lab teaches it by example. This Part collects the basics in one place. The Rendering note covers the full pipeline and its matrices.
 
 ### 1.1 What a shader is
@@ -119,6 +494,8 @@ fixed4 texColor = tex2D(_MainTex, i.uv);   // lab p. 9
 - The stored value is a **non-linear** number between 0 and 1, not a distance. `LinearEyeDepth(...)` converts it to **eye depth**: the distance in front of the camera in world units.
 
 ### 1.4 Clip space, NDC and screen UV inside a shader ★
+
+> **How to read this.** Start with the clip position, four numbers (x, y, z, w). Step 1: divide x, y and z by w to get NDC. Step 2: take NDC x and y, multiply by 0.5, then add 0.5. This gives the screen UV, a 0 to 1 address. Step 3: multiply the UV by the screen width and height to get the pixel. The number w on its own is the eye depth, the distance in front of the camera. `ComputeScreenPos` prepares these numbers in the vertex shader, but the divide by w is done in the fragment shader.
 
 - **Clip space** is what the vertex shader outputs: `UnityObjectToClipPos(v.vertex)` applies the model, view and projection matrices in one call. The result has four components (x, y, z, w). With the course's projection matrix the last row is [0 0 1 0], so **w = the view-space z of the point = its eye depth**. (extra, beyond the slides: Unity's own view space looks down −z, so there w = −z_view. Either way w is the positive distance in front of the camera.)
 - **NDC** (normalised device coordinates) = clip.xyz ÷ clip.w. x and y run from −1 to 1 across the screen. The division by w is the **perspective divide**.
@@ -230,6 +607,10 @@ Types: `float`, `float2/3/4` (vectors), `fixed4` (a low-precision 4-vector, used
 
 ## Part 2 — Semi-transparency (slides 2–11)
 
+> **In plain words.** This part is about see-through objects such as glass. The z-buffer keeps one surface per pixel, so it handles glass badly. The part teaches how to mix colours (alpha blending), how to keep the output alpha (Porter-Duff), and how to handle layers (depth peeling). The exam asks for blending calculations and for why sorting fails.
+>
+> **Words in this part.** *semi-transparency* = see-through, so some light passes through. *alpha (α)* = opacity: 1 is solid, 0 is invisible. *source* = the new object being drawn. *destination* = the colour already in the frame buffer. *frame buffer* = the image being built for the screen. *alpha blending* = mixing new and old colour by the new alpha. *Porter-Duff operators* = twelve rules to combine two images and their alphas. *over, in, out, atop, xor* = five of the rules; each keeps different regions. *F_A, F_B* = the two weights that choose which rule it is. *RGBA* = red, green, blue and alpha. *render order* = the order in which objects are drawn. *interlock* = objects that overlap each other in a cycle. *depth peeling* = draw the see-through layers one at a time. *layer* = one see-through surface in front of another. *render target* = a hidden image the GPU draws into. *GLSL* = a shader language; its `mix` is the same as lerp. *Render Queue* = the group that sets draw order.
+
 Section title: "Semi-transparency: Color blending with alpha values".
 
 ### 2.1 Why transparent objects are a problem (slide 3)
@@ -245,6 +626,8 @@ Why the z-buffer fails here: it stores **one** depth per pixel and assumes the n
 The common fix (the slide's "manipulate the rendering order"): draw all opaque objects first, then draw the transparent objects from **far to near**, each one blended on top of what is already there. The lab does exactly this with `"Queue" = "Transparent"`, `ZWrite Off` and `Blend SrcAlpha OneMinusSrcAlpha` (Part 6.8).
 
 ### 2.2 Alpha blending ★ (slide 4)
+
+> **How to read this.** The formula is `c_out = α_s · c_s + (1 − α_s) · c_d`. Here c_s is the colour of the new object, α_s is its alpha, and c_d is the colour already there. Step 1: multiply the new colour by α_s, for each of r, g and b. Step 2: multiply the old colour by (1 − α_s). Step 3: add the two results. The alpha belongs to the new object only. The answer has three numbers and no alpha.
 
 Problem it solves: a new see-through fragment lands on a pixel that already has a colour. What is the final colour?
 
@@ -269,6 +652,8 @@ c_out = 0.6·(0.9, 0.2, 0.1) + (1 − 0.6)·(0.1, 0.1, 0.9)
 Slide: "But notice that this removes the transparency information." The answer has only three numbers. The formula does not say what the alpha of the result is. That is fine when the destination is a solid screen, but not when you are combining two see-through layers into a new layer that will itself be put over something later.
 
 ### 2.3 Porter-Duff compositing operators ★ (slides 5–8)
+
+> **How to read this.** A is the new object and B is the object already drawn. Each rule uses α_o = α_A·F_A + α_B·F_B and C_o = C_A·F_A + C_B·F_B. The letters F_A and F_B are weights, and each rule picks different ones. For *A over B*, first find α_o = α_A + α_B·(1 − α_A). Then add C_A·α_A and C_B·α_B·(1 − α_A), and divide by α_o. For *A atop B*, the output alpha is B's alpha. Use (1 − α_A) in the over formula, not (1 − α_B).
 
 Slide 5: "To preserve the transparency information. We can use Porter-Duff compositing operators. Classically, there are twelve rules."
 
@@ -392,6 +777,8 @@ Sorting gives **one** order per object. But the correct order can differ from pi
 
 ### 2.5 Depth peeling ★ (slides 10–11)
 
+> **How to read this.** Read the pseudo-code in three blocks. Block 1 draws the nearest layer into layer 0. Block 2 loops over layers 1 and up. Each pass gives the shader the depth of the previous layer, and the shader throws away pixels that are not behind it. Block 3 loops from the farthest layer to the nearest and blends each one with the *over* operator. Remember: peel front to back, blend back to front.
+
 Slide 10: "The solution is to use depth peeling, in which we get the layers one by one."
 
 Idea in one sentence: do the sorting **per pixel** instead of per object, by rendering the transparent objects several times and capturing the nearest remaining surface each time.
@@ -462,6 +849,10 @@ Where games use it: any view where correct layered transparency matters, such as
 
 ## Part 3 — Shader case studies (slides 12–38)
 
+> **In plain words.** This part shows six effects: fog, grass, toon, decals, triplanar mapping and fur. For each effect you learn what it looks like, then the trick that makes it. The tricks are reading the depth texture, moving vertices, and drawing the mesh again. The exam asks "how would you make this effect?" and "name the technique in this picture".
+>
+> **Words in this part.** *fog* = tint pixels more as depth grows. *saturate* = clamp a number to 0..1. *depth texture* = z-buffer as a picture the shader can read. *toon (cel) shading* = flat bands of light plus a black outline. *vertex normal* = arrow at a vertex pointing straight out. *Cull Front* = skip faces that point at the camera. *discretize* = cut a smooth value into steps. *NdotL* = dot product of normal and light direction: how much a surface faces the light. *decal* = a sticker drawn on a surface. *proxy object* = a hidden stand-in mesh that marks where an effect applies. *w2o* = world-to-object matrix. *local space* = coordinates measured inside an object. *triplanar projection* = texture from three planes, blended by the normal. *marching cubes* = a method that builds a mesh from data, with no UVs. *albedo* = the base colour of a surface. *shell* = a slightly larger copy of the mesh, used for fur. *pass* = one drawing of the mesh by a shader. *alpha* = opacity.
+
 Section title: "Advanced Shader: Shader Case Studies". Six effects. For each one, learn the one-line idea and the steps. The slides give little code for these, so short sketches marked *(extra)* are added to show how the idea becomes a shader.
 
 ### 3.1 Fog (slides 13–15)
@@ -526,6 +917,8 @@ The key point: the vertex is moved **before** `UnityObjectToClipPos`. The mesh a
 
 ### 3.3 Toon shader ★ (slides 18–21)
 
+> **How to read this.** Toon shading has two separate parts. Outline: draw the mesh again, push each vertex out along its normal by `_OutlineWidth`, colour it black, and use `Cull Front` so only the far side is drawn. Lighting: `NdotL > 0 ? 1 : 0` means "if the surface faces the light, light is 1, else 0". Then `_Color * sample * lightIntensity` multiplies the material colour, the texture colour and that step light.
+
 **Looks like.** "Toon shading or cel shading. A cartoonish shading method." Slide 18 shows Link from *The Wind Waker* three times: "Standard UE4 lit shading model" (smooth, realistic shading), then two "toon shading model" recreations with flat colour bands. Slide 19 shows cartoon rockets and an anime character with toon materials.
 
 **Idea.** Two separate tricks: a **black outline** and **lighting cut into a few flat steps**.
@@ -585,6 +978,8 @@ Compare with the lab's ordinary lighting line (Part 6.3): `col = max(0, dot(ligh
 **Where games use it.** The slides show *The Wind Waker* and anime-style characters. Any cel-shaded game uses these two tricks.
 
 ### 3.4 Decal shader ★★ (slides 22–30)
+
+> **How to read this.** Follow the six steps in order. Step 1: find the screen UV of this pixel and sample the depth texture. Step 2: use that depth to find the real surface point in world space. Step 3: multiply by the world-to-object matrix to get the cube's local position. Step 4: if any coordinate is outside −0.5..0.5, discard. Step 5: take local x and y, add 0.5 to each, and use that as the UV. The cube is only a marker. The sticker lands on the surface behind it.
 
 **The question (slide 22).** "How can you model bullet holes?" over a picture of a soldier firing at a metal wall covered in holes. You cannot cut the wall mesh for every shot, and you cannot repaint the wall's texture at run time for every hit.
 
@@ -671,6 +1066,8 @@ return col;                                                                   //
 **Where games use it.** Bullet holes, blood, scorch marks, tyre tracks, footprints, graffiti, puddles, road markings.
 
 ### 3.5 Mixing texture: triplanar projection (slides 31–35)
+
+> **How to read this.** Step 1: sample the texture three times, with UVs from (y, z), (x, z) and (x, y) of the world position. Step 2: take abs of each normal component, so up and down count the same. Step 3: divide each by the sum of the three, so the weights add to 1. Step 4: multiply each sample by its weight and add. A wall facing x uses mostly the x projection.
 
 **The problem (slide 31).** "Notice that the following terrain, the 'orientation' of the surface determines the texture. How can we dynamically texture a marching cubes (or large surface in general)?" The pictures show a cave terrain twice: once in debug colours (green where the surface faces up, red and purple on the walls) and once textured (grass on top, rock on the walls). A mesh generated by marching cubes has no hand-made UVs, so there is nothing to feed `tex2D`.
 
@@ -785,6 +1182,10 @@ Notice the family resemblance: the toon outline, the fur shells and the lab's de
 
 ## Part 4 — Post-processing effects (slides 39–43)
 
+> **In plain words.** A post-processing effect changes the finished picture of the whole screen. This part covers HDR (brightness above 1), tone mapping (squeezing it back to 0..1) and bloom (glow around bright parts). Think of a photographer who records a very wide brightness range, then prints it on paper with a smaller range. The exam asks for the Reinhard calculation and for which effect does what.
+>
+> **Words in this part.** *post-processing* = an effect applied to the finished screen image. *LDR* = low dynamic range: colours stop at 1. *HDR* = high dynamic range: colours can exceed 1. *histogram* = a chart counting how many pixels have each brightness. *tone mapping* = squeezing HDR values into 0..1. *Reinhard* = the classic tone-mapping curve C/(1 + C). *C_HDR* = the input brightness value. *C_mapped* = the output value after tone mapping. *C_white* = the brightness that becomes pure white. *luminance* = overall brightness of a pixel. *per-channel* = applied to r, g and b separately. *bloom* = soft glow around bright regions. *emissive* = a surface that gives out light itself. *threshold* = the cut-off brightness level.
+
 Section title: "Post-processing Effect: Tricks used in games". A post-processing effect works on the **finished image** of the whole screen, after the scene has been drawn, instead of on one object. Slide 43 calls bloom "a screen space post processing effect".
 
 ### 4.1 LDR vs HDR (slides 40–41)
@@ -798,6 +1199,8 @@ Slide 40 shows one landscape twice with a brightness histogram under each. The L
 Slide 41: "We can see that with HDR, the color range is much more diverse. This happens because it enables us to model brighter highlights. While also enable us to model areas that is very dark."
 
 ### 4.2 Tone mapping ★ (slide 42)
+
+> **How to read this.** Basic Reinhard: take the HDR value C, add 1 to get the bottom, and divide C by that. Example: C = 4 gives 4/(1 + 4) = 0.8. The extended form is `C_HDR · (1 + C_HDR / C_white²) / (1 + C_HDR)`. Step 1: square C_white. Step 2: divide C_HDR by it and add 1. Step 3: multiply by C_HDR. Step 4: divide by (1 + C_HDR). A value equal to C_white gives exactly 1. If the answer is above 1, clamp it to 1.
 
 Problem: "However, a screen can only show color between 0 to 1. Thus, we use tone mapping to map the HDR values … to the 0 to 1 range."
 
@@ -848,6 +1251,10 @@ Memory hook for Part 4: **HDR stores it, bloom spreads it, tone mapping squeezes
 
 ## Part 5 — Real-time reflection (slides 44–53)
 
+> **In plain words.** This part compares four ways to make a reflection in a game. The four are a duplicate world, a mirror camera, a reflection probe and screen-based reflection. Each trades cost against quality. The exam asks you to explain screen-space reflection (2 marks) and to compare the methods.
+>
+> **Words in this part.** *reflection* = showing the surroundings on a shiny surface. *duplicate world* = a flipped copy of the room behind a mirror. *render texture* = a picture drawn into by a camera, used as a texture. *reflection probe* = a point that takes a 360-degree picture of the surroundings in advance. *baked* = calculated once in advance, not at run time. *cube map* = six square pictures forming the inside of a cube. *screen-space reflection (SSR)* = reflection found by searching the image already drawn. *Scene Color, Scene Normal, Reflection Mask, Scene Depth* = four per-pixel maps SSR uses. *view space* = positions measured from the camera. *ray* = a line from a point in a direction. *ray marching* = stepping along a ray in small steps. *reflection ray* = the bounced ray, R = V − 2(V·N)N. *N* = the surface normal. *V* = the ray from camera to the point. *deferred rendering* = drawing scene data to maps first, then lighting. *ray traced* = following true light rays through the whole scene.
+
 Section title: "Real-time Reflection: Tricks used in games". Slide 45: "How can we do reflection in games? Classically, there are two ways to do it." The lecture then shows four ways in total.
 
 ### 5.1 Duplicate world (slide 45)
@@ -894,6 +1301,8 @@ How: once, in advance ("baked"), the surroundings are rendered in six directions
 Slide 48: "Because the reflection is baked, if the environment has changed, it will not be reflected to the target." The two pictures show the cubes moved to new places while the chrome ball still shows them where they used to be.
 
 ### 5.4 Screen-based reflection ★★ (slides 49–53)
+
+> **How to read this.** Work for one reflective pixel. Step 1: rebuild its 3D position from its depth. Step 2: read its normal N. Step 3: V is the ray from the camera to the point; compute `R = V − 2(V·N)N`. V·N is the dot product, and the answer is one number. Step 4: move along R in small steps. At each step, read the stored depth at that screen position. Step 5: the first step behind the stored depth is the hit. Step 6: copy the scene colour there. Example: V = (0, −0.6, 0.8), N = (0, 1, 0) gives R = (0, 0.6, 0.8).
 
 Also called **screen-space reflection (SSR)**. This is the 2-mark exam question.
 
@@ -972,6 +1381,10 @@ Memory hook: **D-M-P-S** = **D**uplicate, **M**irror camera, **P**robe, **S**cre
 
 ## Part 6 — Lab: the force field shader, built step by step (lab pp. 2–32) ★★
 
+> **In plain words.** The lab builds a see-through blue dome that glows at its edge and where it touches other objects. It does this in eight steps, then adds a click ripple. Think of building a recipe by adding one ingredient at a time. The exam quotes this code and asks what each line does.
+>
+> **Words in this part.** *force field* = the see-through glowing dome in the lab. *intersection highlight* = the glow where the dome meets other objects. *my_z* = eye depth of the shield's own fragment. *background_z* = eye depth of the solid thing behind the shield. *deltaDepth* = background_z minus my_z, the gap behind the shield. *diffuse (Lambert) lighting* = brightness from the angle between normal and light. *N·L* = dot product of normal and light direction. *viewDir* = unit vector from a surface point to the camera. *rim lighting* = glow at the outline of an object. *Fresnel effect* = surfaces glow more at grazing angles. *pow* = raise a number to a power. *max, min* = pick the larger or smaller number. *normalize* = make a vector length 1. *dot* = dot product of two vectors. *length* = size of a vector. *render queue* = group that sets draw order. *Blend SrcAlpha OneMinusSrcAlpha* = the alpha-blending setting. *LOD* = level of detail value in the shader template. *IgnoreProjector* = tag that stops Projector components affecting this object. *UV scrolling* = adding a growing number to the UV so a texture slides. *Wrap Mode Repeat* = addresses past 1 wrap back to the start. *_Time* = time since the level loaded. *tiling and offset* = how many times and where a texture repeats. *Raycast* = send a line and find what it hits. *coroutine* = a C# function that continues over many frames. *hit progress* = a number from 0 to 1 over a ripple's life. *SetVectorArray* = C# call that sends a list of vectors to the shader. *world space* = shared coordinates for the whole scene.
+
 The lab writes one shader in eight small steps, then adds a hit effect. Past exam questions quote this code, so know what every line does and what the picture looks like after each step.
 
 Memory hook for the eight steps: **T**exture, **L**ight, **D**epth, **D**elta, **F**lip, **B**order, **T**ransparent, **A**nimate ("**T**he **L**ab **D**oes **D**epth **F**irst, **B**lending **T**hen **A**nimation").
@@ -1045,6 +1458,8 @@ return SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, screenPos.xy);    // raw depth 
 
 ### 6.5 Step 4: compare depths, `deltaDepth` ★★ (pp. 17–18)
 
+> **How to read this.** Three lines matter. First, `my_z = i.screenPos.w` is the eye depth of the shield itself, because w holds the view depth. Second, `background_z` reads the depth texture at this pixel, then `LinearEyeDepth` changes the raw value into world units. Third, `deltaDepth = background_z − my_z` subtracts the two. The answer is how far behind the shield the scenery is. It is 0 where they touch. Example: shield at 4.0 and ground at 4.3 gives 0.3.
+
 p. 17: "To get the intended effect, we need to compare the depth of the shield and the environment behind." p. 18 adds the question "Can you tell the different spaces and coordinates?"
 
 ```
@@ -1099,6 +1514,8 @@ The lab's "spaces and coordinates" question, answered:
 
 ### 6.6 Step 5: flip the value (pp. 20–21)
 
+> **How to read this.** Start with `deltaDepth`, the gap. Step 1: divide by `_DepthEffect`, so the glow band width becomes 1. Step 2: compute `1 − that`, so touching gives 1. Step 3: use `max(0, ...)` to remove negatives. Step 4: raise to `_EffectPow` to sharpen. Example with 0.5 and 2.5: gap 0.1 gives 0.2, then 0.8, then 0.8, then 0.5724. `_DepthEffect` is the band width and `_EffectPow` is the sharpness.
+
 p. 20: "We need to highlight environment that is close to the force field." `deltaDepth` is small near contact, but we want **bright** near contact. So flip it.
 
 Two new inputs: `_DepthEffect("Depth effect", float) = 0.5` and `_EffectPow("Effect power", float) = 2.5`, plus `float _DepthEffect; float _EffectPow;` in the code. The vertex shader also now normalises the normal: `o.normal = normalize(mul(unity_ObjectToWorld, v.normal));`.
@@ -1125,6 +1542,8 @@ deltaDepth   ÷0.5    1 − …    max(0, …)   ^2.5
 Result (p. 20): a black dome with a thin white line where it meets the ground and where the cube cuts through it. This is the **intersection highlight**.
 
 ### 6.7 Step 6: the border (pp. 22–23)
+
+> **How to read this.** N is the surface normal and V is the unit vector from the surface to the camera. `dot(N, V)` is the cosine of the angle between them. Step 1: compute 1 − N·V. It is 0 where the surface faces you and 1 at the outline. Step 2: use `max(..., 0)` to remove negatives. Step 3: raise to `_EffectPow` to narrow the band. Step 4: add it with `+=`. At 60°, N·V = 0.5, so the glow is 0.5^2.5 = 0.1768.
 
 p. 22: "We also need the border of the force field. How can we do that?" The outline of the dome should glow too.
 
@@ -1163,6 +1582,8 @@ return effect;
 Result (p. 22): a dome that is black in the middle with a soft white glow around its outline and along its base.
 
 ### 6.8 Step 7: transparency ★ (pp. 24–25)
+
+> **How to read this.** Read the lines as settings. `"Queue" = "Transparent"` means draw after solid objects. `ZWrite Off` means do not save this object's depth. `Blend SrcAlpha OneMinusSrcAlpha` means use the alpha-blending formula, with the source weighted by its alpha. `effect = min(effect, 1)` caps the alpha at 1. `return fixed4(_Color.xyz, effect)` gives a blue colour whose alpha is `effect`. Example: effect 0.8 blends 0.8 of the shield with 0.2 of the ground.
 
 p. 24: "Of course, we want to see through the force field. We are going to turn the shader to a transparent shader. This will require setting the rendering method via the shader."
 
@@ -1206,6 +1627,8 @@ Result (p. 24): a see-through blue bubble, brightest at its outline and where it
 
 ### 6.9 Step 8: texture and animation (pp. 26–27)
 
+> **How to read this.** Step 1: copy the UV into `animatedUV`. Step 2: add `_Time * _AnimSpeed` to its x part, so the texture slides sideways as time grows. This needs Wrap Mode Repeat. Step 3: sample the texture at the moved UV. Step 4: multiply `effect` by `texColor.r`. The red channel is 1 inside a hexagon cell and 0 in the gaps, so the glow shows only on cells.
+
 p. 26: "We can overlap the effect with texture. We can also animate the shader further with respect to time."
 
 ```
@@ -1226,6 +1649,8 @@ return fixed4(_Color.xyz, effect * texColor.r);   // the texture's red channel m
 Result (p. 26): the finished force field. A see-through dome of blue hexagon dots that slide sideways, strongest at the rim and where the dome meets the ground and the cube.
 
 ### 6.10 Hit effect: talking to the shader from C# (pp. 28–32)
+
+> **How to read this.** The C# script keeps a list of hits. Each hit has a world position in x, y, z and a progress in w, from 0 to 1. The script sends the list with `SetVectorArray` and the count with `SetInt`. In the shader, loop over the hits. Step 1: measure the distance from this fragment to the hit point. Step 2: if it is less than `_HitRadius * hitProgress`, the fragment is inside the growing circle. Step 3: mix the hit colour back to the shield colour with `lerp` as progress rises.
 
 Goal (p. 29): click on the shield and a ripple spreads from the clicked point. "Add sphere collider to the force field object" (so a ray can hit it) and "Add a new script named force field".
 
@@ -1308,6 +1733,10 @@ The general lesson: **a script feeds per-frame data to a shader through material
 
 ## Part 7 — Lab: Shader Graph and the drag-deform shader (lab pp. 33–42)
 
+> **In plain words.** This part shows a shader built by wiring boxes instead of typing code. The effect pulls the vertices of a sphere towards the mouse, like pulling dough. It is a vertex shader effect, the same idea as swaying grass. The exam can ask what `DragEffect` does and why a space transform is needed.
+>
+> **Words in this part.** *Shader Graph* = Unity's editor where you wire nodes to make shaders. *node* = a box that does one operation. *URP* = Universal Render Pipeline, one of Unity's render pipelines. *blackboard* = the panel where you add graph properties. *Lit* = a graph type where Unity does the lighting. *Base Color* = the surface colour in the fragment block. *Vertex block* = graph part that sets vertex positions. *Fragment block* = graph part that sets pixel colours. *StartDrag, EndDrag* = the grab point and the mouse point, in world space. *DragEffect* = blend amount: 1 deformed, 0 original. *EffectSize* = how wide the pull area is; it must be above 0. *Maximum* = node that picks the larger value. *Transform* = node that changes a position between spaces. *magnitude* = the length of a vector. *ScreenToWorldPoint* = turns a mouse position into a world position.
+
 ### 7.1 What Shader Graph is (pp. 3–4, 33–38)
 
 "Shader Graph, a node-based shader editor for Unity" (p. 3). "Only URP has the node-based editor" (p. 4). Instead of typing code you place **nodes** (boxes that each do one operation, such as Subtract, Length, Lerp) and connect their outputs to inputs with wires. The graph ends in a master block with two parts:
@@ -1347,6 +1776,8 @@ void Update()
 The `DragEffect` property's setter also calls `mat.SetFloat("_DragEffect", value)`. After release it is multiplied by 0.8 every frame, so it shrinks quickly (0.8^10 ≈ 0.107, 0.8^20 ≈ 0.012) and the mesh springs back.
 
 ### 7.3 The DragDeform graph (p. 39)
+
+> **How to read this.** Read the three groups in order. Group 1: `d` is the distance from this vertex to the grab point, and `weight = Maximum((1 − d)/EffectSize, 0)` is high when close and 0 when far. Group 2: `moved` shifts the vertex by the drag vector (EndDrag − StartDrag). `Lerp(Position, moved, weight)` follows the mouse only for close vertices. Group 3: `Lerp(original, targetObject, DragEffect)` fades the whole effect in and out. Transform back to object space last. Example with EffectSize 2: d = 0 gives weight 0.5.
 
 The screenshot shows three boxed groups of nodes. Read as formulas:
 

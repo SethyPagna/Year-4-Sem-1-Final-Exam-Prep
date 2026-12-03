@@ -5,6 +5,301 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A film plays the same way for everyone. A game changes with every player, because each player presses different buttons. So a designer cannot write the player's feelings directly. The designer writes rules and hopes they make the right feelings.
+
+This lecture gives the designer **theories about people**. Each theory says how people think, feel and choose. You use it to explain why a design works or fails, and how to fix it. Think of a doctor who knows how the body works and so can say why you are ill. A designer knows how the mind works.
+
+The exam asks you to explain a theory in your own words and apply it to a game, often one in a picture.
+
+```
+  people theories (loss aversion, flow, memory, choices ...)  --> the reasons
+  MDA: Mechanics -> Dynamics -> Aesthetics                    --> the frame
+  GEQ survey                                                  --> the check
+```
+
+### 2. What you need before you start
+
+- No maths is needed for this lecture. The only calculation is the **expected value** (the average result of a choice). Idea 4 explains it with small numbers.
+- For game words such as "engine" and "frame", section 1 of `0a - Basics From Zero.md` is optional.
+
+### 3. The ideas, one at a time
+
+**Idea 1: Measure the player's experience with a survey**
+
+"Is this game good?" is an opinion. A designer needs a way to measure it. The official word is **GEQ (Game Experience Questionnaire)**. It is a standard survey. Players rate statements such as "I felt bored" from 0 (not at all) to 4 (extremely).
+
+It has four modules. Remember **C-S-P-I**: **Core** (how you felt while playing), **Social Presence** (feelings toward other players), **Post-game** (how you felt after you stopped), and **In-game** (14 items copied from the core module). Only the In-game module is answered **during** play, at intervals. The others come after play.
+
+Tiny example *(extra, from the note)*: 20 players try each version of a horror level. More "I felt challenged" with no rise in "I felt frustrated" means the change works.
+
+In the exam: "How would you check the change is better?" Answer: run a playtest and use the GEQ.
+Full detail: Part 1 below.
+
+**Idea 2: Cognitive dissonance, the bad feeling when actions and beliefs clash**
+
+Daily example: you believe "smoking is unhealthy", but you smoke. This feels uncomfortable. The official word is **cognitive dissonance**. It is an uncomfortable mental state when your beliefs and your actions do not match. People want the bad feeling to stop, so they do one of three things:
+
+1. Change the **behaviour** ("I stopped smoking").
+2. Change the **belief** ("the research is not conclusive").
+3. **Rationalise** ("it is only a few a day"). This means you change how you see your action.
+
+Game example *(extra)*: the game rewards stealing from villagers. The player stops, or says "they are only NPCs" (characters the computer controls), or says "I need the gold to save the world".
+
+In the exam: "Name the three ways to reduce cognitive dissonance."
+Full detail: Part 2 below.
+
+**Idea 3: Ludonarrative dissonance, when the story and the gameplay disagree**
+
+A game tells its story in two ways: through cutscenes (short films inside the game) and dialogue (**narrative**), and through what you do with the controller (**ludic**, from a Latin word for "play"). If the two disagree, the player feels cognitive dissonance. The official word is **ludonarrative dissonance**. Game designer Clint Hocking coined it in 2007.
+
+The slide example (called "arguable") is a hero who shoots many people in play but forgives one killer in the story. Say "it can be argued that".
+
+The fix is in **Sleeping Dogs**. You play an undercover cop who pretends to work for the mafia. Fighting well gives **Triad** points ("+15 counter"). Hurting innocent people costs **Cop** points ("−5 innocent hurt"). The rules now push you to act like the story's character.
+
+In the exam: "The story and the gameplay do not fit." Name the term, say who coined it, and give a fix.
+Full detail: Part 2 below.
+
+**Idea 4: People do not choose by the average (expected value and risk aversion)**
+
+First, **expected value (EV)**. It means the average result if you repeat a choice many times. Daily example: a coin flip pays 10 coins on heads and 0 on tails. The average is 0.5 × 10 + 0.5 × 0 = 5 coins. So EV = (chance × result) added up for each outcome.
+
+The slide's experiment:
+- Choice A: gain 24,000 HKD (Hong Kong dollars) for certain. EV = 24,000.
+- Choice B: 80% chance to gain 32,000 HKD, 20% chance of nothing. EV = 0.8 × 32,000 + 0.2 × 0 = 25,600.
+
+B is better on average by 1,600 HKD. Yet about 80% of people take A. The official word is **risk aversion**. It means people prefer a sure result over a risky one, even when the risky one has a higher average. So safe moves are popular in games with random hits, such as XCOM.
+
+In the exam: you may compute an EV, then name the behaviour.
+Full detail: Part 3 below (3.1).
+
+**Idea 5: A loss hurts more than an equal gain pleases (loss aversion)**
+
+Daily example: losing 100 dollars feels worse than finding 100 dollars feels good. The official word is **loss aversion**: a loss hurts more than an equal gain pleases.
+
+The same numbers as losses: Choice A: lose 24,000 HKD for certain, EV = −24,000. Choice B: 80% chance to lose 32,000 HKD, 20% chance to lose nothing, EV = 0.8 × (−32,000) + 0.2 × 0 = −25,600. B is worse on average, yet about 70% pick B. The official word is **risk-seeking**: people gamble to avoid a sure loss. So people take the sure thing for gains, and gamble for losses.
+
+Game example (slide): in **XCOM** players usually play safe. The designers added the **Viper**, an enemy that grabs a soldier and kills them in a few turns. Now a soldier is about to be lost, so players take risky moves to save them. Taking something away is very emotional, and worse than never giving it.
+
+In the exam: "Players hate this penalty. Why?"
+Full detail: Part 3 below (3.2).
+
+**Idea 6: The same rule can be loved or hated (framing)**
+
+Daily example: "90% of patients live" sounds better than "10% of patients die". The official word is **framing**. It means how you word something, as a gain or as a loss. This changes what people choose.
+
+The slide's disease experiment has 1200 people. "Save 400" (gain frame) equals "800 will die" (loss frame): 1200 − 400 = 800. The gambles match too (1200 / 3 = 400 saved on average). About 70% take the sure "save 400", but about 80% gamble in the loss frame.
+
+Game example (slide): **World of Warcraft rested XP** (XP = experience points, which raise a character's level). Blizzard wanted players to log off and rest. Version 1: if you use up your rested XP, you get a 50% penalty. "People hate it." Version 2: less XP by default, but a 100% bonus if you rest. "People love it." The numbers are the same:
+- Version 1: rested = 100 XP per kill, tired = 100 × (1 − 0.50) = 50.
+- Version 2: default = 50, rested = 50 × (1 + 1.00) = 100.
+
+Only the wording changed. The designers "flipped the design".
+
+In the exam: keep the numbers and flip the frame. Make the lower state the default and call the higher state a bonus.
+Full detail: Part 3 below (3.3).
+
+**Idea 7: Immersion belongs to the machine, presence belongs to you**
+
+**Immersion** is the technical quality of a system and its ability to engage your senses. It refers to the system. Daily example: a cinema with a huge screen and loud speakers. **Presence** is the feeling of really "being there" in the virtual place. It refers to the user. Daily example: you forget the cinema and flinch when the monster jumps.
+
+A very immersive headset does not guarantee presence, because the user's own characteristics matter too.
+
+In the exam: a multiple-choice trap. "Immersion refers to the user" is false.
+Full detail: Part 4 below (4.1).
+
+**Idea 8: Flow needs challenge that matches skill**
+
+Daily example: a sport with a friend of your own level. The official word is **flow**: being "in the zone", with complete focus and effortless engagement (Csikszentmihalyi). It has two conditions: **optimal challenge** (you feel able to meet the demands) and **high motivation**. It has six effects: intense concentration, action and awareness merge, loss of self-consciousness, sense of control, time feels different, and the activity is its own reward (an **autotelic experience**).
+
+Now the **flow channel**. On a graph, skill is the horizontal line and challenge is the vertical line. A diagonal band is the channel. Above it is **anxiety**. Below it is **boredom**.
+- **A1**: the player starts, skill and challenge match, in the channel.
+- **A2**: skill went up, challenge stayed. Boredom, right of the channel. Fix: raise the challenge (up to A4).
+- **A3**: challenge went up, skill stayed. Anxiety, above the channel. Fix: raise skill by practice (right to A4).
+- **A4**: back in flow at a higher level.
+
+Five design rules: start low; increase gradually; fast enough to prevent boredom; not so fast as to cause frustration; let the player reach the goal.
+
+In the exam: "The game is too hard / too boring." Say which point the player is at and which way to move them.
+Full detail: Part 4 below (4.2 and 4.3).
+
+**Idea 9: The best difficulty line is wavy, not straight**
+
+Daily example: a workout has hard intervals and rest. The slide says "tense and release" gives the greatest pleasure. So the ideal difficulty line rises in waves and stays inside the flow channel. A steep step (**A**) is a rapid increase: boss monsters, climactic battles. A flat step (**B**) is a slower increase: bonus levels, treasure areas, easy minion enemies (weak, common foes).
+
+Game example (slide): **Monster Hunter**. Hunt, gather materials, craft weapons, hunt harder monsters. The hunt is tension. Gathering and crafting are release.
+
+In the exam: "Is this new element good?" Ask whether it adds tension (A) or release (B).
+Full detail: Part 4 below (4.4 and 4.5).
+
+**Idea 10: Rewards make behaviour happen more (reinforcement)**
+
+Daily example: a dog gets a bone each time it sits, so it sits more. The official word is **reinforcement**. It means giving a person something they like, so the behaviour happens more. Rewards give more of a behaviour. Punishment gives less. The result is predictable, manipulable behaviour, with an addiction risk (the slide writes "addiction?").
+
+Game example: the slide offers "a free game" or "more weapons" for playing again. In Sleeping Dogs, +15 for a counter is a reward and −5 for hurting an innocent is a punishment.
+
+In the exam: "To get more of X, reward it. To get less of Y, punish it." Add one line on ethics if the question mentions social impact.
+Full detail: Part 5 below.
+
+**Idea 11: Your mind has a small "desk" (information processing, attention, cognitive load)**
+
+Daily example: you forget a phone number unless you repeat it. The slide's model has three stores:
+
+```
+Stimuli -> Sensory memory -> (attention) -> Working memory <-> Long-term memory
+           3-7 units          the gate       7-9 units          infinite?
+           0.5-3 seconds                     5-15 s without     permanent?
+                                             rehearsal
+```
+
+**Sensory memory** holds what you saw and heard for a moment. **Attention** is the gate: only what you attend to passes. **Working memory** is the small desk where you think, and it is the bottleneck. **Rehearsal** means repeating or practising. It keeps an item alive and moves it into **long-term memory**. Too much to track gives **cognitive overload**. Designers make an **attention map**: a list of everything that asks for attention at one time. The slide's strategy-game screenshot has eight such things, at the limit of 7–9.
+
+Game examples: Mario's jump is rehearsed thousands of times. In Zelda, the Magnesis rune comes with a small room that needs it. **Nested tooltips** keep the screen light: hover on a word to open a box, then on a word inside it to open another. The five cognitive domains are Planning, Calculation, Concentration, Speed and Remembering.
+
+In the exam: "The player is overwhelmed." Say working memory holds only 7–9 units, then show less, show it when needed, and teach one skill at a time.
+Full detail: Part 6 below.
+
+**Idea 12: A choice matters when the player believes it matters (meaningful choice and convexity)**
+
+A **meaningful choice** is one the player perceives as having a significant consequence for the game goal. The key word is *perceived*. It works even if the real change is small.
+
+Should a story branch forever? No. With 3 options at each of 10 steps, you need 3¹⁰ = 59,049 endings. Nobody can write that, and cutting branches with "die" makes the choices traps.
+
+The answer is **convexity**: a diamond shape. One choice, then many, then one again. All routes reach the same sub-goal (a smaller goal on the way to the main one). Some routes are "better", none is win-or-die. The narrow point **A** is a fixed-order moment: intense learning, such as a boss. The wide part **B** is "any order": trial and error, exploring.
+
+Game example (slide): **FTL: Faster Than Light**. Inside one sector you pick among many beacons (stops on the star map), but you leave by one exit. The map of sectors is also a diamond.
+
+In the exam: "Should the story branch a lot?" Say no, name convexity, and say why.
+Full detail: Part 7 below (7.2, 7.3, 7.4).
+
+**Idea 13: Eight natures of choice, three weak and five strong**
+
+Remember **HOU are weak, DWILO are strong**. Weak: **Hollow** (lacking consequence), **Obvious** (leaves no choice to be made), **Uninformed** (an arbitrary decision, such as "left door or right door?" with no clue). Strong: **Dramatic** (strongly connects to feelings), **Weighted** (good and bad in every choice, such as heavy armour: more defence, slower rolling), **Immediate** (effects are immediate), **Long-term** (effects over an extended period), **Orthogonal** (distinct from each other, not only "shades of grey", such as a stealth, mage or tank build).
+
+In the exam: label a choice and, if it is weak, fix it.
+Full detail: Part 7 below (7.5).
+
+**Idea 14: People hate losing all the time (play equity)**
+
+Daily example: a big player always beats a small player at table tennis, and the small player stops asking. Slide research on rats (Jaak Panksepp): the big rat must let the small rat win at least **30%** of the time, or the small rat stops inviting it to play. The slide's conclusion: "People hate losing all the time, even if it is expected." The official word is **play equity**: everyone should win often enough to keep playing.
+
+Two tools:
+- **Matchmaking**: a matching algorithm pairs players of similar skill, using statistics such as K/D (kills divided by deaths). Example: Apex Legends.
+- **Catch-up item**: a random item that sometimes beats the best player. Example: the blue shell in Mario Kart.
+
+Both keep challenge close to skill (flow theory).
+
+In the exam: "New players lose all the time." Name play equity and give both tools.
+Full detail: Part 8 below.
+
+**Idea 15: MDA, the frame for judging any design**
+
+Daily example: a chef writes a recipe (rules), the cook follows it (what happens), the guest enjoys the taste (feeling). The chef can only change the recipe. **MDA** has three layers:
+- **Mechanics**: the rules, data and algorithms the designer builds. Zelda: Breath of the Wild example: weapons break.
+- **Dynamics**: the run-time behaviour (what happens while the game runs) when mechanics meet the player's input and each other. Example: a weapon breaks mid-fight, so the player swaps weapons.
+- **Aesthetics**: the emotional responses of the player, such as shock and challenge. It means feelings, not graphics.
+
+The designer works M → D → A. The player meets the game A → D → M: first the feeling, later the rules. So you **back-propagate**: decide the target feeling first, predict which dynamics create it, then design mechanics for those dynamics.
+
+In the exam: this is the biggest topic. It was a 5-mark question in 2025-26.
+Full detail: Part 10 below (10.1 and 10.2).
+
+**Idea 16: The eight kinds of fun, and how to judge a feature with MDA**
+
+Do not write "it is fun". Name one of the eight: **Sensation** (sense-pleasure), **Fantasy** (make-believe), **Narrative** (drama), **Challenge** (obstacle course), **Fellowship** (social framework), **Discovery** (uncharted territory), **Expression** (self-discovery), **Submission** (pastime). Hook: "Some Fans Never Complain; Friends Discover Every Secret."
+
+A feature is not good or bad by itself. It is good if its dynamics support the target aesthetic. Example: **Flower** aims for calm, so levels, spells and time limits would fight that. Zelda's open world was tested the same way: a few towers lured players along a "guide rope", so that design was rejected.
+
+In the exam: "Is feature X good or bad? Use MDA."
+Full detail: Part 10 below (10.3, 10.4, 10.5).
+
+**Smaller topics you should recognise**
+
+- **Interactive storytelling**: "Do, don't show". Three delivery ways: cinematics, in-game dialogue, in-game items. Disco Elysium has over 1,000,000 words. (Part 7, 7.1)
+- **History**: Tennis for Two (1958); Atari VCS (1977); the 1983 crash (revenue down 97% by 1985); Nintendo's "entertainment system" revival (the NES console); Yamauchi chose Philips in 1991; cartridges read faster, discs hold more (650 MB against 64 MB); Iwata's Blue Ocean Strategy (find new customers instead of fighting rivals; Wii, DS). (Part 9)
+- **Extra toolbox** *(extra, not on slides)*: core loop (the short cycle you repeat), dynamic difficulty adjustment (the game changes difficulty as you play), feedback loops, motivation types. (Part 11)
+- **Social impact** (reinforcement and addiction; serious games that teach) and **screenshot technique questions**: see Q5 and Q4 in "How this gets examined".
+
+### 4. How to answer the exam questions, step by step
+
+**Question type 1: "Explain the MDA framework in your own words" (5 marks)**
+
+Sentence frame: "MDA stands for ___. A game is used differently by each player, so results are unpredictable. Mechanics are ___ (example). Dynamics are ___ (example). Aesthetics are ___ (example). The designer goes M → D → A. The player goes A → D → M. So we decide the target feeling first."
+
+Model answer: MDA stands for Mechanics, Dynamics and Aesthetics. It helps us analyse and design games. Each player uses a game differently, so the result is hard to predict. Mechanics are the rules and numbers. In Zelda: Breath of the Wild, weapons break after some hits. Dynamics are what happens in play. A sword breaks in a fight, so the player switches weapon. Aesthetics are the feelings, such as shock and challenge. The designer can only change the mechanics, but the player first feels the aesthetics. So we decide the target feeling first, then plan the dynamics and mechanics that create it. Draw the diagram with M → D → A and A → D → M.
+
+**Question type 2: "Is feature X good or bad? Use MDA" (5 marks, for example the horror puzzle)**
+
+Recipe: (1) state the target aesthetic in one phrase; (2) state your assumptions; (3) list two or three mechanics; (4) describe the dynamics, with a theory as the reason; (5) name the resulting emotion and compare it with step 1; (6) give a verdict and one change that would flip it.
+
+Short model answer (puzzle is bad): A horror chase game wants fear and tension, then relief. I assume the monster reaches the player in a few seconds and the puzzle needs careful thought. The mechanics are search, combine objects, and a monster that always chases. A puzzle uses working memory, which holds only 7–9 units for 5–15 seconds without rehearsal. The chase interrupts every few seconds, so the half-solved puzzle is forgotten (cognitive overload). Players die and repeat the search, and by loss aversion losing progress hurts. Challenge is far above skill, which is the anxiety zone. The emotion is frustration, not fear. So the puzzle is bad under these assumptions. It would be good if puzzles were short and progress were kept. The other side: short puzzles that pin the player in a dangerous place build tension.
+
+**Question type 3: "Explain a theory and apply it to this game or picture" (about 10 marks)**
+
+Sentence frame:
+1. "The theory is ___. In my own words, it means ___."
+2. "A daily example: ___."
+3. "In this game, the picture shows ___."
+4. "So the theory predicts ___ for the player."
+5. "My fix is ___. The rules or numbers stay, but ___ changes."
+
+Model answer (loss aversion and framing, on a mobile game with a "fatigue" rule): Loss aversion means a loss hurts more than an equal gain pleases. After two hours the XP drops by 50%. Players treat the normal rate as theirs, so the rule feels like a loss. My fix is to flip the frame, as World of Warcraft did. Old frame: normal 100 XP, fatigued 100 × (1 − 0.5) = 50 XP. New frame: base 50 XP, rested 50 × (1 + 1.0) = 100 XP. The numbers are the same, but the player now sees a bonus for resting, which is also reinforcement.
+
+Quick frames for other theories:
+- Flow: say which point (A1 to A4) the player is at, then move them back into the channel.
+- Ludonarrative dissonance: "The story says ___ but the gameplay rewards ___. This is ludonarrative dissonance (Hocking, 2007). Fix: change the mechanics, the story, or add a reason in the story."
+- Meaningful choice: "Does the player perceive a consequence? Which nature is it? Does the structure return to one point (convexity)?"
+- Play equity: "Weak players lose nearly always, so they quit. Fix with matchmaking or a catch-up item."
+
+**Question type 4: "Name four techniques in this screenshot" (2 to 4 marks)**
+
+Scan the picture in layers (sky, terrain, characters, overlay). Pick four named techniques from different groups. Write each as: technique — object — visual clue — how it works. Never write "C#", "3D models" or "textures". Use the checklist table in the note. Example: "Screen-space reflection — the wet road — neon signs are mirrored on it — the shader looks up the depth buffer (a picture of how far each pixel is) to find the reflected pixel."
+
+**Question type 5: calculations (expected value)**
+
+Steps: (1) list each outcome and its chance; (2) multiply each chance by its result; (3) add the answers; (4) compare and name the behaviour.
+
+Worked example (from the note): "300 gold for certain" or "70% chance of 500 gold, 30% chance of nothing". EV of the gamble = 0.7 × 500 + 0.3 × 0 = 350, more than 300. Most players still take the sure 300: risk aversion. With losses ("lose 300 for certain" or "70% chance to lose 500"), the gamble's EV is −350, worse than −300. Yet most people gamble: risk-seeking to avoid a loss.
+
+### 5. Quick check
+
+1. Which GEQ module is used at intervals during play?
+Answer: The In-game module (14 items).
+
+2. What is the difference between immersion and presence?
+Answer: Immersion belongs to the system. Presence is the user's feeling of being there.
+
+3. A coin pays 10 on heads and 0 on tails. What is the expected value?
+Answer: 0.5 × 10 + 0.5 × 0 = 5.
+
+4. Are people risk-averse or risk-seeking for a sure gain? For a sure loss?
+Answer: Risk-averse for a gain. Risk-seeking for a loss.
+
+5. Why did players love WoW rested XP version 2 and hate version 1?
+Answer: The numbers were the same. Version 1 framed a loss. Version 2 framed a gain.
+
+6. Skill rose but challenge did not. Which point, which feeling, what fix?
+Answer: A2, boredom. Raise the challenge to reach A4.
+
+7. Put in order: Mechanics, Aesthetics, Dynamics. Which order does the designer use, and which the player?
+Answer: Designer: Mechanics, Dynamics, Aesthetics. Player: Aesthetics, Dynamics, Mechanics.
+
+### 6. Where to go next
+
+1. Read the ★ Parts of this note first: Part 3 (loss aversion and framing), Part 4 (flow channel), Part 7 (convexity), Part 10 (MDA). Then read Parts 1, 2, 5, 6 and 8.
+2. Read "Common mistakes" and "Check yourself" at the end of this note.
+3. Practise the section "Lecture 12 — Game Design Theory" in `6 - MC Question Bank.md`.
+4. Practise the design-analysis questions in `3 - Mock Exam A.md` and `4 - Mock Exam B.md`.
+5. Read the worked past-paper design questions in `2 - Past Papers Worked Solutions.md`, and compare them with Q1 to Q3 in "How this gets examined".
+6. Learn the Part 9 history table last. It is mostly facts for multiple-choice questions.
+
+---
+
 ## The lecture in one minute
 
 - A game can be evaluated scientifically with a survey: the **Game Experience Questionnaire (GEQ)**, which has a core, a social presence, a post-game and an in-game module.
@@ -68,6 +363,10 @@
 
 ## Part 1 — Evaluating a game scientifically: the GEQ (slides 2–7)
 
+> **In plain words.** "Is this game good?" is an opinion. A designer needs a way to measure it, like a hotel feedback form. The GEQ is a standard survey with four modules, and the exam asks which one is used when.
+>
+> **Words in this part.** *GEQ* = Game Experience Questionnaire, a standard survey about how players felt. *module* = one separate set of survey questions. *item* = one statement the player rates. *Core* = module about how you felt while playing. *Social Presence* = module about feelings toward other players. *Post-game* = module about how you felt after playing. *In-game* = short module answered during play. *schadenfreude* = joy at another person's bad luck. *playtest* = letting real players try the game.
+
 **The problem.** "Is this game good?" is an opinion. A designer needs a repeatable way to measure the player's experience so that two versions of a game can be compared.
 
 **Slide wording (slide 3).** "How can we evaluate how 'good' a game is? One of the tools (surveys) we can use is game experience questionnaire (GEQ)." "The questionnaires are applied after the game. Except, the in-game questionnaire, which can be used in interval during gaming." The picture is the cover of the GEQ report from TU/e (Eindhoven University of Technology) by IJsselsteijn, de Kort and Poels.
@@ -103,6 +402,10 @@ Why the in-game module is short: you interrupt the player to ask, so you want fe
 ---
 
 ## Part 2 — Cognitive dissonance and ludonarrative dissonance (slides 8–12)
+
+> **In plain words.** If what you do does not match what you believe, you feel bad. In games, the story and the gameplay can disagree in the same way. Sleeping Dogs shows how to fix this, and the exam uses it in design-analysis answers.
+>
+> **Words in this part.** *cognitive dissonance* = bad feeling when your beliefs and actions do not match. *rationalise* = find an excuse so the action feels acceptable. *ludic* = about play and gameplay, from a Latin word. *narrative* = the story told by cutscenes and dialogue. *ludonarrative dissonance* = gameplay and story contradict each other. *mechanics* = the rules and systems of a game. *NPC* = non-player character, a character the computer controls. *cutscene* = a short film inside a game.
 
 Slide 8 opens the main section: "Game Design Theories — To support making game design decision". Each theory below is a tool for justifying a design decision.
 
@@ -173,7 +476,13 @@ The slide does not name the game. The screenshots look like The Last of Us Part 
 
 ## Part 3 — Risk aversion, loss aversion and framing (slides 13–23)
 
+> **In plain words.** People do not choose by the average result. They play safe to keep a gain and gamble to avoid a loss. The same rule can feel good or bad depending on its wording, so the exam asks you to explain and flip a frame.
+>
+> **Words in this part.** *risk aversion* = preferring a sure result over a risky one. *risk-seeking* = choosing a gamble even when it is worse on average. *expected value (EV)* = the average result if you repeat a choice many times. *loss aversion* = a loss hurts more than an equal gain pleases. *framing* = wording the same facts as a gain or a loss. *Σ* (say 'sigma') = add up all the terms. *XP* = experience points that raise a character's level. *MMORPG* = a huge online role-playing game with many players. *turn-based* = players act one after another, not at the same time. *HKD* = Hong Kong dollars.
+
 ### 3.1 Risk aversion (slide 13)
+
+> **How to read this.** EV means expected value, the average result if you repeat a choice many times. First, list each outcome with its chance. Second, multiply each chance by its result. Third, add the answers. For Choice B, 0.8 × 32,000 = 25,600 and 0.2 × 0 = 0, so EV = 25,600. Choice A is certain, so its EV is 24,000. B is higher by 1,600, but about 80% of people pick A. That gap between the average and the real choice is risk aversion.
 
 **The problem.** Designers put probabilities everywhere (hit chance, loot drops). To predict what players will do, you need to know how people really choose under risk. They do not simply pick the highest average.
 
@@ -219,6 +528,8 @@ Choice B: 80% lose 32,000 HKD, 20% lose nothing  EV = 0.8 × (−32,000) + 0.2 �
 
 ### 3.3 Framing ★ (slides 18–23)
 
+> **How to read this.** The same facts are worded two ways. Step one: A says "save 400", so the people who die are 1200 − 400 = 800, which is Choice C. Step two: B and D are the same gamble, with a one-third chance that all are saved (1200 / 3 = 400 on average). Step three: see that people pick A in the gain wording and D in the loss wording. For WoW, 100 × (1 − 0.50) = 50 and 50 × (1 + 1.00) = 100, so the two versions are equal.
+
 **The slide's experiment (slides 18–19).** "There is a deadly disease. If you do nothing, 1200 people will die."
 
 ```
@@ -259,6 +570,10 @@ In both versions a rested player earns twice what a tired player earns. Version 
 ---
 
 ## Part 4 — Immersion, presence and flow (slides 24–31)
+
+> **In plain words.** Immersion is what the machine offers. Presence is what the player feels. Flow is the "in the zone" state, and it happens when challenge matches skill, so the best difficulty line rises in waves. The flow graph is a favourite exam question.
+>
+> **Words in this part.** *immersion* = how well the system surrounds the player's senses. *presence* = the player's feeling of being in the virtual place. *flow* = being fully focused and absorbed in an activity. *flow channel* = the band where challenge matches skill. *anxiety* = the too-hard zone, above the channel. *boredom* = the too-easy zone, below the channel. *autotelic experience* = an activity that is its own reward. *agency* = the feeling that you control what happens. *difficulty curve* = a line showing how hard the game gets over time. *boss* = a strong enemy at the end of a section. *core loop* = a short cycle of actions repeated all game.
 
 ### 4.1 Immersion vs presence (slide 24)
 
@@ -306,6 +621,8 @@ In both versions a rested player earns twice what a tired player earns. Version 
 **Memory hook.** Conditions: **C + M** (Challenge that fits, Motivation). Effects: "**C**an **M**y **S**elf **C**ontrol **T**ime? **A**lways" → Concentration, Merging, Self-consciousness lost, Control, Time distorted, Autotelic.
 
 ### 4.3 The flow channel ★★ (slides 27–28)
+
+> **How to read this.** The horizontal line is skill. The vertical line is challenge. The diagonal band is the flow channel. First find where the player is. Left of or above the band means anxiety, which is A3. Right of or below the band means boredom, which is A2. Second, move them back. From A2, raise the challenge (arrow up). From A3, raise skill with practice (arrow right). Both arrows reach A4, back in flow.
 
 **The slide's graph.** Horizontal axis: Skills (low 0 → high ∞). Vertical axis: Challenges (low 0 → high ∞). A diagonal white band is the **flow channel**. Above it is **Anxiety**; below it is **Boredom**. Draw it like this:
 
@@ -390,6 +707,10 @@ A1 and A4 sit between the two lines. A3 is left of the band (anxiety). A2 is rig
 
 ## Part 5 — Theory of reinforcement (slide 32)
 
+> **In plain words.** If you reward a behaviour, it happens more. If you punish it, it happens less. This makes players predictable, which is useful for design but raises an ethics question about addiction.
+>
+> **Words in this part.** *reinforcement* = giving something liked so a behaviour happens more. *stimulus* = anything that triggers a reaction. *response* = the action a person takes after a stimulus. *punishment* = something unpleasant that makes a behaviour happen less. *manipulable* = easy to steer or control. *operant-conditioning chamber* = a box where an animal learns by rewards (Skinner box). *loot box* = a paid random reward pack. *gacha* = a game where you pay for a random prize.
+
 **The problem.** How do you make a player do something again, for example play another round?
 
 **Slide wording.** "Reinforcement is the provision for a person of something that he or she likes." A "'stimulus' which strengthens or increases the probability of a specific response."
@@ -420,7 +741,13 @@ A1 and A4 sit between the two lines. A3 is left of the band (anxiety). A2 is rig
 
 ## Part 6 — Information processing, attention and cognitive load (slides 33–39)
 
+> **In plain words.** The mind has a small desk, called working memory, where you think. If the game shows more than the desk can hold, the player is overloaded. Design for this by showing less, showing it at the right time and letting players practise.
+>
+> **Words in this part.** *information processing model* = a picture of the mind as stores that data moves through. *stimuli* = the sights and sounds that reach you. *sensory memory* = very short store for what you sensed a moment ago. *attention* = the gate that decides what moves on. *working memory* = small short store where you think. *long-term memory* = the store that lasts. *rehearsal* = repeating something so it stays in mind. *encode* = move something into long-term memory. *retrieve* = bring something back out of long-term memory. *cognitive overload* = more to track than working memory can hold. *cognitive load* = how much thinking a task needs. *attention map* = list of what asks for the player's attention at once. *nested tooltip* = a pop-up box that opens another pop-up box. *RTS* = real-time strategy game. *psychomotor* = linking thought with hand movement.
+
 ### 6.1 The information processing model ★ (slides 33 and 35)
+
+> **How to read this.** Read the diagram from left to right. First, stimuli enter sensory memory, which keeps 3–7 units for 0.5–3 seconds. Second, only what gets attention passes into working memory, which keeps 7–9 units for 5–15 seconds without rehearsal. Third, rehearsal (the loop arrow) keeps items alive. Fourth, rehearsed items are encoded into long-term memory and can be retrieved later. Everything else is forgotten.
 
 **The problem.** A game throws sights and sounds at the player. How much of it can a person actually take in, hold and learn?
 
@@ -518,6 +845,10 @@ Theory point: this is an attention map. Eight things already sit at the 7–9 un
 
 ## Part 7 — Interactive storytelling, choices and convexity (slides 40–50)
 
+> **In plain words.** Stories in games must let players act, but you cannot write endless branches. So designers use a diamond shape: one choice, many choices, then one again. The exam asks you to judge a choice or a story structure.
+>
+> **Words in this part.** *interactive storytelling* = a story the player takes part in. *meaningful choice* = a choice the player believes has real consequences. *perceived* = noticed or believed by the player. *convexity* = a diamond shape: one choice, many, then one. *sub-goal* = a smaller goal on the way to the main goal. *orthogonal* = different in kind, not only in amount. *hollow, obvious, uninformed* = the three weak natures of choice. *dramatic, weighted, immediate, long-term* = four strong natures of choice. *melodrama* = over-the-top, forced emotion. *branching tree* = a story map that splits again and again. *leaf* = an end point of a tree.
+
 ### 7.1 Interactive storytelling (slides 40–41)
 
 **Slide wording (slide 40).**
@@ -559,6 +890,8 @@ The key word, underlined on the slide, is *perceived*. What counts is what the p
 
 ### 7.3 Should we give as many choices as possible? (slides 43–44)
 
+> **How to read this.** The number of endings is (options per step) to the power of (number of steps). Here 3¹⁰ means 3 multiplied by itself 10 times, which is 59,049. That is too many to write. To avoid it, designers end most branches with "die", and the choices become traps. So the answer to the slide's question is no.
+
 **The question on the slide.** "Shall we make as many choices as possible (i.e., creating a lot of completely different paths to win)?"
 
 **The slide's diagrams.** Slide 43 shows a tree that keeps branching: 1 node → 3 nodes → 6 nodes. Slide 44 shows the same idea with outcomes written on the leaves:
@@ -581,6 +914,8 @@ The key word, underlined on the slide, is *perceived*. What counts is what the p
 So the answer to the slide's question is **no**.
 
 ### 7.4 Convexity ★★ (slides 45–47, 50)
+
+> **How to read this.** Read the diamond from left to right. First, one choice at the start. Second, it widens into many routes. Third, all routes return to one sub-goal. The big dot is the "better" route, but every route still arrives. In a chain of diamonds, A is a narrow point (fixed order, boss, intense learning, rapid difficulty rise). B is a wide part (any order, trial and error, slower rise).
 
 **Slide wording (slide 45).** Title: "Classic Game Design - the Use of Convexity". "Starts with a single choice, widens to many choices, returns to a single choice." "Instead of making win-or-die choices, ask the player making 'better' choices."
 
@@ -658,6 +993,10 @@ So the answer to the slide's question is **no**.
 
 ## Part 8 — Play equity (slides 51–53)
 
+> **In plain words.** If one player always loses, that player quits. Everyone needs to win often enough to keep playing. Designers use matchmaking or catch-up items, and the exam asks you to name both.
+>
+> **Words in this part.** *play equity* = everyone wins often enough to keep playing. *matchmaking* = pairing players of similar skill. *matching algorithm* = steps a computer follows to pair players. *K/D* = kills divided by deaths, a skill score. *FPS* = first-person shooter game. *catch-up item* = a random item that helps whoever is behind. *blue shell* = the Mario Kart item that hits the leader. *rubber-band AI* = computer cars that slow down or speed up to stay close to you. *feedback loop* = a system whose result changes its next result.
+
 **The problem.** In any game with a winner, somebody loses. If the same person always loses, they stop playing, and then the winner has nobody to play with.
 
 ### 8.1 Play equity for rats (slide 51)
@@ -696,6 +1035,10 @@ So the answer to the slide's question is **no**.
 
 ## Part 9 — History of video games (slides 54–65)
 
+> **In plain words.** This part is a list of dates, names and numbers, so it feeds the multiple-choice questions. The story: games boomed, crashed in 1983, and were saved by Nintendo's new framing. Later, hardware power lost to price and new customers.
+>
+> **Words in this part.** *oscilloscope* = a screen that draws electric signals. *arcade* = a public place with coin-operated games. *console* = a machine you plug into a TV to play games. *cartridge* = a plastic game card you plug into a console. *VCS* = Video Computer System, Atari's console. *licence* = paid permission to use a name or film. *third-party* = made by a company other than the console maker. *NES / Famicom* = Nintendo's console, with Japan and North America names. *R.O.B.* = Robotic Operating Buddy, a toy robot sold with the NES. *Seal of Quality* = Nintendo's mark for approved games. *CD-ROM* = a disc that stores data. *N64 / PS1 / PS2 / PS3* = game consoles from Nintendo and Sony. *MB* = megabyte, a unit of data size. *Blue Ocean Strategy* = find new customers instead of fighting rivals.
+
 Slide 54: "History of Video Games — Or at least some interesting parts of it". This section is facts, so it is MCQ material. Learn the table.
 
 | Slide | Topic | Facts on the slide |
@@ -726,6 +1069,10 @@ Checks: (3.2 − 0.1) / 3.2 = 96.9% ≈ 97%. 650 / 64 ≈ 10, so a disc held abo
 
 ## Part 10 — The MDA framework ★★★ (Lecture 4 slides 54–66 and 87–100; not in the Lecture 12 slides)
 
+> **In plain words.** MDA splits a game into rules (Mechanics), what happens in play (Dynamics) and the feelings players get (Aesthetics). A designer builds the rules, but a player feels the feelings first. So you decide the target feeling first and work backwards. This is the biggest topic for the exam.
+>
+> **Words in this part.** *MDA* = Mechanics, Dynamics, Aesthetics, a way to analyse games. *mechanics* = the in-game rules, data and algorithms. *dynamics* = what happens at run time when rules meet the player. *aesthetics* = the emotional responses the player gets, not the graphics. *run-time* = while the game is running. *algorithm* = a list of steps a computer follows. *back-propagate* = work backwards from the goal to the rules. *framework* = a structure that guides how you think. *sensation, fantasy, narrative, challenge, fellowship, discovery, expression, submission* = the eight kinds of fun. *landmark* = a tall, visible place that attracts the player.
+
 MDA is taught in Lecture 4 ("MDA Framework — A formal way of understanding game design"). It is placed here because it was examined in both 2023-24 and 2025-26, and the Lecture 12 theories are the reasons you give inside an MDA answer.
 
 ### 10.1 What it is
@@ -755,6 +1102,8 @@ MDA is taught in Lecture 4 ("MDA Framework — A formal way of understanding gam
 Also on slide 59: "MDA believes the content of a game is its **behavior, not the media**. Of course, the media aid in the behavior. Thus, the key is to design the game system to build behavior via interaction." So "aesthetics" in MDA does not mean graphics. It means emotion.
 
 ### 10.2 The two directions ★
+
+> **How to read this.** The top arrow shows the designer's order: Mechanics make Dynamics, and Dynamics make Aesthetics (M → D → A). The bottom arrow shows the player's order: first the feeling, then the behaviour, and only later the rules (A → D → M). To design, go backwards. First decide the feeling. Second predict the dynamics that create it. Third write the mechanics for those dynamics.
 
 ```
         DESIGNER works this way  ------------------------------->
@@ -818,6 +1167,8 @@ In an exam answer, never write only "it is fun". Name which of the eight, or nam
 
 ### 10.5 A recipe for any "use MDA to judge feature X" question
 
+> **How to read this.** Follow six steps in order. First, name the target emotion of the game. Second, state your assumptions about the feature. Third, list the mechanics (the rules it adds). Fourth, describe the dynamics (what players will do) and give a theory as the reason. Fifth, name the emotion that results and compare it with step one. Sixth, give a verdict and one change that would flip it.
+
 1. **State the target aesthetic** of the game in one phrase (horror: fear, tension, vulnerability, then relief).
 2. **State your assumptions** about how the feature works. The exam allows this, and the answer depends on it.
 3. **Mechanics**: list the rules the feature adds (two or three concrete ones).
@@ -828,6 +1179,10 @@ In an exam answer, never write only "it is fun". Name which of the eight, or nam
 ---
 
 ## Part 11 — Extra toolbox (extra, beyond the slides)
+
+> **In plain words.** These are common design words that are not on the slides. Each links to a slide idea. You can mention them in passing, but the slide theory is what the examiner expects.
+>
+> **Words in this part.** *core loop* = the short cycle of actions repeated all game. *dynamic difficulty adjustment* = the game changes difficulty while you play. *negative feedback loop* = a system that helps whoever is behind. *positive feedback loop* = a system that helps whoever is ahead. *variable reward schedule* = rewards that come after an unpredictable number of actions. *intrinsic motivation* = playing because the activity itself is rewarding. *extrinsic motivation* = playing for an outside prize. *self-determination theory* = people are motivated by competence, freedom and connection. *Bartle's player types* = four kinds of players: achievers, explorers, socialisers, killers. *emergent gameplay* = behaviour the designer did not script. *juice* = extra shake, sound and sparkle that makes actions feel good. *onboarding* = how a game teaches its first skills. *lens* = a question you use to inspect a design.
 
 None of the terms below are on the Lecture 12 slides. They are common game design vocabulary. Each is tied to the nearest slide idea so that you can use the slide's theory and mention the common name in passing.
 

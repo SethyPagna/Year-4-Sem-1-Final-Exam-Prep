@@ -1,6 +1,8 @@
 # COMP4122 — Cheat Sheet
 
 > Everything you must be able to write from memory, in exam order of importance. Details and worked examples are in the lecture notes. ★ = asked in a past paper.
+> **This sheet is for revision, not for first learning.** Learn each topic first from the easy lesson at the top of its lecture note.
+> **New to a word or a symbol?** Look it up in `0b - Glossary.md`. For the maths basics, read `0a - Basics From Zero.md`.
 
 ---
 

@@ -5,6 +5,332 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A **game engine** is a program that gives you the tools to make a game. It draws pictures, plays animation, runs physics and lets you write rules. **Unity**, **Unreal** and **Godot** are three well-known engines. In a **lab** you sat at a computer and built something small by hand in one of these engines: a cannon, a terrain, a Pac-Man maze, a force field.
+
+The exam is on paper, so nobody asks you to click a menu. The labs still matter for three reasons. First, lab code has come back in past papers as pseudo-code (code written in plain steps, not for a real computer). Second, the labs give you the words for "explain how you would build it". Third, they give you specific answers for the screenshot question, such as "the enemy walks on a NavMesh and is driven by a behavior tree".
+
+Think of the labs like cooking classes. You do not have to cook in the exam. You must know what each tool is called and why you used it.
+
+```
+Engine basics (W2) --> Animation (W3) --> Levels and terrain (W4, W5, W6)
+        |                                        |
+        +--> Shaders (W10) <---------------------+
+        |
+        +--> Navigation and AI (W7, W11, W12)
+```
+
+### 2. What you need before you start
+
+- Game words: engine, scene, object, frame. Read `0a - Basics From Zero.md`, section 1.
+- Vectors and the dot product (used in W3 and W12). Read sections 3 and 5.
+- Moving, turning and resizing an object. Read section 8.
+- Lerp, the mixing of two values (used in W10). Read section 9.
+- Reading pseudo-code (the voxel loop and the BFS loop). Read section 11.
+- Mesh, vertex, normal, texture and shader words. Read section 12.
+
+### 3. The ideas, one at a time
+
+**Idea 1: Everything in a scene is an object with parts**
+
+In Unity, any object in a scene is a **GameObject**. A GameObject starts as an empty box. You add **components** to it. A component is a block of data or behaviour. Examples are the **Transform** (position, rotation, scale), the **Mesh Renderer** (draws the shape), a **Collider** and a **Rigidbody**. Think of a GameObject as a person and components as their skills.
+
+A child object keeps its values relative to its parent. In the W2 cannon, an empty "Cannon" object is the parent of all the parts, so moving it moves everything.
+
+Tiny example: you move the parent "Cannon" 3 units forward. The wheels, barrel and spheres all move with it.
+
+In the exam: "What is a GameObject, and what is a component?"
+Full detail: Lab W2 — Unity Basics, below.
+
+**Idea 2: Reuse with prefabs, and look with materials**
+
+A **prefab** is a template saved as an asset. Scene copies are called instances. When you change the prefab and press Apply, every instance changes. A **material** is an asset that says how a surface looks when shaded. A **primitive** is a built-in shape such as a Cube or a Sphere.
+
+Tiny example: you make one wheel a prefab and use it on both sides of the cannon. One edit then updates both wheels.
+
+In the exam: "What is a prefab, and why make the wheel one?"
+Full detail: Lab W2 — Unity Basics. Prefabs return in W6 as chunk and tree prefabs.
+
+**Idea 3: Scripts, Update and delta time**
+
+A **script** is code attached to a GameObject. In Unity it extends the **MonoBehaviour** class (the base class every Unity script builds on). `Start()` runs once before the first frame. `Update()` runs once every frame. A **frame** is one picture drawn on screen. `FixedUpdate()` runs at a fixed time step and is used for physics. `[SerializeField]` shows a private variable in the Inspector panel (the side panel that lists an object's settings), so you can change it without editing code.
+
+Computers run at different speeds. One PC draws 60 frames per second (fps) and another draws 30. If you move 10 units per frame, the fast PC moves the cannon twice as far. The fix is `Time.deltaTime`, the seconds since the last frame. The official name for this idea is multiplying by delta time. It turns "speed per second" into "distance per frame".
+
+The note's line is:
+
+```csharp
+transform.position    += transform.forward * verticalInput * movementSpeed * Time.deltaTime;
+transform.eulerAngles += new Vector3(0, horizontalInput * rotationSpeed * Time.deltaTime, 0);
+```
+
+- Line 1 moves the object. `transform.forward` is the object's own +z axis written in world space, so the cannon moves the way it faces. `verticalInput` is the input value from −1 to 1. The Input Manager (Unity's table of named input axes) returns it for the arrow keys or W and S.
+- Line 2 turns the object. `eulerAngles` is the rotation as three angles in degrees. Only y changes, so the cannon turns left or right (this is called yaw).
+- `Vector3.forward` is different. It is always the world direction (0, 0, 1).
+
+Tiny example: `movementSpeed = 10`. At 60 fps one frame moves 10 × 1/60 = 0.1667 units. At 30 fps one frame moves 0.3333 units. Both are 10 units per second.
+
+In the exam: "Why multiply by `Time.deltaTime`?" and "`transform.forward` or `Vector3.forward`?"
+Full detail: Lab W2 — Unity Basics.
+
+**Idea 4: Physics parts, collider and Rigidbody**
+
+A **Rigidbody** puts an object under physics. It gets mass, gravity and forces. A **collider** is the invisible shape used to test for collisions. A **trigger** is a collider that detects overlap but does not block. A wall must block, so it is solid. A pellet or a door sensor must only detect, so it is a trigger.
+
+The cannon fires like this:
+
+```csharp
+GameObject cannonBall = Instantiate(pfb_CannonBall, muzzle.position, muzzle.rotation);
+cannonBall.GetComponent<Rigidbody>().AddForce(muzzle.forward * fireForce, ForceMode.Impulse);
+```
+
+- Line 1 copies the prefab at run time. `muzzle` is an empty child object at the barrel mouth. It gives the start position and direction.
+- Line 2 finds the Rigidbody on the new ball and pushes it forward. `ForceMode.Impulse` means one instant push.
+- `Input.GetKeyDown(KeyCode.Space)` is true only on the frame the key goes down, so one press fires one ball.
+
+In the exam: "Name four techniques in a cannon-game screenshot." Answer: rigid-body physics with an impulse, a collider on each ball, prefab instantiation, a parent-child hierarchy for the wheels.
+Full detail: Lab W2 — Unity Basics. The same trigger idea returns in W7.
+
+**Idea 5: A rolling wheel turns by distance over circumference**
+
+The wheel follows its parent but does not turn by itself. A wheel turns one full circle (360°) each time it travels one circumference. The circumference of a circle is `2·π·radius`. The line `w.Rotate(forwardSpeed / (2 * Mathf.PI * radius) * 360, 0, 0, Space.Self);` does exactly this. `Space.Self` turns the wheel about its own x axis, which is the axle.
+
+Tiny example from the note, radius 0.565:
+
+```
+circumference = 2·π·0.565                = 3.5500
+turns         = 0.1667 / 3.5500          = 0.04695
+degrees       = 0.04695 × 360            = 16.90° per frame (60 fps, full speed)
+```
+
+In the exam: "A wheel of radius 0.5 rolls 2 units. How far does it turn?" Answer: 2 / (2π × 0.5) × 360 = 229.2°.
+Full detail: Lab W2 — Unity Basics.
+
+**Idea 6: Animation by state machine and blend tree**
+
+An **Animator Controller** is a **state machine**. Each state plays one clip. A **transition** is an arrow with a condition, for example Idle to Walking when the Float parameter `speed` is Greater than 0.1. **Parameters** are values your script sets and transitions read: Float (a number), Bool (true or false) and Trigger (a one-shot signal). A **blend tree** is one state that mixes several clips by parameter values. So speed 3.5 shows a pose between walk and run.
+
+In the W3 blend tree, Pos X is `movementHorizontal` and Pos Y is `speed`. Walking is listed again at y = −2 with time scale −1. That plays the clip backwards for walking backwards. `Vector3.Dot(transform.right, _movementDirection)` is the part of the movement along the character's right: +1 strafing right, −1 left, 0 straight. **Root motion** is movement stored inside a clip. The lab turns it off, so the script moves the character.
+
+Tiny example: use a transition for a jump (an action). Use a blend tree for walk to run (a smooth change).
+
+In the exam: "Transitions or a blend tree for walk-to-run?"
+Full detail: Lab W3 — Animation. Unreal's version is in Lab W12 — Unreal Animation and Simple AI (Parts I and II).
+
+**Idea 7: Curves, jumps and easing**
+
+A **quadratic Bezier** curve uses three points P0, P1 and P2. The point at t (from 0 to 1) is `SamplePoint(t) = (1−t)²·P0 + 2(1−t)t·P1 + t²·P2`. The moving platform follows this curve. **Ping-pong** means going to the end and then back. An **AnimationCurve** is a hand-drawn curve that remaps t. It is used for easing, and flat ends make the platform wait at each end.
+
+The jump uses `velocity = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * jumpHeight)`, which is v = √(2·g·h). With g = 9.81 and h = 1.5, v = 5.425.
+
+Tiny example from the note: `timeInterval = 5`. At 7 s, 7 / 5 = 1.4. The cycle count is 1 (odd), so t = 1 − 0.4 = 0.6, on the way back.
+
+In the exam: "Sample the curve at t = 0.25." Weights 0.5625, 0.375, 0.0625. For P0 = (0, 0, 0), P1 = (2, 4, 0), P2 = (6, 0, 0) the point is (1.125, 1.5, 0).
+Full detail: Lab W3 — Animation.
+
+**Idea 8: Build terrain by hand, or by rules**
+
+In W4 you sculpted a Unity **Terrain** with brushes: raise heights, paint **Terrain Layer** textures (sand, grass, rock, ice), then paint trees and grass. That gives full control. It costs time for every area, and the world is fixed. **Procedural** generation means the computer makes it from rules. It gives endless terrain from a few parameters, with less direct control.
+
+In the exam: "Hand-made or procedural terrain?"
+Full detail: Lab W4 — Terrain Lab, then Lab W6 — PCG (voxel terrain).
+
+**Idea 9: Prototype first, and load levels in pieces**
+
+In W5 (Unreal) you made a rough dungeon from plain blocks. The four passes are Prototype, Meshing, Lighting, Polish (hook: P-M-L-P). Blocks are cheap to change, so you test layout and size early. In Unreal an **Actor** is any object that can be interacted with. A **Pawn** is an Actor that a player or AI can control. The **GameMode** governs the rules. A **Blueprint** is node-based scripting and also a reusable class. A **sublevel** is a part of the level loaded on demand. The Persistent Level is always loaded.
+
+The streaming door has two Box Collisions. One runs "Load Stream Level" on overlap, the other "Unload Stream Level". A slow squeeze through a gap hides the loading.
+
+In lighting: a **Post Process Volume** is a region where screen effects apply. An **emissive** material glows, but it should not be the main light. Add a point light of the same colour.
+
+In the exam: "Why block out a level first?" and "How can a large level avoid loading screens?"
+Full detail: Lab W5 — Unreal Level Prototyping.
+
+**Idea 10: Voxel terrain from code**
+
+A **voxel** is a 3D point drawn as a unit cube, like a Minecraft block. A **chunk** is a block of 10 × 10 × 10 voxels that is one mesh. A **texture atlas** is one image holding many tiles (4 × 4 here). A **mesh** is built from vertices (corner points), triangles and UVs (positions on the texture). `AddVoxel(pos, blockType)` adds 6 faces × 6 corners = 36 vertices. It does not share the 8 cube corners. Shared corners would average the normals (the directions a surface faces), and the cube would look wrongly smooth.
+
+**Perlin noise** is smooth, coherent random numbers. The height comes from layered noise, and an offset reads a different part of it. The note's loop:
+
+```
+GenerateBlocks():                                        // one chunk
+    for x, y, z in 0 .. chunkSize-1:
+        realPos     = chunk position + (x, y, z)
+        rockHeight  = LayeredPerlin(realPos.x, realPos.z, offset (0, 0))
+        grassHeight = LayeredPerlin(realPos.x, realPos.z, offset (100, 100))
+        if      realPos.y <= rockHeight:                   block = 0   // rock
+        else if realPos.y <= rockHeight + grassHeight:     block = 1   // dirt
+        else if realPos.y <= rockHeight + grassHeight + 1: block = 2   // grass
+        else:                                              block = -1  // air
+```
+
+The first line of the loop visits every cell. Then it finds two heights. Then it picks the block type from the layers, rock at the bottom, then dirt, then one layer of grass, then air.
+
+Atlas UVs: `offset = (idx % 4, idx / 4)`, `uv = uv / 4 + offset / 4`. Tile 6 has offset (2, 1), so its corners run from (0.5, 0.25) to (0.75, 0.5).
+
+Trees: on a grass block, plant when a third noise (offset 10000) is greater than `Random.Range(0.75, 1)`. Then give each tree a random model, scale and facing. Endless world: `playerChunkPos = floor(playerPos / chunkSize)`. When it changes, the 5 × 5 × 5 chunks around the player are shown or created.
+
+In the exam: ★ "Write pseudo-code for a chunk with rock, dirt and grass." ★ "How to place trees naturally?"
+Full detail: Lab W6 — PCG (voxel terrain).
+
+**Idea 11: AI tools inside the engine**
+
+**MCP** stands for Model Context Protocol. In the Godot lab, an AI assistant (Cline, the client) calls editor tools offered by the Godot bridge (the server), so your prompts become real scene edits. In Godot a **node** is the building block and nodes form a **scene tree**. A saved scene works like a prefab. The lab uses:
+
+- **StaticBody3D + CollisionShape3D** for solid walls.
+- **CharacterBody3D** for a body moved by code with `move_and_slide()`.
+- **Area3D** for a trigger. It detects bodies and blocks nothing.
+- A **signal** is an event a node sends. A **group** is a tag.
+- `_physics_process(delta)` runs at the fixed physics rate, like `FixedUpdate`.
+
+The lecturer's view: "Use but DO NOT rely." and "Very easy to do something. Very difficult to do something well." AI speeds up production, but you must still understand, check and design.
+
+The ghost uses a **BFS** (breadth-first search). It visits cells in rings of equal step count, so it finds a shortest path when every step costs the same. The ghost repeats it every 0.5 s. Speeds: player 4, ghost 2.5. Diagonal input is normalised. Without it, two keys give length √2 and a speed of 4 × 1.414 = 5.657.
+
+In the exam: "What does MCP do?" and "Why is a pellet an Area3D and a wall a StaticBody3D?" and "Use MDA on this game."
+Full detail: Lab W7 — Godot MCP: a 3D Pac-Man built by prompting.
+
+**Idea 12: A shader reads the depth behind a pixel**
+
+A **vertex shader** runs once per vertex. A **fragment shader** runs once per covered pixel and returns its colour. The **depth texture** stores the distance of the opaque scene at every pixel. The force-field code compares the shield with what is behind it:
+
+```
+my_z         = i.screenPos.w
+background_z = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, screenPos.xy))
+deltaDepth   = background_z - my_z
+effect       = pow(max(0, 1 - deltaDepth / _DepthEffect), _EffectPow)
+effect      += pow(max(1 - dot(i.normal, i.viewDir), 0), _EffectPow)      // border
+return fixed4(_Color.xyz, min(effect, 1))
+```
+
+- `my_z` is the depth of the shield pixel.
+- `background_z` is the depth of the surface behind it.
+- `deltaDepth` is the gap between them. A small gap gives a strong glow where the shield touches other objects.
+- Line 4 flips the gap: with `_DepthEffect = 0.5` and `_EffectPow = 2.5`, a gap of 0.1 gives 1 − 0.1 / 0.5 = 0.8 and 0.8^2.5 = 0.5724.
+- The border line is near 0 facing the camera and near 1 at the outline.
+
+Transparency needs three settings: `"Queue" = "Transparent"` (draw after the solid objects), `ZWrite Off` (do not write depth, so things behind stay visible) and `Blend SrcAlpha OneMinusSrcAlpha` (mix the new colour with the colour behind it by its alpha, the see-through amount).
+
+In the exam: ★ "Explain `background_z` and `deltaDepth`." Also "Which space is each value in?"
+Full detail: Lab W10 — Shader (force field and deform).
+
+**Idea 13: Navigation, NavMesh and A***
+
+A **NavMesh** is a map of the walkable areas. You Bake it, and blue means walkable. A **NavMeshAgent** walks on it with `agent.SetDestination(point)`. A NavMesh Link joins two parts across a gap. A higher Cost Modifier makes the agent walk round instead. **A*** is the search that finds the path. The NavMesh is the map, and A* is the search.
+
+The lab cost is `computeDistance = flatDist + heightDifference × heightCostMultiplier`, or infinity above `maxHeightDifference = 0.5`. With multiplier 2, a 0.3 step between neighbours costs 1 + 0.6 = 1.6. A* uses F = g + h: the cost so far plus the straight-line distance to the target. Dijkstra only uses the cost so far, so it spreads in all directions.
+
+In the exam: "A* versus Dijkstra?" and "NavMesh and A*: what are the differences?"
+Full detail: Lab W11 — Navigation (NavMesh and A*).
+
+**Idea 14: A behavior tree decides what the enemy does**
+
+In Unreal, a **Behavior Tree** is the AI's decision logic. A **Blackboard** is its memory. A **Selector** tries its children left to right and runs the first that succeeds. A **Sequence** runs children in order. A **Decorator** is a condition on a branch. The slime tree: ROOT, Selector, then Roaming or PursuingPlayer. Roaming runs only if SeeingPlayer "Is Not Set". PursuingPlayer runs if it "Is Set". "Observer Aborts = Self" stops the roam the moment the player is seen.
+
+For animation, a **montage** is a clip you trigger, such as an attack. A **Blend Space** is Unreal's blend tree. A **socket** is a named attach point on a bone.
+
+In the exam: "Draw and explain a behavior tree for an enemy that roams and chases."
+Full detail: Lab W12 — Unreal Animation and Simple AI (Parts I and II).
+
+**Smaller topics you should recognise**
+
+- Input Manager: a table of named axes such as "Horizontal" and "Vertical", with values from −1 to 1.
+- Local or Global toggle: handles follow the object's own axes or the world axes.
+- W5 camera and cinematic trick: the slow passage hides loading of the next area.
+- Unity, Unreal and Godot use different words for the same idea; see the vocabulary table at the end of the note.
+- Script Execution Order in W6: fixes two `Awake()` calls (Unity's function that runs when an object loads) that run in the wrong order. `Start()` is another fix.
+- Slide question in W6: randomise the seed to get a different terrain each time.
+- W10 animation: `animatedUV.x += _Time * _AnimSpeed`, with texture Wrap Mode (what a texture does past its edge) set to Repeat.
+- W10 hit effect: C# raycasts (shoots a line into the scene to find what it hits) from the mouse and sends hit points with `mat.SetVectorArray`.
+- DragDeform: a weight falls off with distance from the grabbed point, and the vertex is lerped (mixed) toward position + drag offset.
+- Shader Graph: a node-based shader editor. Only URP (Unity's Universal Render Pipeline) has it.
+- W11: re-baking with `BuildNavMesh()` rebuilds everything, so it suits a procedurally generated map.
+- W12 equipping: re-attaching the sword and shield between carrying and holding anchors.
+- W12 combat: the sword needs a collision box; HP bar Percent = Hp / OriHp, for example 75 / 100 = 0.75.
+
+### 4. How to answer the exam questions, step by step
+
+The labs have no question type of their own. Their questions arrive as three kinds.
+
+**Recipe A: "Why multiply by delta time?" (explain)**
+
+Sentence frame: "Without X, Y happens, because Z. X fixes this by ..."
+
+Model answer: "`Time.deltaTime` is the seconds since the last frame. Without it, a faster computer draws more frames and moves the object further each second. Speed times `deltaTime` gives the distance for this frame, so the speed is the same at every frame rate."
+
+**Recipe B: a small calculation**
+
+1. Write the formula from the lab.
+2. Put in the numbers.
+3. Work step by step and round at the end.
+
+Worked example (W2 wheel). The wheel has radius 0.565 and rolls 1 unit.
+
+1. Formula: degrees = distance / (2π × radius) × 360.
+2. Circumference: 2π × 0.565 = 3.55.
+3. Turns: 1 / 3.55. Then degrees: 1 / 3.55 × 360 = 101.4°.
+
+Worked example (W11 cost). Neighbours are 1 apart. The height difference is 0.4, the multiplier is 2 and the maximum is 0.5. Cost = 1 + 0.4 × 2 = 1.8. If the difference is 0.7, it is over 0.5, so the cost is infinite and the step cannot be taken.
+
+**Recipe C: "pseudo-code" or "explain a build" (write or draw)**
+
+1. Name the data (heights, block types, Blackboard keys).
+2. Write the steps in order, in plain lines.
+3. Say which engine feature does each step.
+
+Model answer, voxel chunk: "For each x, y, z in the chunk, find the rock height and the grass height from two noises with different offsets. If y is at or below the rock height, the block is rock. If y is at or below rock plus grass, it is dirt. If y is at or below rock plus grass plus 1, it is grass. Otherwise it is air. Then call `AddVoxel` for each cell."
+
+Model answer, enemy AI: "The enemy walks on a NavMesh. A behavior tree has a Selector with two branches. Roaming moves to a random reachable point, then waits. PursuingPlayer moves to the player. A decorator on the Blackboard key SeeingPlayer chooses the branch."
+
+For multiple-choice questions, look for the one line that matches the note, such as "Use but DO NOT rely."
+
+### 5. Quick check
+
+1. What does `Time.deltaTime` do in movement code?
+Answer: It makes speed independent of frame rate, because speed × deltaTime is the distance for this frame.
+
+2. What is the difference between `transform.forward` and `Vector3.forward`?
+Answer: `transform.forward` is the object's own z axis in world space. `Vector3.forward` is always (0, 0, 1).
+
+3. How do you update every instance of a prefab?
+Answer: Change the prefab and press Apply.
+
+4. Jump height 2 and g = 9.81. What launch speed does v = √(2·g·h) give?
+Answer: √(2 × 9.81 × 2) = √39.24 = 6.264.
+
+5. The platform has `timeInterval = 5`. What is t at 12 s, and which way does it move?
+Answer: 12 / 5 = 2.4, cycle count 2 (even), so t = 0.4 and it moves from start to end.
+
+6. Why does `AddVoxel` add 36 vertices and not 8?
+Answer: Each face has its own vertices, so each face has its own normal and UVs. Shared vertices would average the normals.
+
+7. Atlas 4 × 4, texture index 9, corner UV (1, 0). What is the final UV?
+Answer: Offset = (1, 2). UV = (1/4 + 1/4, 0 + 2/4) = (0.5, 0.5).
+
+8. Give the four level-building passes from W5 in order.
+Answer: Prototype, Meshing, Lighting, Polish.
+
+9. In the force-field shader, what is `deltaDepth`, and where is it smallest?
+Answer: The depth of the scene behind the pixel minus the pixel's own depth. It is smallest where the force field meets other geometry.
+
+10. What do the Selector and "Observer Aborts = Self" do?
+Answer: The Selector runs the first branch that succeeds. Observer Aborts = Self stops Roaming as soon as the key is set.
+
+### 6. Where to go next
+
+1. Read the ★ items in Lab W6 — PCG (voxel terrain) and Lab W10 — Shader (force field and deform). These two have been examined directly.
+2. Read Lab W2 — Unity Basics for the engine words, then the vocabulary table "Engine vocabulary: Unity vs Unreal vs Godot".
+3. Do the section "Labs" in `6 - MC Question Bank.md`.
+4. Go back to the lecture note each lab belongs to: transforms and meshes (Lecture 3), animation (Lecture 2), terrain and PCG (Lecture 6), shaders (Lecture 7), navigation and AI (Lecture 9).
+5. Do the "Check yourself" questions at the end of this note and cover the answers first.
+
+---
+
 ## Why the labs matter for a written exam
 
 The exam is on paper, so nobody asks you to click a menu. The labs matter for three reasons.
@@ -34,6 +360,10 @@ The decal shader (a texture projected through a proxy cube, asked in 2025-26) is
 Where a handout asks a question and gives no answer, the answer here is mine.
 
 ### Lab W2 — Unity Basics
+
+> **In plain words.** This lab builds a cannon on a plane in the Unity engine. You learn the basic pieces: objects, their parts, reusable templates and a script that moves and fires. The exam asks why movement is multiplied by delta time, what a prefab is, and how far a wheel turns.
+>
+> **Words in this part.** *GameObject* = any object in a Unity scene. *Component* = a block of data or behaviour on an object. *Transform* = the position, rotation and scale of an object. *Prefab* = a saved template; scene copies are instances. *Material* = an asset that says how a surface is shaded. *Primitive* = a built-in shape such as a Cube. *MonoBehaviour* = the base class that every Unity script extends. *Start()* = runs once before the first frame. *Update()* = runs once every frame. *Input Manager* = a table of named input axes. *`[SerializeField]`* = shows a private variable in the Inspector panel. *Rigidbody* = puts an object under physics: mass, gravity, forces. *Collider* = the invisible shape used for collision tests. *`Time.deltaTime`* = the seconds since the last frame. *`eulerAngles`* = a rotation written as three angles in degrees. *Instantiate* = copies a prefab while the game runs. *Impulse* = one instant push. *fps* = frames per second. *Space.Self* = turn about the object's own axes.
 
 **What you built.** A cannon on a plane, in a Unity project with the 3D built-in pipeline. The barrel is a Cylinder, the details are Spheres and Cubes, and the wheel rim is an imported `Torus.fbx`. The wheel is made a prefab and used on both sides. A `Cannon` script drives the cannon, spins the wheels and fires cannonballs.
 
@@ -98,6 +428,10 @@ cannonBall.GetComponent<Rigidbody>().AddForce(muzzle.forward * fireForce, ForceM
 
 ### Lab W3 — Animation
 
+> **In plain words.** This lab builds a character that idles, walks, runs and jumps, a platform on a curve and a chest that opens. The main ideas are the state machine, the blend tree and the Bezier curve. The exam asks when to use a blend tree and asks you to sample a curve.
+>
+> **Words in this part.** *Animator Controller* = a state machine asset where each state plays a clip. *Parameter* = a value the script sets and transitions read. *Transition* = an arrow between states with a condition. *Blend tree* = one state that mixes clips by parameter values. *Root motion* = movement stored inside the animation clip. *AnimationCurve* = a hand-drawn curve that remaps a value. *Animation Clip* = a set of keyframes made in Unity. *Keyframe* = a saved value at one moment in time. *Mixamo* = a website that gives rigged characters and animations. *Rigged* = has a skeleton that can be animated. *Dot product* = a number showing how much two directions agree. *Quadratic Bezier* = a curve defined by three points P0, P1, P2. *t* = a number from 0 to 1 along the curve. *Ping-pong* = go to the end, then back. *`FixedUpdate`* = runs at a fixed step, used for physics. *`Rigidbody.MovePosition`* = moves a physics object so physics knows. *Easing* = making motion start or stop gently. *g* = gravity, 9.81. *h* = jump height.
+
 **What you built.** An action-RPG demo in Unity: a Mixamo-rigged character ("Link") that idles, walks, runs, strafes, jumps and slashes through an Animator Controller; a platform that moves along a Bezier curve; a treasure chest opened by an Animation Clip.
 
 **Concepts and engine terms**
@@ -127,6 +461,10 @@ cannonBall.GetComponent<Rigidbody>().AddForce(muzzle.forward * fireForce, ForceM
 
 ### Lab W4 — Terrain Lab
 
+> **In plain words.** You sculpt a ground by hand with brushes, paint textures on it, then add trees and grass. This gives full control but takes time. The exam compares this with generating terrain by rules.
+>
+> **Words in this part.** *Terrain* = a Unity ground object you edit with brushes. *Brush* = a tool that changes the ground where you paint. *Terrain Layer* = a ground texture painted onto the terrain. *Paint Trees, Paint Details* = tools to brush trees and grass. *Asset Store* = an online shop for Unity assets. *Procedural* = made by rules in code, not by hand. *Noise* = smooth random numbers used to make heights. *Asset* = any file used in a project. *Texture* = an image drawn on a surface.
+
 **What you built.** A hand-sculpted Unity Terrain using two Asset Store packs: heights painted with a brush, ground textures painted as layers, then trees and grass. Slides 23 to 28 repeat the W3 treasure chest.
 
 **Concepts and engine terms**
@@ -143,6 +481,10 @@ cannonBall.GetComponent<Rigidbody>().AddForce(muzzle.forward * fireForce, ForceM
 **Exam-style question.** *Hand-made or procedural terrain?* Painting gives full control but costs time per area and gives one fixed world. Noise-based generation (W6) gives endless terrain from a few parameters with less direct control.
 
 ### Lab W5 — Unreal Level Prototyping
+
+> **In plain words.** You build a dungeon from plain blocks in Unreal, split it into parts that load when you reach a door, then light it. Blocks are cheap to change, so you test the layout early. The exam asks why to prototype first and how to avoid loading screens.
+>
+> **Words in this part.** *Unreal* = a game engine made by Epic Games. *Actor* = any object in Unreal that can be interacted with. *Pawn* = an Actor that a player or AI can control. *GameMode* = the object that sets the rules of the game. *Default Pawn Class* = the setting that picks the starting character. *Blueprint* = node-based scripting and a reusable class. *Compile* = turn a Blueprint into a form the engine runs. *CubeGrid* = a tool that builds a level from grid cells. *Prototype pass* = the rough first stage made of plain blocks. *Meshing pass* = replace blocks with real art shapes. *Sublevel* = a part of the level loaded on demand. *Persistent Level* = the part that is always loaded. *Box Collision* = a box-shaped area that detects overlap. *Overlap* = two shapes touching or crossing. *Post Process Volume* = a region where screen effects apply. *Exposure Compensation* = a setting that makes the picture brighter or darker. *Emissive* = a material that glows. *Directional Light* = a light like the sun. *ExponentialHeightFog* = fog that is thicker near the ground. *Volumetric Fog* = fog that shows light beams (god rays).
 
 **What you built.** In Unreal 5.6: swapped the player character through the GameMode, blocked out a dungeon with CubeGrid, split rooms into sublevels that load at a door, and lit the dungeon.
 
@@ -172,6 +514,10 @@ cannonBall.GetComponent<Rigidbody>().AddForce(muzzle.forward * fireForce, ForceM
 2. *How can a large level avoid loading screens?* Split it into sublevels, load the next one when the player enters a trigger, unload the one behind, and hide the wait in a corridor.
 
 ### Lab W6 — PCG (voxel terrain)
+
+> **In plain words.** PCG means procedural content generation: the computer makes the world from rules. You build a Minecraft-like terrain from cubes, chunks, noise and a texture atlas. The exam has asked for the pseudo-code of this loop, so know it well.
+>
+> **Words in this part.** *PCG* = procedural content generation, making content by rules. *Voxel* = a 3D point drawn as a unit cube. *Mesh* = a 3D shape made of corner points and triangles. *`m.vertices`* = the list of corner points of the mesh. *`m.triangles`* = the list that joins corners into triangles. *`m.uv`* = the list of texture positions for each corner. *UV* = a position on a texture, from 0 to 1. *Normal* = the direction a surface faces, used for light. *`RecalculateNormals()`* = a function that works out normals again. *Chunk* = a block of voxels built as one mesh. *Block type* = a record with the texture indices of top, bottom and sides. *Data-driven* = behaviour set by data tables, not code changes. *Texture atlas* = one image holding many small tiles. *Perlin noise* = smooth random numbers with no sudden jumps. *Amplitude* = how tall the noise waves are. *Frequency* = how fast the noise changes across space. *Seed* = a start number that picks one fixed random result. *Octave* = one layer of noise added on top. *Persistence* = how much each octave's height shrinks. *Lacunarity* = how much each octave's frequency grows. *Offset* = a shift that reads another part of the noise. *`AddVoxel`* = the helper that adds one cube to the mesh. *Air* = an empty block, type −1. *`Awake()`* = a Unity function that runs when an object loads. *Script Execution Order* = a setting that picks which script runs first. *`floor`* = round down to a whole number. *`%`* = the remainder after division. *Prefab* = a saved template object.
 
 **What you built.** "A very simple Minecraft terrain generator": a cube mesh built in code, chunks of 10 × 10 × 10 voxels around the player, block types textured from a 4 × 4 atlas, heights from layered Perlin noise, and tree prefabs.
 
@@ -215,6 +561,10 @@ GenerateBlocks():                                        // one chunk
 2. ★ *How to place trees naturally?* A separate noise against a random threshold, plus random model, scale and rotation.
 
 ### Lab W7 — Godot MCP: a 3D Pac-Man built by prompting
+
+> **In plain words.** You use an AI assistant to build a 3D Pac-Man in the Godot engine by typing prompts. You learn Godot's building blocks, a search that makes the ghost chase you, and the lecturer's view: use AI, but do not rely on it. The exam asks what MCP does and why the pellet and the wall use different body types.
+>
+> **Words in this part.** *Godot* = a free game engine built from nodes. *MCP* = Model Context Protocol, a standard for AI to call tools. *Client* = the side that asks for tools (Cline). *Server* = the side that offers tools (the Godot bridge). *Cline* = a VS Code extension that is the AI assistant. *Prompt* = the text you type to tell the AI what to do. *Node* = Godot's building block. *Scene tree* = the tree that nodes form. *Scene (`.tscn`)* = a saved node tree that can be reused. *MeshInstance3D* = a node that draws a mesh. *StaticBody3D* = a solid body that does not move. *CollisionShape3D* = the shape that gives a body its collision area. *CharacterBody3D* = a body moved by code. *`move_and_slide()`* = moves a body and slides along obstacles. *Area3D* = a trigger volume that detects but does not block. *`body_entered`* = the event that fires when a body enters an area. *Signal* = an event that a node sends. *Group* = a tag that you give to nodes. *`_physics_process(delta)`* = runs at the fixed physics rate. *delta* = the time of one step. *CanvasLayer* = a layer for UI drawn over the 3D view. *BFS* = breadth-first search, a way to find a shortest path. *Queue* = a list where the first item added leaves first. *Normalised* = changed to a length of exactly 1. *Finite state machine* = a set of states with rules to switch between them. *MDA* = Mechanics, Dynamics, Aesthetics, a design framework.
 
 **What you built.** Lab 0 connects an AI coding assistant to the Godot editor and proves the link with a red cube. The main lab builds a 3D Pac-Man in ten prompts: a 13 × 13 maze, a yellow player, white pellets, one pink ghost, win and lose rules, a timer and end screens.
 
@@ -288,6 +638,10 @@ every 0.5 s:
 
 ### Lab W10 — Shader (force field and deform)
 
+> **In plain words.** A shader is a small program that runs on the graphics card. You write a force field that glows where it touches other objects, by comparing its depth with the depth of the scene behind it. The exam has asked what `background_z` and `deltaDepth` mean.
+>
+> **Words in this part.** *Shader* = a small program that decides how pixels or vertices look. *URP* = Universal Render Pipeline, one of Unity's drawing systems. *Vertex shader* = runs once per corner point of a mesh. *Fragment shader* = runs once per pixel covered by a shape. *`appdata`* = the struct of data going into the vertex shader. *`v2f`* = the struct passed from vertex shader to fragment shader. *Struct* = a group of named values. *Clip space* = the space after the projection matrix is applied. *Depth texture* = an image storing the distance of the scene at each pixel. *`_CameraDepthTexture`* = Unity's name for that depth image. *Eye depth* = the distance in front of the camera. *`LinearEyeDepth`* = turns a raw depth value into a real distance. *`my_z`* = the depth of the shield pixel. *`background_z`* = the depth of the opaque surface behind it. *`deltaDepth`* = background depth minus the shield depth. *`pow`* = raise a number to a power. *`dot`* = dot product, how much two directions agree. *`viewDir`* = the direction from the surface to the camera. *Queue* = the order in which objects are drawn. *ZWrite* = whether the object writes its depth. *Blend* = how a new colour mixes with the colour behind. *Alpha* = how see-through a colour is. *Wrap Mode* = how a texture repeats past its edge. *Raycast* = a line shot into the scene to find what it hits. *Shader Graph* = a node-based editor for shaders. *Lerp* = mix two values by an amount.
+
 **What you built.** In a URP project: a hand-written "ForceField" shader on a sphere that glows where it touches other objects and at its outline, is see-through, scrolls a texture and shows click hits. Then a "DragDeform" vertex effect in Shader Graph.
 
 **Concepts and engine terms**
@@ -336,6 +690,10 @@ camera o--------->|shield pixel            |wall behind
 
 ### Lab W11 — Navigation (NavMesh and A*)
 
+> **In plain words.** A NavMesh is a map of where a character may walk. You bake one, make an agent walk to a click, then write A*, a search that finds a cheap path. The exam asks how A* differs from Dijkstra and from the NavMesh.
+>
+> **Words in this part.** *NavMesh* = a map of the walkable areas. *Bake* = build the NavMesh from the scene. *NavMeshAgent* = a character that walks on the NavMesh. *`SetDestination`* = tells the agent where to walk. *Radius* = how wide the agent is. *Step Height* = the highest step the agent can climb. *Max Slope* = the steepest slope the agent can walk up. *NavMesh Link* = joins two walkable parts across a gap. *Cost Modifier* = a number that makes a link more or less costly. *NavMeshObstacle* = a moving blocker that agents avoid. *Raycast* = a line from the camera through the mouse into the scene. *A\** = a path search that uses a guess of the remaining cost. *Dijkstra* = a path search that uses only the cost so far. *Heuristic* = a quick guess of the cost left to the goal. *g* = the cost from the start to this node. *h* = the guessed cost from this node to the goal. *F = g + h* = the score A* uses to pick the next node. *Open set* = the list of nodes waiting to be checked. *Node* = one point in the search. *`BuildNavMesh()`* = a function that rebuilds the whole NavMesh. *Procedural* = made by rules in code.
+
 **What you built.** A cube maze with a baked NavMesh, an agent that walks to where you click, staircases, a gap bridged by a NavMesh Link and a moving obstacle. Then a 10 × 10 grid of pillars with a hand-written A*.
 
 **Concepts and engine terms**
@@ -369,6 +727,10 @@ camera o--------->|shield pixel            |wall behind
 2. *"NavMesh, A*: what are their differences? Can we mix them together?"* (slide 47). The NavMesh is the map. A* is the search. L9 slide 86: "There are multiple ways to apply A* on it".
 
 ### Lab W12 — Unreal Animation and Simple AI (Parts I and II)
+
+> **In plain words.** You animate a character in Unreal with a blend space and a state machine. Then you build a slime enemy whose behavior tree roams until it sees the player and then chases. The exam asks you to draw and explain a behavior tree and to describe how a character attacks while walking.
+>
+> **Words in this part.** *Blend Space* = Unreal's blend tree, mixing clips by input values. *Animation Blueprint* = the asset that decides which pose a character shows. *EventGraph* = the part that computes variables each frame. *AnimGraph* = the part that outputs the final pose. *State machine* = outputs one pose at a time and switches on rules. *Montage* = a clip you trigger, such as an attack. *Slot* = a place in the AnimGraph where a montage plays. *Layered blend per bone* = mixes a pose onto chosen bones only. *Socket* = a named attach point on a bone. *Behavior Tree* = the AI's decision logic. *Blackboard* = the AI's memory, a set of named keys. *Selector* = tries children left to right and runs the first that succeeds. *Sequence* = runs its children in order. *Decorator* = a condition on a branch. *Observer Aborts* = stops a branch when its condition changes. *AI Controller* = the object that runs the behavior tree. *Nav Mesh Bounds Volume* = a box that marks where a NavMesh is built. *AI Move To* = a task that walks the AI to a target. *Event Tick* = an Unreal event that runs every frame. *Max Walk Speed* = the top walking speed of a character. *HP* = hit points, the health of a character. *Mixamo* = a website that gives rigged characters and animations. *Velocity* = the speed and direction of movement. *Dot product* = a number showing how much two directions agree.
 
 **What you built.** Part I (Unreal 5.8.1): imported the Mixamo "Link", made a 2D Blend Space and an Animation Blueprint, and added run on Left Shift. Part II: each step is done by hand or by a prompt to Cline, which drives the Unreal editor through an MCP plugin. Steps: jump state machine, sword and shield on bone sockets, an armed animation set, an upper-body slash and combo, then a slime enemy with a behavior tree, damage, an HP bar and respawn.
 

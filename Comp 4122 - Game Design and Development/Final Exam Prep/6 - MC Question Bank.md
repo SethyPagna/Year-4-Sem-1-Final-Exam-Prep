@@ -2,6 +2,7 @@
 
 > 188 multiple-choice questions, grouped by lecture, each with the answer and a one-line reason.
 > Section A of the 2025-26 paper was 10 multiple-choice questions worth 20% (2 marks each). The multiple-choice pages of the past papers were not released, so these questions are predictions. They are built from what the slides define, compare or count, and from the "Question" slides the lecturer put in his lectures.
+> **New to a word or a symbol?** Look it up in `0b - Glossary.md`. For the maths basics, read `0a - Basics From Zero.md`.
 
 **How to use this file.** Read a lecture note, then do that lecture's set here with the answers covered. Mark yourself. Under 80%: reread the parts of the note you missed and redo the set the next day. In the last two days, do the whole bank once from top to bottom.
 

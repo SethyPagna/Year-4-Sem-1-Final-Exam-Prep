@@ -2,6 +2,7 @@
 
 > **Built from:** the three past papers in the course folder. Questions are restated in my own words with the original numbers. Every calculation was checked with Python (numpy).
 > **How to use:** cover the solution, try the question on paper, then compare line by line. The rendering-pipeline question appears in all three papers with the same structure, so do all three until the steps are automatic.
+> **New to a word or a symbol?** Look it up in `0b - Glossary.md`. For the maths basics, read `0a - Basics From Zero.md`.
 
 **What is missing from the scans.** The MCQ pages of 2024-25 and 2025-26 and all figure pages were removed from the released papers ("some pages may be intentionally omitted"). Where a question depends on a missing figure, the solution states the assumption.
 

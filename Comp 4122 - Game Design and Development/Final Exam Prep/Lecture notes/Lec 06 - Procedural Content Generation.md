@@ -5,6 +5,432 @@
 
 ---
 
+## Easy lesson — read this first
+
+> **How to use this note.** Read this easy lesson first (about 20 to 30 minutes). It explains the whole lecture in simple words. Then read the detailed Parts below it. If a word is new, look it up in `0b - Glossary.md`. If the maths is new, read `0a - Basics From Zero.md` first.
+
+### 1. The big picture
+
+A game world can be huge. No artist can build every hill, tree and room by hand. So we write a program that builds the content for us. This is called **PCG (procedural content generation)**: making content (data) with an algorithm instead of by hand. An algorithm is a list of steps a computer follows.
+
+Think of a baker who has one recipe and makes 1,000 loaves. Each loaf is a little different, but the recipe is the same. In PCG the recipe is your code, and the loaves are hills, trees, roads or dungeons.
+
+The exam asks you to write **pseudo-code** and explain it. Pseudo-code is a plan written like code, but not for a real computer. It is for a human reader. You do not need exact spelling. You need clear steps and short comments.
+
+```
+PCG
+ ├─ build SHAPES by code ── mesh (vertices, triangles, normals, UVs)
+ │      ├─ road along a curve
+ │      └─ voxel cubes ── chunks ── texture atlas
+ ├─ make natural HEIGHTS ── noise (random → value noise → Perlin)
+ │      └─ layers: frequency, amplitude, seed, octaves, persistence, lacunarity
+ │             └─ used for: terrain, dirt and grass layers, trees
+ ├─ smooth 3D shapes ── marching cubes (caves)
+ └─ make STRUCTURE ── Wave Function Collapse, grammars, L-systems
+        (and AIGC is NOT PCG)
+```
+
+### 2. What you need before you start
+
+- Game and 3D words (mesh, vertex, triangle, normal, texture): read `0a - Basics From Zero.md`, sections 1 and 12.
+- Coordinates (x, y, z) and vectors: sections 2 and 3.
+- Cross product (used for the road's "sideways" direction): section 6.
+- Lerp, which means mixing two values: section 9.
+- How to read pseudo-code, loops and `if`: section 11.
+
+### 3. The ideas, one at a time
+
+**Idea 1: Pseudo-code is a recipe, and you can read it**
+
+Most students fear code. Pseudo-code is easier. It has only a few parts, and you can read them in plain words.
+
+- `for x = 0 to 15:` means "do the lines under me 16 times. First x is 0, then 1, then 2, up to 15." This is a **loop**.
+- A loop inside a loop means "for each x, do all the z values". Three loops visit every cell of a 3D box.
+- `if a: ... else if b: ... else: ...` means "check a first. If it is false, check b. If both are false, do the last line."
+- `//` starts a **comment**. A comment is a note for the reader. The computer ignores it.
+- `x = 5` means "store 5 in the box named x". It does not mean "x equals 5" as in maths.
+- `AddVoxel(x, y, z, "rock")` is a **function call**: run the helper named AddVoxel. You may assume helpers exist if the question says so.
+
+In the exam: "Write pseudo-code that does X, then explain it." You write clean lines with comments, plus four or five sentences of text.
+Full detail: Part 9 and "How this gets examined" below.
+
+**Idea 2: A mesh is four lists, and winding order**
+
+A 3D surface in a game is a **mesh**. A mesh is built from tiny flat triangles. You store it as four lists. The official words are:
+
+- **Vertex** (plural vertices): a corner point with a position. `vertices[i]` is the position of point number i.
+- **Triangle list**: whole numbers, three per triangle. Each number says "use vertex number i". The numbers are called indices.
+- **UV**: two numbers from 0 to 1 for each vertex. They say which spot of a picture (a texture) this vertex shows.
+- **Normal**: an arrow of length 1 that points straight out of the surface. Lighting needs it.
+
+The lists run in parallel. Item 5 of each list belongs to vertex 5. So one vertex has only one normal and one UV.
+
+Tiny example, a square (a **quad**) made of two triangles:
+
+```
+vertices  = [ (0,0,0), (0,1,0), (1,1,0), (1,0,0) ]
+uv        = [ (0,0),   (0,1),   (1,1),   (1,0)   ]
+triangles = [ 0,1,2,   0,2,3 ]
+```
+
+Read `triangles` as: triangle 1 uses vertices 0, 1, 2. Triangle 2 uses vertices 0, 2, 3.
+
+A triangle also has a front and a back. The computer decides by the order you list its three corners. The official word is **winding order**. In Unity (a game engine), clockwise (as the viewer sees it) is the front. Bottom-left, top-left, top-right goes round like a clock, so it is front-facing. A triangle listed the other way is not drawn from the front (back-face culling). If the exam says "counter-clockwise", swap the last two indices of each triangle.
+
+In the exam: "Give the vertices and triangles of this shape, clockwise."
+Full detail: Part 2 below (sections 2.1 and 2.2).
+
+**Idea 3: A road is a strip of quads along a curve, with UV by distance**
+
+A curve is only a line. A road needs width. So we put two vertices at each point of the curve, one on the left and one on the right. Neighbouring pairs form a quad.
+
+To find "left" and "right" we need three directions:
+
+- **Tangent**: the direction you travel along the curve. It is the arrow along the road.
+- **Normal**: the up direction of the road surface. For a flat road it is (0, 1, 0).
+- **Binormal**: the sideways direction. The official formula is `binormal = normal × tangent`. The sign × is the cross product. It gives an arrow at right angles to both inputs.
+
+Then: `left = p − w·binormal` and `right = p + w·binormal`. Here p is a point on the centre line, and w is half the road width.
+
+Tiny example from the note: normal = (0, 1, 0) and tangent = (0, 0, 1).
+
+```
+binormal = normal × tangent
+         = (1·1 − 0·0,  0·0 − 0·1,  0·0 − 1·0)
+         = (1, 0, 0)
+```
+
+With p₀ = (0, 0, 0) and w = 1: v0 = (−1, 0, 0) and v1 = (1, 0, 0).
+
+Along a Bezier curve (a smooth curve given by control points), take many sample points (t = 0, a small step, up to 1). At each sample find the tangent, the binormal, then the left and right vertices. Join neighbours with two triangles each. Neighbouring quads share two vertices, so n samples give 2n vertices and 2(n − 1) triangles.
+
+If every quad used v from 0 to 1, long quads would stretch the texture. So we use **UV by distance**: `v = cumulative distance × ratio`. "Cumulative distance" is the total length walked so far. Slide example: segments of length 1.1 and ratio 0.5 give v = 0, 0.55, 1.1, 1.65.
+
+In the exam: "Give the four vertices of one road segment", "give the UVs along the road", or "how many vertices and triangles for n samples?" Full steps are in section 4 below.
+Full detail: Part 2 below (sections 2.2 to 2.4).
+
+**Idea 4: Voxels, and why a cube needs 24 vertices**
+
+A **voxel** is one cell of a 3D grid. We draw it as a cube. This is how Minecraft (a block-building game) works.
+
+A cube has 8 corners. But it needs **24 vertices** for flat lighting. Why? A vertex holds one normal. Each corner touches three faces, and each face needs its own normal. So each corner must be split into three vertices: 8 × 3 = 24.
+
+If you build the cube with only 8 shared vertices, Unity averages the three face normals at each corner. The corner (1, 1, 1) gets (0.577, 0.577, 0.577). This points in no face's direction. Lighting is then blended across the face. The cube looks like a soft blob. This is the "strange lighting" picture in the exam.
+
+The fix: do not share vertices between faces. Give each face its own 4 vertices (24 in total).
+
+Tiny example from the note: `cube.ply` (a saved 3D model file; flat shading) has 24 vertices. `cube_smooth.ply` has 14. `cube_smooth_no_uv.ply` has 8. With smooth normals, only UVs force copies. Remove the UVs and 8 corners are enough.
+
+In the exam: "The cube's lighting looks wrong. Why, and how do you fix it?"
+Full detail: Part 3 below (sections 3.2 and 3.3).
+
+**Idea 5: The lab's voxel code, line by line**
+
+The lab stores one cube as fixed data: 8 corner positions `verts`, and for each of 6 faces, 6 corner numbers `tris` (two triangles). Then `AddVoxel` turns it into mesh lists. This is the key code:
+
+```
+void AddVoxel(Vector3 pos):
+    for f = 0 .. 5:                               // each face
+        for i = 0 .. 5:                           // each of its 6 triangle corners
+            vertIdx = Voxel.tris[f, i]            // which of the 8 cube corners
+            verts.Add(Voxel.verts[vertIdx] + pos) // a NEW vertex, moved to the voxel's place
+            uvs.Add(Voxel.uvs[i])                 // UV for this corner of the face
+            tris.Add(verts.Count - 1)             // the triangle list just counts 0,1,2,3,...
+```
+
+Read it in plain words. The function takes `pos`, the place for the cube. The loops visit 6 faces and 6 triangle corners of each. `vertIdx` looks up one of the 8 stored corners. `verts.Add(... + pos)` makes a new vertex moved by `pos`. `uvs.Add` adds its UV. `tris.Add(verts.Count - 1)` adds the number of the vertex just made (`Count - 1` is the last item).
+
+Nothing is shared. One voxel adds 6 × 6 = **36 vertices**. That is why `RecalculateNormals()` (a Unity function that rebuilds every normal from the triangles) then gives correct flat normals.
+
+In the exam: "Explain what AddVoxel does", or you use it as an assumed helper.
+Full detail: Part 3 below (section 3.4).
+
+**Idea 6: Texture atlas and UV arithmetic**
+
+Loading many textures is slow. So we put many small pictures into one big picture. This is a **texture atlas**. In 2D games it is called a sprite sheet. The lab's atlas is 4×4 tiles. Tiles are numbered from the bottom-left, left to right, then upward. Rock is 4, dirt is 13, grass top is 11, grass side is 14.
+
+To point a face at a tile:
+
+```
+atlasSize     = 4
+textureOffset = ( textureIdx % atlasSize ,  textureIdx / atlasSize )
+uv            = Voxel.uvs[i] / atlasSize  +  textureOffset / atlasSize
+```
+
+In plain words: `%` is the remainder after division. It gives the **column**. `/` here is whole-number division (drop the decimals). It gives the **row**. Then shrink the face's UV by 4 and shift it by the column and row, also divided by 4.
+
+Tiny example from the note, grass side, index 14: column = 14 % 4 = 2. Row = 14 / 4 = 3. Corner (0,0) goes to (0/4 + 2/4, 0/4 + 3/4) = (0.50, 0.75). Corner (1,1) goes to (0.75, 1.00).
+
+Block types are data: each block has a top, bottom and side tile number. Face 2 is the top, face 3 is the bottom, and the other four faces are the sides. A grass block uses top 11, bottom 13, side 14.
+
+In the exam: "Give the UVs of this vertex from the atlas."
+Full detail: Part 4 below (sections 4.1 and 4.2).
+
+**Idea 7: Chunks: the world in boxes**
+
+The world is split: **World → Chunks → Voxels**. A **chunk** is a box of voxels (10×10×10 in the lab) with one mesh. Chunks are created only near the player. Changing one block rebuilds one chunk only.
+
+To find the player's chunk, divide the position by the chunk size, then use floor. Floor means round down. Tiny example from the note: player at (23.4, 7.2, −3.5) and chunkSize 10. Divide: (2.34, 0.72, −0.35). Floor: chunk (2, 0, −1). Note that −0.35 floors to −1, not 0. The chunk's world position is (20, 0, −10).
+
+In the exam: "Which chunk is the player in?" or "why use chunks?"
+Full detail: Part 4 below (section 4.3).
+
+**Idea 8: Random is not smooth. Value noise and Perlin noise**
+
+To make terrain we need a function: give it x and z, get back a height. If we use plain random numbers, every point is independent. The terrain is a field of spikes. This is **white noise** (like TV static).
+
+We need **coherent noise**: it looks random, but nearby points give nearby values. Two kinds:
+
+- **Value noise**: put a random *height* on each point of a coarse grid. Between the points, mix the four corner values with **bilinear interpolation**. That means a lerp along x twice, then a lerp along y once.
+- **Perlin noise**: put a random *arrow* (a **gradient vector**) on each grid point. For each corner, take the arrow from the corner to your point, and do a dot product (multiply matching parts and add) with the corner's arrow. Then mix the four results. Hills form between grid points, which hides the grid.
+
+The note's name for the answer to "which noise is used for terrain in class?" is **Perlin noise**.
+
+Tiny example, bilinear: corner values 2, 6, 4, 10 with tx = 0.25 and ty = 0.5. R1 = 0.75·2 + 0.25·6 = 3.0. R2 = 0.75·4 + 0.25·10 = 5.5. P = 0.5·3.0 + 0.5·5.5 = 4.25.
+
+On a whole-number grid point Perlin noise is 0, so always multiply the coordinate by a small frequency such as 0.05. The result lies between −1 and 1. To map it into 0..1, multiply by 0.5 and add 0.5.
+
+Value noise still looks blocky. A curve called **smoothstep**, `3t² − 2t³`, softens the creases.
+
+In the exam: "Name the noise" (answer Perlin noise, 1 mark), or "why not use random numbers?" The Perlin code on slide 34 is low priority.
+Full detail: Part 5 and Part 6 below.
+
+**Idea 9: Tuning noise: frequency, amplitude, seed**
+
+Raw noise gives values 0 to 1 with bumps of one size. Three knobs change that:
+
+```
+value = amplitude · noise(frequency · coordinate + seed)
+```
+
+- **Frequency** multiplies the input. Higher means bumps closer together.
+- **Amplitude** multiplies the output. Higher means taller terrain.
+- **Seed** is added to the input. The same seed gives the same world. A new seed gives a new world.
+
+Tiny example: lab values frequency 0.05 and amplitude 10. Hills are about 20 blocks wide (1 / 0.05 = 20), and heights go up to 10.
+
+In the exam: "What do frequency and amplitude do?" One mark each.
+Full detail: Part 7 below (section 7.1).
+
+**Idea 10: Stacking layers: octaves, persistence, lacunarity**
+
+Real mountains have big shapes with small bumps on them. So we add several layers of noise. Each layer is an **octave**. For each next layer:
+
+- **Persistence** is what the amplitude is multiplied by (usually 0.5, so each layer is weaker).
+- **Lacunarity** is what the frequency is multiplied by (usually 2, so each layer is finer).
+
+Memory hook: "**P**ersistence is about **p**ower (height). **L**acunarity is about **l**ines getting closer."
+
+This is the key code, line by line:
+
+```
+for (int i = 0; i < octaveCount; i++)
+{
+    value += _amplitude * Mathf.PerlinNoise(x * _frequency + seedLoc.x, y * _frequency + seedLoc.y);
+    _amplitude *= persistence;      // next layer is weaker
+    _frequency *= lacunarity;       // next layer is finer
+}
+```
+
+Read it as: repeat once per octave. Add one noise sample, scaled by the current amplitude, to `value`. Then multiply the amplitude by persistence and the frequency by lacunarity. `+=` means "add to". `*=` means "multiply by".
+
+Tiny example from the note: amplitude 10, persistence 0.5, lacunarity 2, 3 octaves, samples 0.6, 0.4, 0.8. Octave 1: 10 · 0.6 = 6.0. Octave 2: 5 · 0.4 = 2.0. Octave 3: 2.5 · 0.8 = 2.0. Total 10.0. The largest possible value is 10 + 5 + 2.5 = 17.5.
+
+In the exam: "Explain octaves, persistence and lacunarity", or "list each octave's amplitude and frequency".
+Full detail: Part 7 below (section 7.2).
+
+**Idea 11: The exam code: rock, dirt and grass, and trees**
+
+This is the most likely long question. The plan: for each column (x, z), get a rock height and a dirt thickness from two noise lookups. Then for each y, compare y with the heights.
+
+```
+for x = 0 to SIZE-1:
+    for z = 0 to SIZE-1:
+        rockTop = 8 * Noise(x * FREQ,       z * FREQ)
+        dirt    = 4 * Noise(x * FREQ + 100, z * FREQ + 100)
+        for y = 0 to SIZE-1:
+            if      y <= rockTop:             AddVoxel(x, y, z, "rock")
+            else if y <= rockTop + dirt:      AddVoxel(x, y, z, "dirt")
+            else if y <= rockTop + dirt + 1:  AddVoxel(x, y, z, "grass")
+```
+
+Line by line: the two outer loops visit every column. `rockTop` comes from noise on x and z only, because height belongs to a column, not to a voxel. `dirt` uses a `+ 100` offset to read a different part of the noise, so it is not a copy of the rock. The inner loop visits each y. Up to `rockTop` is rock. Above that, up to `rockTop + dirt`, is dirt. The next one block (`+ 1`) is grass. Higher is air (empty space), so add nothing. Use world position, not local position, so neighbouring chunks join up.
+
+Trees: use a third noise map (another offset) as a **density map**. Place a tree on a grass block if `density > Random(0.75, 1.0)`. The smooth noise makes forests and clearings. The random threshold makes the edges soft. Give each tree a random scale and rotation. Tiny example: density 0.85 gives a chance of (0.85 − 0.75) / (1 − 0.75) = 0.4, which is 40 %.
+
+In the exam: 8 marks for the chunk, 2 marks for trees, 2 marks for "make the trees natural".
+Full detail: Part 8 (section 8.2), Part 9, and Model answers 2, 3 and 4 below.
+
+**Idea 12: Smooth terrain coloured by height**
+
+The second exam style: a flat grid of 126×126 vertices. Loop over every vertex. Get a noise value n from 0 to 1. Move the vertex up by `n * MAX_H`. Then choose a colour by thresholds: n below 0.25 is sand, below 0.55 grass, below 0.80 rock, otherwise ice. Check from the note: MAX_H = 20 and n = 0.90 give height 18, ice.
+
+Here shared vertices are wanted. Averaged normals make hills look smooth. This is the opposite of the cube.
+
+In the exam: 8 marks. Write the loop, noise with a frequency, move, thresholds and a text explanation.
+Full detail: Part 14 (the hand-made version) and Model answer 6 below.
+
+**Idea 13: Marching cubes: smooth shapes and caves**
+
+Voxels are blocky. A height map has one height per (x, z), so it can never have a cave. The fix is a **density** value at every grid corner. The sign of the density says inside the ground or outside. The **isovalue** (surface level) is the density that counts as the surface, usually 0. This gives a 3D density field.
+
+**Marching cubes** visits every cube of the grid. It checks which of the 8 corners are inside. Each pattern maps, via a lookup table (a stored list you read by number), to a few triangles. If all 8 corners are on the same side, the cube makes no triangles.
+
+To place a vertex on an edge, use **inverse LERP**: `t = (value − a) / (b − a)`. Here a and b are the densities at the two ends, and value is the surface level.
+
+Tiny example from the note: densities −2 and 3, level 0. t = (0 − (−2)) / (3 − (−2)) = 2 / 5 = 0.4. The surface is 40 % along the edge.
+
+The note's density code starts with `voxel.density = -voxel.position.y;` (flat ground at y = 0). Then it adds layers of 3D noise.
+
+In the exam: "How would you make smooth terrain with caves?" Or an inverse LERP calculation.
+Full detail: Part 10 below.
+
+**Idea 14: Wave Function Collapse (WFC)**
+
+WFC fills a grid with tiles so that neighbours always fit. Think of a sudoku: each cell has a list of possible values, and placing one value removes options from the others.
+
+- **States** are the tiles you can use. **Cells** are the grid slots. **Potential states** are the tiles that can still go in a cell.
+- Step 1: pick a cell and choose one of its states at random.
+- Step 2: update the neighbours. Remove tiles that no longer fit. If a neighbour changed, check its neighbours too.
+- Step 3: pick the cell with the fewest potential states next.
+- Step 4: repeat until all cells are filled.
+
+Tiny example from the note: four cells with F (forest), G (grass), B (beach), S (sea). Collapse cell 3 to S. Then cell 2 allows only {B, S}, and cell 4 allows only {B, S}. Pick cell 2 and choose B, and so on. The result is G B S S.
+
+In the exam: usually a short question: "which cell next, and why?" (the one with the fewest options, because it is closest to a dead end).
+Full detail: Part 11 below.
+
+**Idea 15: Grammars and L-systems**
+
+A **grammar** is a set of replacement rules. `:=` means "replace with" and `|` means "or". A symbol with a rule is replaced again and again until only final symbols remain. The note's dungeon grammar:
+
+```
+<Dungeon>  := Entrance <Rooms> <Boss> <Treasure>
+<Rooms>    := <Room> | <Room> <Rooms>
+<Room>     := Enemy | Shop | Trap | Ambush
+<Treasure> := Rare | Gold | null
+<Boss>     := Dragon | Giant | null
+```
+
+`<Rooms>` refers to itself, so the dungeon can be any length. The grammar fixes the order (entrance first, at least one room). Only the details are random. Tiny example: "Entrance Dragon Gold" is not valid, because there is no room. "Entrance Shop" is valid.
+
+**Graph rewriting** is the same idea, but a node is replaced by a small graph, so the dungeon can branch.
+
+An **L-system** is a grammar where every symbol is rewritten in each step. The final string is read as drawing commands. It makes plants. Rule `F := F[+F]F[−F]F` turns 1 F into 5 F's, then 25.
+
+In the exam: "Generate a dungeon", or "name a technique for vegetation".
+Full detail: Part 12 and Part 13 below.
+
+**Idea 16: PCG is not AIGC**
+
+**AIGC** means content made by a model that learned from data. **PCG** is an algorithm designed by a technical artist. The slide says: "AI-generated content is NOT PCG". PCG can run on a personal computer and can be interactive. AIGC is generally more expensive.
+
+In the exam: multiple choice, as in Check yourself question 1 in the note.
+Full detail: Part 13 below (section 13.2).
+
+**Smaller topics you should recognise**
+
+- Where PCG is used (Part 1): vegetation, texture and terrain, dungeon, city. Memory hook: VTDC. *Tiny Glade* builds walls around what the player drags.
+- A curve is not enough for a roller coaster loop (Part 2.5): on a loop the tangent can point straight up, and up × tangent is zero.
+- Script execution order (Part 4.3): `Awake` runs before `Start` (both are Unity set-up functions), so a chunk that needs the generator must wait for `Start`.
+- Hydraulic erosion (Part 8): simulate water particles that carve terrain. Plain noise cannot make branching valleys.
+- Lab closing questions (Part 9.4): random seed gives a new terrain; change `blocks[x, y, z]` and rebuild the chunk to edit.
+- Modules (Part 11): hand-made building pieces that WFC places.
+- Graph rewriting layout (Part 12.3): scatter rooms, pull them together like springs inside safe boundaries, then place room models.
+- Slide 72 (Part 13.3): the six additive methods are Tiles, Grammars, Distribution, Parametric, Interpretive, Simulations.
+- Populating a room (Part 12.4): random, rule-based, template. Memory hook: R-R-T.
+- Unity's Terrain tool (Part 14): the hand-made version of the same thing: raise and lower a height map, paint textures, scatter trees.
+- Simplex noise (extra, Part 6): a later improvement by the same inventor; accepted as a variant answer.
+
+### 4. How to answer the exam questions, step by step
+
+**Recipe A: voxel chunk with rock, dirt and grass (Model answer 2)**
+
+1. State your assumed helpers (`Noise(x, z)`, `AddVoxel(x, y, z, type)`).
+2. Write two loops over x and z.
+3. Make two noise lookups: rock height and dirt thickness. Put a frequency on the input and an amplitude on the output. Give the second lookup an offset.
+4. Add an inner loop over y.
+5. Compare y with the heights: rock, then dirt, then one block of grass, else air (add nothing).
+6. Comment every key line.
+7. Under the code write four or five sentences: loops, Perlin noise is smooth, frequency and amplitude, the offset, the comparison, air is skipped.
+
+Worked example from the note: rockTop = 3.4 and dirt thickness 2.2. y 0 to 3 is rock (y ≤ 3.4). y 4 and 5 is dirt (y ≤ 5.6). y 6 is grass (y ≤ 6.6). y 7 and 8 is air.
+
+**Recipe B: smooth terrain coloured by height (Model answer 6)**
+
+1. Assume a grid and helpers `PerlinNoise`, `moveVertex`, `colorVertex`.
+2. Loop over `i` and `j` for all 126 × 126 vertices.
+3. Sample `n = PerlinNoise(i * FREQ, j * FREQ)`.
+4. Move the vertex up by `n * MAX_H`.
+5. Use `if / else if` thresholds on n for the colour (sand, grass, rock, ice).
+6. Explain noise, frequency and thresholds in text.
+
+Worked example from the note: MAX_H = 20. n = 0.40 gives height 8, grass. n = 0.70 gives height 14, rock.
+
+**Recipe C: wrong lighting on the cube (Model answer 5)**
+
+Frame: "The cube has only 8 vertices shared by all faces. A vertex has one normal, so each corner's normal is the average of its faces, (0.577, 0.577, 0.577). It points out of no face, so the shading blends and edges look soft. Fix: give each face its own 4 vertices (24 in total) with that face's normal."
+
+**Recipe D: natural trees (Model answers 3 and 4)**
+
+Frame: "I use a low-frequency noise map as tree density and place a tree only where noise is above a random threshold. Smooth noise makes forests with clearings. I add rules (only on grass, minimum distance) and random model, scale and rotation."
+
+**Recipe E: road mesh from a Bezier curve (Model answer 7)**
+
+1. Pick the segment and find the two centre points B(t).
+2. Tangent at each point: B′(t) scaled to length 1.
+3. Binormal = normal × tangent, with normal (0, 1, 0).
+4. Left = point − binormal. Right = point + binormal (half-width 1).
+5. Triangles clockwise: (v0, v2, v1) and (v1, v2, v3). Counter-clockwise: (v0, v1, v2) and (v1, v3, v2).
+6. Normals (0, 1, 0). UVs from the atlas tile.
+
+Worked example from the note: t = 0.25 gives B = (0.625, 0, 2.25), tangent (0.6, 0, 0.8), binormal (0.8, 0, −0.6). So left = (−0.175, 0, 2.85) and right = (1.425, 0, 1.65).
+
+**Recipe F: "name the noise" and "compare" questions (Model answer 1)**
+
+Frame: "<Method> is used for <purpose>. It works by <two steps>. Compared with <other method>, it <difference>." Model answer: "Perlin noise is used for terrain. It puts a random gradient vector at each grid point and mixes the dot products. Compared with value noise, which mixes random heights, it looks more natural." For AIGC: "AIGC learns from data; PCG is an algorithm designed by a technical artist."
+
+### 5. Quick check
+
+1. How many vertices does a flat-shaded cube need?
+Answer: 24. Each of its 8 corners touches 3 faces and needs 3 different normals.
+
+2. What is the road's sideways direction called, and what is its formula?
+Answer: The binormal. `binormal = normal × tangent`.
+
+3. 4×4 atlas, lab numbering, tile index 9. What are its column and row?
+Answer: Column = 9 % 4 = 1. Row = 9 / 4 = 2. The tile's lower-left corner is at (0.25, 0.50).
+
+4. Which noise does the lecture use for terrain, and what is its main idea?
+Answer: Perlin noise. It puts a random gradient vector (a direction) at each grid point.
+
+5. What is the difference between persistence and lacunarity?
+Answer: Persistence multiplies the amplitude each octave (usually 0.5, below 1). Lacunarity multiplies the frequency (usually 2, above 1).
+
+6. Amplitude 4, persistence 0.5, 3 octaves. What are the three amplitudes and the largest total?
+Answer: 4, 2, 1. The largest total is 4 + 2 + 1 = 7.
+
+7. In the rock, dirt and grass code, why does the dirt lookup have an offset?
+Answer: To read a different part of the noise. Without it the dirt thickness would copy the rock height.
+
+8. Marching cubes: densities −2 and 3 at the ends of an edge, level 0. Where is the surface?
+Answer: t = (0 − (−2)) / (3 − (−2)) = 0.4, so 40 % of the way along from the −2 end.
+
+9. In WFC, which cell is chosen next?
+Answer: The cell with the fewest potential states.
+
+### 6. Where to go next
+
+1. Read the `★` Parts of this note first: Part 2, Part 3, Part 4, Part 5, Part 6, Part 7, and above all Part 9 (`★★`).
+2. Read Part 10 (marching cubes) and Part 11 (WFC) for the short-answer questions. Read Part 12 and Part 13 for grammars, L-systems and AIGC against PCG.
+3. Read "How this gets examined" and copy the shape of Model answer 2 and Model answer 6. Then do the note's own "Practice pseudo-code questions" (caves, river, dungeon layout) without looking at the answers.
+4. Do Group E (PCG) in `5 - Calculation Drills.md`.
+5. Do the section "Lecture 6 — Procedural Content Generation" in `6 - MC Question Bank.md`.
+6. Study the worked past-paper questions in `2 - Past Papers Worked Solutions.md`: the voxel chunk, the 126×126 terrain, the road mesh and the cube lighting.
+7. Finish with "Common mistakes" and "Check yourself" in this note.
+
+---
+
 ## The lecture in one minute
 
 - **PCG** means creating content (data) with an algorithm instead of by hand. It gives infinite worlds and more detail than human labour can produce (slide 3).
@@ -78,6 +504,10 @@
 
 ## Part 1 — What PCG is and where it is used (slides 2–5)
 
+> **In plain words.** PCG means a program makes game content, so artists do not have to build it by hand. It is like one recipe that bakes many different loaves. The exam cares because every long question in this lecture is about a PCG method.
+>
+> **Words in this part.** *PCG* = making content with an algorithm instead of by hand. *Algorithm* = a list of steps a computer follows. *Vegetation* = plants and trees in a game. *Procedural texture* = a picture made by code. *Dungeon* = a set of connected rooms with enemies.
+
 **Slide 3, "What is PCG?"** The three bullets are the definition to remember:
 
 1. "It is difficult to manually create everything."
@@ -95,6 +525,10 @@ Memory hook for where PCG is used: **"VTDC"** = **V**egetation, **T**exture/terr
 ---
 
 ## Part 2 — Generating a mesh by code: the road example (slides 6–14) ★
+
+> **In plain words.** This part shows how to build a 3D surface with code. A road is a strip of small squares laid along a curve. The exam asks for the vertices, triangles, normals and UVs of one road piece.
+>
+> **Words in this part.** *Mesh* = a surface made of many small triangles. *Vertex* = a corner point with a position. *Triangle list* = whole numbers, three per triangle, naming vertices. *Normal* = an arrow of length 1 pointing out of the surface. *UV* = two numbers (0 to 1) that point at a spot in a picture. *Quad* = a square made of two triangles. *Winding order* = the order you list a triangle's corners; clockwise is front in Unity. *Tangent* = the direction you travel along a curve. *Binormal* = the sideways direction, normal × tangent. *×* = cross product, an arrow at right angles to two arrows. *Bezier curve* = a smooth curve defined by control points. *t* = how far along the curve, from 0 to 1. *Δt* (say 'delta t') = a small step in t. *ε* (say 'epsilon') = a very small number. *B′(t)* = the curve's direction at t. *Cumulative length* = the total length walked so far. *Back-face culling* = the computer does not draw a triangle seen from behind. *Handedness* = whether the axes follow the left-hand or right-hand rule.
 
 **Problem.** We know how to model a curve (Bezier, earlier lecture). A curve is only a line. A road or roller-coaster track needs a surface, so we must build a mesh along the curve (slide 7).
 
@@ -128,6 +562,8 @@ The slide then asks "how does unity store the vertex data?" Answer: as **paralle
 Winding order: Unity treats a triangle as front-facing when its vertices appear **clockwise** to the viewer. Check T1: bottom-left → top-left → top-right is clockwise. If you list them the other way, the triangle faces away and is not drawn (back-face culling).
 
 ### 2.2 A road piece from a line (slide 10) ★
+
+> **How to read this.** Goal: find the four corners of one road piece. First, find the tangent: take p₁ − p₀ and scale it to length 1. Second, take the normal, which is up (0, 1, 0) for a flat road. Third, compute binormal = normal × tangent; the × is the cross product and gives the sideways arrow. Fourth, with half-width w, left = p − w·binormal and right = p + w·binormal, at both ends. Fifth, list triangles clockwise: (v0, v2, v1) and (v1, v2, v3). Each of p₀, p₁ is a centre point, and w is half the road width.
 
 Take a short straight piece of the centre line from point p₀ to point p₁. We need two vertices at each end, one on each side of the line.
 
@@ -192,6 +628,8 @@ If the exam states counter-clockwise winding, swap the last two indices of each 
 
 ### 2.3 Road pieces along a Bezier curve (slides 11–12)
 
+> **How to read this.** Goal: build a road along a Bezier curve. B(t) is the point on the curve at t, and t runs from 0 to 1. First, take points at t = 0, Δt, 2Δt and so on. Second, at each point find the tangent: B′(t) scaled to length 1, or (B(t + ε) − B(t)) / ε for tiny ε. Third, binormal = up × tangent. Fourth, left = B − w·binormal and right = B + w·binormal. Fifth, join each pair of neighbours with two triangles. In the pseudo-code, `verts.add` adds a vertex, `2i` and `2i+1` are the left and right indices of sample i, and `dist` is the total length so far.
+
 "We generate quad, segment by segment" (slide 12). The picture shows a curved strip of small quads following the blue Bezier curve.
 
 Steps:
@@ -249,6 +687,8 @@ Useful identity: once you have tangent t and binormal b, the surface normal is n
 
 ### 2.4 UV by distance (slide 13) ★
 
+> **How to read this.** Goal: stop the road texture from stretching. v is the vertical UV value. First, measure the length of each segment. Second, add them up to get the cumulative distance. Third, multiply by a ratio: v = cumulative distance × ratio. Fourth, set u = 0 on the left edge and u = 1 on the right edge. Example: segments of 1.1 and ratio 0.5 give v = 0, 0.55, 1.1, 1.65.
+
 Problem: if every quad used v from 0 to 1, long quads would stretch the texture and short quads would squash it.
 
 Slide wording: "we can approximate the length of a Bezier curve. This means that we have the cumulative length for each segment. We can set a ratio between the y-component of UV and distance."
@@ -280,6 +720,10 @@ The picture is a roller coaster with loops. The point: on a loop the track turns
 ---
 
 ## Part 3 — Voxels, cube data and normals (slides 15–21) ★
+
+> **In plain words.** A voxel is one cell of a 3D grid, drawn as a cube. A cube has 8 corners but needs 24 vertices for flat lighting. If you share corners, the lighting looks soft and wrong, and the exam asks you to explain and fix this.
+>
+> **Words in this part.** *Voxel* = one cell of a 3D grid, drawn as a cube. *Vertex* = one full record: position, normal and UV. *Normal* = an arrow pointing straight out of a surface. *Flat shading* = each face has one even tone and edges look sharp. *Smooth shading* = tones blend across faces and edges look soft. *OBJ and PLY* = two file types that store 3D models. *v, vt, vn* = lines in an OBJ file for positions, UVs and normals. *RecalculateNormals()* = Unity function that averages normals of triangles at each vertex. *Interpolate* = blend smoothly between known values. *√3* (say 'square root of 3') = about 1.7321. *Static data* = fixed values stored once. *Clockwise* = turning like the hands of a clock.
 
 ### 3.1 What a voxel is (slide 16)
 
@@ -339,6 +783,8 @@ How it happens in a generator: you build the cube with only 8 vertices, reuse th
 The opposite also holds: for a **smooth** surface such as a hill, sharing vertices is what you want, because averaged normals hide the triangles.
 
 ### 3.4 The lab's voxel data (Lab W6 p6–8) ★
+
+> **How to read this.** Goal: understand `AddVoxel`. `verts` holds the 8 corner positions of a unit cube. `tris[f]` holds, for face f, 6 corner numbers (two triangles). First, loop over the 6 faces. Second, loop over the 6 corners of that face. Third, look up the corner's position and add `pos`, which moves the cube to its place. Fourth, add the matching UV. Fifth, add the new vertex's number to the triangle list. Every corner becomes a new vertex, so one voxel adds 6 × 6 = 36 vertices.
 
 The lab stores the cube once, as static data:
 
@@ -408,6 +854,10 @@ On this face the UV equals the (x, y) of the corner, so the texture sits upright
 
 ## Part 4 — Texture atlas, UV mapping and chunks (slides 22–25) ★
 
+> **In plain words.** A texture atlas puts many small pictures in one big picture, so a chunk can use one texture. You find a tile with a little arithmetic on UVs. The world is also split into chunks so only nearby parts are built.
+>
+> **Words in this part.** *Texture atlas* = one big picture holding many small tiles. *Sprite sheet* = the 2D name for a texture atlas. *UV mapping* = giving each vertex a spot in the picture. *Chunk* = a box of voxels with one mesh. *%* = the remainder after division; gives the column. */ (whole-number division)* = divide and drop the decimals; gives the row. *Floor* = round down to the whole number below. *Awake and Start* = Unity functions that run when an object begins. *Instantiate* = create a copy of a prefab in the game. *Prefab* = a saved template object. *Inspector* = the Unity panel where you set values. *Dictionary* = a list that finds items by a key. *Null* = nothing is stored yet.
+
 ### 4.1 Texture atlas (slides 22–23)
 
 **Problem.** A block world has many block types, each with its own picture. Slide wording:
@@ -420,6 +870,8 @@ On this face the UV equals the (x, y) of the corner, so the texture sits upright
 With an atlas the whole chunk uses one material and one texture, so it can be drawn as one mesh. The pictures show building-part atlases, a material atlas, a sprite sheet of game characters, and the 4×4 Minecraft block atlas used in the lab.
 
 ### 4.2 UV for a tile in the atlas (slide 24, Lab W6 p22–25) ★
+
+> **How to read this.** Goal: turn a face corner's UV (0 to 1) into a UV inside the atlas tile. `textureIdx` is the tile number and `atlasSize` is 4. First, column = textureIdx % atlasSize (the remainder). Second, row = textureIdx / atlasSize (drop the decimals). Third, divide the face UV by atlasSize to shrink it to one tile. Fourth, add column/atlasSize to u and row/atlasSize to v. Example: index 14 gives column 2, row 3, and corner (0,0) goes to (0.50, 0.75).
 
 "We need to calculate a UV for a vertex for UV mapping to the texture." The lab's atlas is 4×4 tiles. Tiles are numbered from the **bottom-left**, left to right, then upward (Lab p25):
 
@@ -473,6 +925,8 @@ else             textureIdx = block.sideTextureIdx;     // the 4 sides
 Values set in the Inspector (Lab p37): block 0 rock = 4 / 4 / 4, block 1 dirt = 13 / 13 / 13, block 2 grass = top 11, bottom 13, side 14. A grass block is green on top, dirt underneath and "dirt with a green rim" on the sides.
 
 ### 4.3 Chunks (slide 25, Lab W6 p9–19) ★
+
+> **How to read this.** Goal: find which chunk the player is in. `playerPos` is the player's position and `chunkSize` is the size of a chunk. First, divide the position by chunkSize. Second, floor the result, which means round down; −0.35 becomes −1. Third, the chunk's world position is the chunk number × chunkSize. Fourth, if the chunk is the same as last time, do nothing. Otherwise hide all chunks, then show or create the 5 × 5 × 5 chunks around the player.
 
 Slide wording: "To better organize and improve efficiency, we need to use chunks. World → Chunks → Voxels."
 
@@ -537,6 +991,10 @@ Watch out: the code printed on the lab slide never stores the new chunk in the d
 
 ## Part 5 — From random numbers to value noise (slides 26–31) ★
 
+> **In plain words.** Random numbers make spiky, ugly terrain. We need smooth randomness, so we put random values on a coarse grid and blend between them. This gives value noise. The exam cares because you must say why plain random is not good.
+>
+> **Words in this part.** *White noise* = random values where each one is independent, like TV static. *Coherent noise* = random-looking but smooth; nearby inputs give nearby outputs. *Seed* = a start number; the same seed gives the same results. *Pseudo-random* = made by a fixed formula, but looks random. *Hash* = a formula that turns numbers into a repeatable random-looking number. *LERP* = linear interpolation, (1 − t)·a + t·b. *Bilinear interpolation* = a LERP along x twice, then along y once. *Value noise* = random values on a grid, blended in between. *Smoothstep* = the curve 3t² − 2t³ that eases in and out. *tx, ty* = how far across a cell in x and y, from 0 to 1. *Q11, Q21, Q12, Q22* = the four corners of a grid cell. *floor* = round down. *f(Q)* = the value stored at corner Q.
+
 ### 5.1 The goal (slide 27)
 
 "To procedurally generate a terrain, we need to have some sort of function that can produce a natural looking landscape." We want a function height = f(x, z).
@@ -559,6 +1017,8 @@ white noise (each sample independent)        what terrain needs (neighbours are 
 "Rescale the map" means: stretch the random grid so that one random value covers many blocks, then fill the gaps by interpolation.
 
 ### 5.3 Bilinear interpolation (slides 29–30) ★
+
+> **How to read this.** Goal: find the value inside a grid cell from its four corners. Q11, Q21, Q12, Q22 are the corners and f(Q) is the value at a corner. tx and ty say how far across the cell the point is, from 0 to 1. First, R1 = (1 − tx)·f(Q11) + tx·f(Q21) mixes the bottom edge. Second, R2 = (1 − tx)·f(Q12) + tx·f(Q22) mixes the top edge. Third, P = (1 − ty)·R1 + ty·R2 mixes R1 and R2. Example: corners 2, 6, 4, 10, tx = 0.25, ty = 0.5 give P = 4.25.
 
 **Problem.** We know values at the four corners of a grid cell. What is the value at a point inside?
 
@@ -593,6 +1053,8 @@ P  = 0.5·3.0 + 0.5·5.5 = 4.25
 ```
 
 ### 5.4 Value noise (slide 31)
+
+> **How to read this.** Goal: read the `ValueNoise` code. `floor(x)` gives the cell's lower-left corner. First, x − x0 is how far inside the cell you are. `smoothstep` reshapes that number so the creases soften. Second, `Rand(x0, y0)` and its three neighbours give the four random corner values. Third, the last line is a lerp along x twice, then a lerp along y. The result is a smooth value between the four random numbers.
 
 "Once we rescale the noise map and do bilinear interpolation, we can get an okay result. This is called value noise. However, it still look blockish."
 
@@ -640,6 +1102,10 @@ function ValueNoise(x, y):
 
 ## Part 6 — Perlin noise (slides 32–34, 36) ★
 
+> **In plain words.** Perlin noise puts a random direction arrow on each grid point and blends the results. It looks natural and hides the grid. It is the noise named in class for terrain, and one exam mark asks for its name.
+>
+> **Words in this part.** *Perlin noise* = smooth noise built from random gradient arrows on a grid. *Gradient vector* = an arrow that gives a slope direction. *Dot product* = a number saying how much two arrows point the same way. *d · g* = the dot product of d and g. *Corner value* = the dot product at one grid corner. *Interpolate* = blend smoothly between values. *2D, 3D, 4D* = noise with two, three or four inputs. *Simplex noise* = a later, cheaper improvement of Perlin noise. *Mathf.PerlinNoise* = the Unity function for 2D Perlin noise. *Frequency* = a multiplier on the input coordinate. *Shadertoy* = a website that shows small graphics programs. *Artefact* = an unwanted visible pattern.
+
 ### 6.1 What it is (slide 32)
 
 - "Perlin noise is commonly used for PCG."
@@ -655,6 +1121,8 @@ The pictures are a snowy mountain range ("Terrain generated with Perlin noise") 
 Difference from value noise: value noise stores a random **height** at each grid point. Perlin noise stores a random **slope direction** at each grid point. The surface passes through the middle value at every grid point and tilts the way the arrow says. Hills and dips then form between grid points, not on them, which hides the grid.
 
 ### 6.3 Steps (slide 34 shows the code; it is marked "For your interest")
+
+> **How to read this.** Goal: read the Perlin steps. g is a random arrow at a corner and d is the arrow from the corner to your point P. First, find the cell with floor. Second, get a random gradient at each of the four corners. Third, for each corner compute d · g, the dot product. Fourth, mix the four dot products with the weights sx and sy, like bilinear interpolation. Fifth, the result is from −1 to 1. Multiply by 0.5 and add 0.5 to get 0 to 1. This section is low priority.
 
 Low priority: you will not be asked to write this code. Know the five steps and the phrase "random gradient vector at each grid vertex".
 
@@ -717,7 +1185,13 @@ In Unity: `Mathf.PerlinNoise(x, y)` is 2D and returns about 0..1. The lab uses i
 
 ## Part 7 — Noise parameters and layered noise (slide 35) ★
 
+> **In plain words.** Frequency, amplitude and seed tune one layer of noise. Octaves stack several layers, each finer and weaker. This gives big mountains with small bumps. The exam asks what each word does.
+>
+> **Words in this part.** *Frequency* = multiplies the input; higher means bumps closer together. *Amplitude* = multiplies the output; higher means taller. *Seed* = added to the input; the same seed gives the same terrain. *Octave* = one layer in a stack of noise layers. *Octave count* = how many layers you add. *Persistence* = the number the amplitude is multiplied by each layer. *Lacunarity* = the number the frequency is multiplied by each layer. *Macro and micro features* = big shapes and small shapes. *Fractal noise or fBm* = another name for stacked octaves. *Normalised* = scaled to fit between 0 and 1. *+=* = add to the variable. **=* = multiply the variable by.
+
 ### 7.1 One layer
+
+> **How to read this.** Goal: understand `value = amplitude · noise(frequency · coordinate + seed)`. First, multiply the coordinate by the frequency; this sets how close the bumps are. Second, add the seed; this slides to another part of the noise. Third, call the noise; it returns 0 to 1. Fourth, multiply by the amplitude; this sets how tall. Lab values: frequency 0.05, amplitude 10.
 
 Slide wording: "Notice that a natural terrain has macro and micro feature. The height, obvious is not bound between 0 and 1." Raw noise gives 0..1 and bumps of one size. Three parameters fix that:
 
@@ -732,6 +1206,8 @@ value = amplitude · noise(frequency · coordinate + seed)          (slide 35)
 | Seed | added to the input | Moves to another part of the endless noise field. Same seed, same terrain. | `seedStart` = (0, 0) |
 
 ### 7.2 Many layers (octaves)
+
+> **How to read this.** Goal: read the octave loop. `value` starts at 0 and collects the sum. `_amplitude` and `_frequency` are the current layer's values. First, add one noise sample times `_amplitude`. Second, `_amplitude *= persistence` makes the next layer weaker. Third, `_frequency *= lacunarity` makes the next layer finer. Fourth, repeat `octaveCount` times. Example: amplitude 10, persistence 0.5, samples 0.6, 0.4, 0.8 give 6.0 + 2.0 + 2.0 = 10.0.
 
 One layer gives smooth rolling hills only. Real terrain has big mountains (macro) with small bumps on them (micro). So we add several layers, each one finer and weaker than the last.
 
@@ -784,6 +1260,10 @@ This sum of octaves is often called fractal noise or fBm (extra, beyond the slid
 
 ## Part 8 — Erosion and stacking noise (slides 37–38)
 
+> **In plain words.** Noise is not the only way to make terrain. You can also simulate rain that carves valleys. To place layers and trees, you stack several noise maps. The exam picture of a cut-open voxel block comes from here.
+>
+> **Words in this part.** *Hydraulic erosion* = simulated water that carves the terrain. *Particle* = a tiny simulated drop. *Height map* = a 2D grid with one height per (x, z). *Simulation* = a program that copies a real process step by step. *Macro and micro* = big and small features. *Noise map* = a grid of noise values. *Rock bed* = the solid rock layer at the bottom. *Evaporate* = lose water a little each step.
+
 ### 8.1 Simulation by hydraulic erosion (slide 37)
 
 - "Instead of using noise to generate terrain height, we can also use an algorithm to simulate a 'history' of the terrain."
@@ -823,6 +1303,10 @@ Part 9 turns this into code.
 
 ## Part 9 — The lab's terrain and trees (Lab W6 p27–40) ★★
 
+> **In plain words.** This part has the lab code the exam pseudo-code is based on. For each column of the chunk, noise gives a rock height and a dirt thickness. Then each block's type comes from comparing y with those heights. Trees use a third noise map.
+>
+> **Words in this part.** *Block type* = a number: 0 rock, 1 dirt, 2 grass, −1 air. *Air* = empty space; no geometry is made. *Column* = all voxels with the same x and z. *World position* = a position in the whole world, not inside one chunk. *Local position* = a position inside one chunk. *Density map* = a noise map that says where something is crowded. *Threshold* = a cut-off number you compare against. *Offset* = a number added to move to a different place in the noise. *Vector2.one* = the pair (1, 1). *Random.Range(a, b)* = a random number between a and b. *treeProb* = the range of tree thresholds, 0.75 to 1. *SetActive* = show or hide an object. *SetParent* = make an object belong to another. *Normalize* = scale an arrow to length 1. *localScale* = the size of an object. *DirtyMesh()* = lab function that rebuilds a chunk's mesh.
+
 Past pseudo-code questions are modelled on this code. Learn its shape.
 
 ### 9.1 The noise helper (p29)
@@ -850,6 +1334,8 @@ public float GetLayeredPerlinNoise(float x, float y, Vector2 seedOffset)
 `GetSingleLayerPerlinNoise` is the same with one sample and amplitude 1, so it returns the raw 0..1 value. That makes it usable as a probability.
 
 ### 9.2 Deciding the block type (p30) ★
+
+> **How to read this.** Goal: choose each voxel's block type. `realPos` is the voxel's world position. First, get `rockHeight` and `grassHeight` (really the dirt thickness) from noise using only x and z. Second, if y is at or below rockHeight, the block is rock (0). Third, else if y is at or below rockHeight + grassHeight, it is dirt (1). Fourth, else if y is at or below that plus 1, it is grass (2), one block thick. Fifth, otherwise it is air (−1).
 
 ```
 void GenerateBlocks()
@@ -956,6 +1442,10 @@ Why this looks natural:
 
 ## Part 10 — Marching cubes (slides 39–49)
 
+> **In plain words.** Voxel blocks look rough. Marching cubes turns a 3D density field into a smooth mesh, and it can make caves. It checks the 8 corners of each cube and uses a lookup table to pick triangles.
+>
+> **Words in this part.** *Marching cubes* = replace each cube by small triangles that follow the surface. *Density* = a number at each grid corner; its sign says inside or outside. *Isovalue or surface level* = the density that counts as the surface. *Lookup table* = a list you read by index to get an answer. *Configuration* = one pattern of inside and outside corners. *Inverse LERP* = find how far along a value lies between a and b. *Density field* = a density value at every point in 3D. *Octave* = one layer of noise. *noise3D* = a helper giving 3D noise. *2⁸* (say 'two to the eighth') = 256 combinations. *Overhang* = ground sticking out over empty space.
+
 ### 10.1 The problem (slide 40)
 
 "Obviously, voxels cannot be used to produce smooth terrain, like the one on the right." Left picture: blocky Minecraft. Right picture: a smooth rocky landscape with overhangs.
@@ -1000,6 +1490,8 @@ Slide 44 shows a cube full of sample points shaded from −34 (black) to 16 (whi
 
 ### 10.4 Where exactly on the edge: inverse LERP (slide 45) ★
 
+> **How to read this.** Goal: find where the surface crosses an edge. a and b are the densities at the two ends of the edge and value is the surface level. First, subtract: value − a. Second, divide by b − a. The answer t is from 0 to 1 and says how far along the edge the surface is. Third, the vertex is A + t·(B − A), where A and B are the corner positions. Example: densities −2 and 3, level 0 give t = 2 / 5 = 0.4.
+
 "You can compute the isovalue by using the inverse of LERP."
 
 ```
@@ -1017,6 +1509,8 @@ t = (0 − (−2)) / (3 − (−2)) = 2 / 5 = 0.4
 The surface point is 40 % of the way from the −2 end to the 3 end. If those corners are at y = 0 and y = 1, the vertex is at y = 0.4. Without this step every vertex would sit at the edge midpoint and the surface would look faceted.
 
 ### 10.5 The algorithm
+
+> **How to read this.** Goal: read the marching cubes loop. First, for each cube, check its 8 corners; if the density is above the level, add 2 to the power i to `index`. This builds a number from 0 to 255. Second, if index is 0 or 255, all corners are on one side, so skip. Third, look up `TRIANGLE_TABLE[index]` to get the triangles. Fourth, for each edge a triangle touches, use inverse LERP to place the vertex.
 
 ```
 function MarchingCubes(grid, level):
@@ -1065,6 +1559,10 @@ Slide 49: "You should get this result if you add more octaves of noise at progre
 
 ## Part 11 — PCG with modules and Wave Function Collapse (slides 50–59)
 
+> **In plain words.** Wave Function Collapse fills a grid with ready-made tiles so that neighbours always fit. Think of a sudoku: placing one value removes options from nearby cells. The exam asks which cell goes next.
+>
+> **Words in this part.** *Module* = a hand-made building piece, such as a tile or wall. *WFC (Wave Function Collapse)* = fill a grid cell by cell so neighbours always fit. *Constraint* = a rule that limits what may go in a cell. *State* = one tile that could go in a cell. *Cell* = one slot of the grid. *Potential states* = the tiles that can still go in a cell. *Propagate* = pass a change on to the neighbours. *Collapse* = choose one state for a cell. *Queue* = a line of items waiting, first in, first out. *Dequeue* = take the first item from the queue. *Contradiction* = a cell with no possible tile left. *Backtrack* = undo steps and try another choice.
+
 ### 11.1 Modules (slides 51–54)
 
 - Slide 51: "The city in Zootopia is not manually created, it is also PCG."
@@ -1090,6 +1588,8 @@ Slide 56 defines the three words:
 Slide 57: "we need to fill the state according to some rule or constraint that limits the potential states." The middle cell is fixed to one tile. Its neighbours lose the tiles that do not connect to it. Then the next cell is fixed, and so on.
 
 ### 11.3 The procedure (slide 58) ★
+
+> **How to read this.** Goal: follow the WFC pseudo-code. `c` is the current cell. First, `RandomChooseState(c)` picks one state for c. Second, the inner loop `N` is a queue of cells to check: take one, remove the states that no longer fit, and if it changed, add its neighbours to the queue. Third, when the queue is empty, `GetCellWithLeastPotentialStates()` picks the next cell. Fourth, stop when no cell is left, which is when `c` is null.
 
 1. "For a cell, randomly choose a state"
 2. "Update the set of potential states for all other cells"
@@ -1141,11 +1641,17 @@ result        G          B          S          S           every neighbour pair 
 
 ## Part 12 — Grammar PCG, graph rewriting and populating a room (slides 60–68)
 
+> **In plain words.** A grammar is a set of replacement rules that builds a dungeon in a fixed order with random details. Graph rewriting does the same with branching maps. The exam may ask you to generate a dungeon or place objects in a room.
+>
+> **Words in this part.** *Grammar* = rules that replace a symbol with other symbols. *:=* = 'is replaced by'. *|* = 'or'; pick one option. *Symbol* = one item in a rule, such as a room type. *Recursion* = a rule that uses itself. *null* = nothing. *Graph* = nodes joined by links. *Node* = one point in a graph. *Graph rewriting* = replace a node by a small graph. *Spring layout* = links pull nodes together like springs. *Safe boundary* = a circle other rooms may not enter. *Template* = a hand-made room layout. *Rule-based placement* = place objects by rules, such as against a wall. *Roguelike* = a game with random dungeons.
+
 ### 12.1 The dungeon problem (slide 61)
 
 "A dungeon has many different type of rooms. It also has boss and perhaps treasure at the end. How do we generate a random dungeon?" Pure random rooms would not guarantee the entrance first and the boss last. We need random content inside a fixed structure.
 
 ### 12.2 Grammar (slides 62–63) ★
+
+> **How to read this.** Goal: read a grammar. `:=` means 'is replaced by' and `|` means 'or'. First, start with the first symbol. Second, replace any symbol that has a rule, choosing one option at random. Third, repeat until only plain words (no rule) are left. In the `Expand` code, a symbol with no rule is returned as it is. Otherwise pick an option and expand each part of it again. This is recursion.
 
 "We can define a grammar and randomize the content based on the set of rules written by the grammar."
 
@@ -1244,6 +1750,10 @@ Memory hook: **R-R-T**, from least to most control: **R**andom, **R**ules, **T**
 
 ## Part 13 — L-systems, AIGC against PCG, references (slides 69–73)
 
+> **In plain words.** An L-system is a grammar for plants. AIGC is content made by a model that learned from data, and the lecture says it is not PCG. The exam asks this as a multiple-choice question.
+>
+> **Words in this part.** *L-system* = a grammar that rewrites every symbol each step, drawn as branches. *F, +, −, [ , ]* = draw forward, turn left, turn right, remember spot, go back. *Self-similar* = each small part looks like the whole. *AIGC* = content made by a model trained on data. *Distribution* = the pattern of how data values spread out. *Technical artist* = a person who designs tools and algorithms for art. *Additive methods* = ways to build content by adding pieces. *Poisson disk sampling* = random points that stay a minimum distance apart. *GDC* = a yearly conference for game makers.
+
 ### 13.1 L-systems (slide 69)
 
 "For vegetations, you may use L-systems." The slide has only a link and a picture of six different branching trees. Low priority, but know the one-line idea: an L-system is a grammar that rewrites **every** symbol of a string in each step, and the final string is read as drawing commands.
@@ -1289,6 +1799,10 @@ These six words map well onto this lecture (the mapping is mine): Tiles = module
 ---
 
 ## Part 14 — Unity's Terrain tool (Lab W4)
+
+> **In plain words.** This is Unity's Terrain tool, where you paint hills and textures by hand. It shows what the code in the exam does automatically. Raising the ground becomes moving vertices by noise, and painting becomes colouring by height.
+>
+> **Words in this part.** *Terrain* = a Unity object that is a grid mesh driven by a height map. *Height map* = a grid with one height per (x, z). *Brush* = the tool shape that paints on the terrain. *Terrain layer* = one texture that can be painted on the terrain. *Set Height* = a tool that raises the whole terrain to one height. *Animation Clip* = a saved animation. *OnTriggerEnter* = Unity function called when an object enters a zone. *moveVertex, colorVertex* = assumed helpers that move or colour one vertex.
 
 This lab builds a terrain **by hand**. It is the manual counterpart of PCG, and it shows what a smooth terrain is made of: a height map, texture layers, and scattered trees and grass.
 

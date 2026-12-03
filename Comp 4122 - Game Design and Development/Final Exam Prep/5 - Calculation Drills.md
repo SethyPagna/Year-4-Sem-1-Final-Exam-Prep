@@ -2,6 +2,7 @@
 
 > About 70 short calculations, grouped by topic, each with full working. The long questions in the exam are built from these small steps. If you can do every drill here without looking, the calculation marks in the exam are yours.
 > All answers were checked with Python.
+> **New to a word or a symbol?** Look it up in `0b - Glossary.md`. For the maths basics, read `0a - Basics From Zero.md`.
 
 **How to use this file.** Each group lists the questions first and the worked solutions directly after. Cover the solutions, do the group on paper with your calculator in **degree mode**, then check. Redo the ones you got wrong the next day. Keep 4 decimal places while working and round at the end.
 
