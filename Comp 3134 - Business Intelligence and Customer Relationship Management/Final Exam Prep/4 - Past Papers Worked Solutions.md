@@ -4,6 +4,8 @@
 > The official marking scheme exists only for the mid-term. For the two finals the answers are mine: every number was recomputed by program, and the mark splits are estimates.
 > How to use this file: cover the answer, do the question on paper with only your cheat sheet, then compare line by line.
 
+This year's mid-term (2026) and its official answer key are reviewed in [6 - Mid-term Key Review and Last-Day Pack.md](6%20-%20Mid-term%20Key%20Review%20and%20Last-Day%20Pack.md). Section 3 below is the older 2024 mid-term.
+
 Where the past MCQs are: each lecture note lists the past MCQs for that lecture in its section "How this lecture is examined".
 
 ## Contents

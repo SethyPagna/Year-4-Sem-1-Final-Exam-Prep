@@ -95,6 +95,8 @@ A. Overfitting  B. Cold start  C. Over-specialisation  D. Long tail
 
 ## Part B — True or False (10 marks, 1 mark each)
 
+> **Format update (9 Dec):** in this year's mid-term each True/False statement was worth 2 marks, and a false statement needed ONE sentence explaining what is wrong. Practise that here: for every statement you mark F, write the sentence, then compare it with the reason in the answer table. More statements in the real format are in file 6, section 4.3.
+
 Write T or F.
 
 **1.** OLAP systems are designed to process routine business transactions with an immediate response.

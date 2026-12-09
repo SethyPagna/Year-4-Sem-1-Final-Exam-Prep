@@ -1,5 +1,8 @@
 # COMP3134 Final Exam — Start Here
 
+> **Updated 9 Dec, the evening before the exam.** This year's mid-term answer key shows how the paper is written and marked. Read [6 - Mid-term Key Review and Last-Day Pack.md](6%20-%20Mid-term%20Key%20Review%20and%20Last-Day%20Pack.md) tonight and print the updated cheat sheet.
+> **Bring two IDs:** your Hong Kong ID card (or passport, or mainland ID card) and your student ID card. The lecturer said both must be on your desk.
+
 Business Intelligence and Customer Relationship Management · written 28 Nov 2026 · exam in 12 days
 
 ## 1. The exam in one table
@@ -13,7 +16,7 @@ Business Intelligence and Customer Relationship Management · written 28 Nov 202
 | Formulas | "Equations may not be provided in the examination paper." So every formula must be on your sheet. |
 | Tables | "Necessary tables will be provided in the appendix" (for example the t-table). |
 | Part A | Multiple choice, about 25 marks |
-| Part B | True / False, about 10 marks |
+| Part B | True / False, about 10 marks. In this year's mid-term each statement was worth 2 marks, and a false one needed ONE sentence explaining what is wrong. |
 | Part C | Short questions, about 30 marks |
 | Part D | Long questions, about 35 marks |
 
@@ -30,6 +33,7 @@ The weights "may be adjusted". Final exam = 70% of the course grade.
 | [3 - Mock Exam B.md](3%20-%20Mock%20Exam%20B.md) | Full 3-hour paper, the question types that were never asked before | Tue 8 Dec |
 | [4 - Past Papers Worked Solutions.md](4%20-%20Past%20Papers%20Worked%20Solutions.md) | Every past long question with the answer and where the full working is | Sat 5 Dec |
 | [5 - Calculation Drills.md](5%20-%20Calculation%20Drills.md) | 42 calculation problems with full working, grouped by method (t-tests, ID3, Apriori, k-means, regression and more) | After each BI note. Redo the wrong ones two days later. |
+| [6 - Mid-term Key Review and Last-Day Pack.md](6%20-%20Mid-term%20Key%20Review%20and%20Last-Day%20Pack.md) | This year's mid-term key explained, the marking rules it shows, and new practice in the same style ("which TWO statements", 2-mark True/False, cases, diagrams) | The evening before the exam |
 | [Question bank](Question%20bank) | Ten files, one per lecture. Each has 40 MCQ, 25 True/False, 15 short questions, 4 long questions and 6 "understand it" questions, all with explained answers (about 900 questions) | After each note |
 | [Lecture notes](Lecture%20notes) | Ten notes, one per lecture, from zero knowledge | Days 1–7 |
 
@@ -152,9 +156,11 @@ Start with Part D if calculations are your strong side. The marks there are the 
 
 **MCQ.** Read the last line of the question first. Cross out the two options that are clearly wrong. Never leave a blank.
 
-**True/False.** One wrong word makes the whole statement false. Look for swapped pairs (Type I and Type II, stratified and cluster, support and confidence) and for absolute words ("always", "never", "only", "guarantees").
+**True/False.** In this year's mid-term each statement was worth 2 marks: write T or F, and if it is F add ONE sentence that says what is wrong (a true statement needs no sentence). One wrong word makes the whole statement false. Look for swapped pairs (Type I and Type II, stratified and cluster, support and confidence) and for absolute words ("always", "must", "guaranteed", "automatically", "proves").
 
-**Short questions.** Count the marks. Write that many numbered points. For "explain", write the term, what it means, and one example.
+**"Which TWO statements are correct?"** Mark each of the four statements true or false first, then choose the pair. **"Respectively"** questions give two situations; the answer must be in the same order.
+
+**Short questions.** Count the marks. Write that many numbered points. For "explain", write the term, what it means, and one example. In a case study, the mid-term key gave only half marks for a claim without a reason, so write the answer, then "because", then a fact from the case. When the question says to choose one option, choose one.
 
 **Calculations.** Always write these four lines, even when you use the calculator:
 
@@ -183,6 +189,7 @@ Line 4 is where students lose marks. "Reject H0" is not a conclusion. "The train
 
 ## 9. The night before
 
-- Printed cheat sheet (one sheet, both sides), calculator with fresh batteries, pens, pencil, ruler, student card.
+- Hong Kong ID card (or passport, or mainland ID card) AND student ID card. Both go on the desk.
+- Printed cheat sheet (one sheet, both sides), calculator with fresh batteries, pens, pencil, ruler.
 - Check that your calculator is on the HKEAA list and that it is in degree/normal mode (not in a statistics mode left over from practice).
 - Do not learn new topics. Read the cheat sheet so that you know **where** each formula is on it.
