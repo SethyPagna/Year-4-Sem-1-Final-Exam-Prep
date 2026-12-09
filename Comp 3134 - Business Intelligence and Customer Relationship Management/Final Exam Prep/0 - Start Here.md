@@ -27,8 +27,9 @@ The weights "may be adjusted". Final exam = 70% of the course grade.
 | File | What it is | When to use it |
 |---|---|---|
 | [0 - Start Here.md](0%20-%20Start%20Here.md) | This page: facts, predictions, study plan | First |
-| [1 - Cheat Sheet A4.pdf](1%20-%20Cheat%20Sheet%20A4.pdf) | The ONE A4 sheet, 2 sides, ready to print | Print it. Use it in every mock. |
+| [1 - Cheat Sheet A4.pdf](1%20-%20Cheat%20Sheet%20A4.pdf) | The ONE A4 sheet, ready to print. Side 1 = calculations (formulas in yellow boxes, numbered steps). Side 2 = theory lists and how marks are given. | Print it. Use it in every mock. |
 | [1 - Cheat Sheet A4.html](1%20-%20Cheat%20Sheet%20A4.html) | The same sheet as an editable file | Only if you want to change the sheet |
+| [1b - Cheat Sheet A4 (dense version).pdf](1b%20-%20Cheat%20Sheet%20A4%20%28dense%20version%29.pdf) | The first sheet: more text, in long run-on paragraphs that are hard to read quickly | Only if you prefer more content over readability. You may bring one sheet, not both. |
 | [2 - Mock Exam A.md](2%20-%20Mock%20Exam%20A.md) | Full 3-hour paper, the most likely question types, with marked solutions | Sun 6 Dec |
 | [3 - Mock Exam B.md](3%20-%20Mock%20Exam%20B.md) | Full 3-hour paper, the question types that were never asked before | Tue 8 Dec |
 | [4 - Past Papers Worked Solutions.md](4%20-%20Past%20Papers%20Worked%20Solutions.md) | Every past long question with the answer and where the full working is | Sat 5 Dec |

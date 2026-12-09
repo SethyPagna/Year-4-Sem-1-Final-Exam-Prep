@@ -4,188 +4,582 @@
 <meta charset="utf-8">
 <title>COMP3134 Final Cheat Sheet</title>
 <style>
-@page { size: A4; margin: 4.2mm 4.2mm 3.8mm 4.2mm; }
+@page { size: A4; margin: 4.5mm; }
 html, body { margin: 0; padding: 0; }
-body { font-family: "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif; font-size: 6.95pt; line-height: 1.08; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.cols { column-count: 4; column-gap: 1.9mm; column-rule: 0.25pt solid #888; column-fill: auto; }
-h1 { font-size: 7.8pt; margin: 0 0 0.6pt; column-span: all; }
-h1 span { font-weight: 400; font-size: 6.6pt; }
-h2 { font-size: 7.3pt; margin: 1.1pt 0 0.5pt; padding: 0.5pt 2pt; color: #fff; break-after: avoid; letter-spacing: 0.1pt; }
-p { margin: 0 0 0.7pt; }
-b { font-weight: 700; }
-i { font-style: normal; background: #fff2a8; }            /* formula */
-u { text-decoration: none; font-weight: 700; }             /* sub-title, coloured per section */
-s { text-decoration: none; background: #d81b60; color: #fff; font-weight: 700; font-size: 5.8pt; padding: 0 1.2pt; border-radius: 1.5pt; } /* past paper */
-em { font-style: normal; color: #b00020; font-weight: 700; } /* key number / trap */
-.x { border: 0.45pt solid #444; background: #f6f6f6; padding: 0.5pt 1.3pt; margin: 0.6pt 0 0.9pt; break-inside: avoid; }
-table { border-collapse: collapse; width: 100%; margin: 0.5pt 0 0.8pt; break-inside: avoid; }
-td, th { border: 0.3pt solid #666; padding: 0 1pt; vertical-align: top; text-align: left; font-size: 6.6pt; line-height: 1.05; }
-th { background: #e8e8e8; }
-.bi2 h2 { background: #00695c; } .bi2 u { color: #00695c; }
-.bi3 h2 { background: #1565c0; } .bi3 u { color: #1565c0; }
-.bi4 h2 { background: #6a1b9a; } .bi4 u { color: #6a1b9a; }
-.bi5 h2 { background: #bf360c; } .bi5 u { color: #bf360c; }
-.bi1 h2 { background: #37474f; } .bi1 u { color: #37474f; }
-.c1 h2 { background: #c62828; } .c1 u { color: #c62828; }
-.c2 h2 { background: #ad6200; } .c2 u { color: #ad6200; }
-.c3 h2 { background: #2e7d32; } .c3 u { color: #2e7d32; }
-.c4 h2 { background: #4527a0; } .c4 u { color: #4527a0; }
-.c5 h2 { background: #ad1457; } .c5 u { color: #ad1457; }
-.kit h2 { background: #000; }
+body { font-family: "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif; line-height: 1.14; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { break-after: page; }
+.page:last-child { break-after: auto; }
+.p1 { font-size: 7.3pt; }
+.p2 { font-size: 7.3pt; }
+
+/* top strip: side name + the rule to remember */
+.top { display: flex; align-items: stretch; border: 0.8pt solid #000; margin-bottom: 0.3em; }
+.top .side { background: #000; color: #fff; font-weight: 700; font-size: 1.3em; padding: 0.12em 0.5em; white-space: nowrap; display: flex; align-items: center; }
+.top .how { padding: 0.12em 0.5em; display: flex; align-items: center; font-size: 1.05em; }
+
+.cols { column-count: 3; column-gap: 2.4mm; column-rule: 0.3pt solid #999; column-fill: auto; }
+.brk { break-before: column; }
+h2 { font-size: 1.14em; margin: 0.3em 0 0.12em; padding: 0.14em 0.4em; color: #fff; break-after: avoid; letter-spacing: 0.02em; }
+.cols > div:first-child > h2:first-child, .brk > h2:first-child { margin-top: 0; }
+h3 { font-size: 1.03em; margin: 0.25em 0 0.08em; border-bottom: 0.6pt solid currentColor; break-after: avoid; }
+h3 small { font-weight: 400; }
+p { margin: 0 0 0.1em; }
+ul, ol { margin: 0 0 0.1em; padding-left: 1.2em; }
+li { margin: 0; break-inside: avoid; }
+ol > li::marker { font-weight: 700; }
+
+/* formula box */
+.f { display: block; background: #fff1a8; border-left: 0.28em solid #d19a00; padding: 0.1em 0.4em; margin: 0.12em 0; font-weight: 700; font-size: 1.04em; break-inside: avoid; }
+.f small, h2 small { font-weight: 400; font-size: 0.88em; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.12; }
+.frac > span { white-space: nowrap; }
+.frac > span:first-child { border-bottom: 0.7pt solid #000; padding: 0 0.25em 0.03em; }
+.frac > span:last-child { padding: 0.03em 0.25em 0; }
+/* worked example */
+.ex { border: 0.5pt dashed #444; background: #f3f3f3; padding: 0.08em 0.35em; margin: 0.12em 0; font-size: 0.95em; break-inside: avoid; }
+.ex > b:first-child { color: #555; }
+
+table { border-collapse: collapse; width: 100%; margin: 0.1em 0 0.15em; break-inside: avoid; }
+tr { break-inside: avoid; }
+td, th { border: 0.35pt solid #777; padding: 0.03em 0.22em; vertical-align: top; text-align: left; font-size: 0.95em; line-height: 1.1; }
+th { background: #e2e2e2; }
+td:first-child { font-weight: 700; white-space: nowrap; }
+table.w td:first-child { white-space: normal; width: 34%; }
+table.n td, table.e td { text-align: center; padding: 0.03em 0.1em; }
+table.n td:first-child { text-align: left; }
+table.e td:first-child { font-weight: 400; }
+table.t td { vertical-align: middle; }
+table.pair td { width: 50%; font-weight: 400; white-space: normal; }
+
+.x { color: #b00020; font-weight: 700; }                 /* trap or key number */
+.tag { background: #d81b60; color: #fff; font-weight: 700; font-size: 0.8em; padding: 0 0.3em; border-radius: 0.2em; white-space: nowrap; }
+
+.bi2 h2 { background: #00695c; } .bi2 h3 { color: #00695c; }
+.bi3 h2 { background: #1565c0; } .bi3 h3 { color: #1565c0; }
+.bi4 h2 { background: #6a1b9a; } .bi4 h3 { color: #6a1b9a; }
+.bi5 h2 { background: #bf360c; } .bi5 h3 { color: #bf360c; }
+.bi1 h2 { background: #37474f; } .bi1 h3 { color: #37474f; }
+.c1 h2 { background: #c62828; } .c1 h3 { color: #c62828; }
+.c2 h2 { background: #8d5300; } .c2 h3 { color: #8d5300; }
+.c3 h2 { background: #2e7d32; } .c3 h3 { color: #2e7d32; }
+.c4 h2 { background: #4527a0; } .c4 h3 { color: #4527a0; }
+.c5 h2 { background: #ad1457; } .c5 h3 { color: #ad1457; }
+.mk h2 { background: #000; } .mk h3 { color: #000; }
 </style>
 </head>
 <body>
+
+<!-- ===================================================== SIDE 1 -->
+<div class="page p1">
+<div class="top"><span class="side">SIDE 1 · CALCULATIONS</span><span class="how"><span><b>Every answer: ① formula &nbsp;② numbers &nbsp;③ answer (2 d.p.) &nbsp;④ meaning in words.</b> &nbsp; Work with 4 d.p. &nbsp; <span class="tag">PP</span> = past paper.</span></span></div>
 <div class="cols">
-<h1>COMP3134 FINAL · 10 Dec 2026 08:45–11:45 · SH2 <span>— <i>formula</i> · <s>PP</s> asked in a past paper · <em>red</em> = number / trap · A: MCQ ~25 · B: T/F ~10 (if F: ONE sentence why) · C: short ~30 · D: long ~35 · round to 2 d.p.</span></h1>
-
-<div class="kit">
-<h2>EXAM KIT</h2>
-<p><b>1 point = 1 mark.</b> n marks → n short numbered points. Define → list → explain → example. Calculations: write <b>formula → substitution → answer → conclusion in words</b>. Keep 3–4 d.p. while working. <i>log₂x = log x ÷ log 2</i>. Check frequencies add to n. <b>Calculator</b> (Casio fx-50FH/3650P): MODE SD → value M+ … → S-VAR x̄, xσ<sub>n−1</sub> (= s). MODE REG Lin → x , y M+ … → S-VAR A = b₀, B = b₁, ŷ. Still write the formula and sums. Swapped pairs: OLTP/OLAP, Type I/II, stratified/cluster, support/confidence, pre/post-pruning.</p>
-</div>
-
-<div class="kit">
-<h2>THIS YEAR'S MID-TERM KEY · HOW MARKS ARE GIVEN</h2>
-<p><b>T/F = 2 marks</b>: write T or F; <em>if F, add ONE sentence saying what is wrong</em> (T needs none). False-makers: <em>guaranteed, must, always, automatically, only, proves, cannot</em>; a two-part statement is F if one part is wrong. <b>"Which TWO statements (I–IV)"</b>: judge each one, then pick the pair. <b>"Respectively"</b> = same order as the story. <b>Case</b>: answer + <b>because</b> + facts of the case (no reason = half marks); told to choose one → choose ("neither" = 0); a practical change must be concrete (a software name alone = 0). <b>Diagram</b>: labelled boxes + arrows, one end-to-end flow.</p>
-<p><u style="color:#000">Key wording</u> <b>CRM</b> = a strategy integrating <b>people, processes and technology</b> to develop valuable customer relationships; software alone fails: also strategy, organisational culture, incentives, staff training, cross-functional cooperation. Disconnected channels → <b>multichannel integration</b>: link website &amp; store records by a common customer ID, shared history for front-line staff. <b>Revenue ≠ profit</b>: the biggest spender can lose money after discounts, returns, service costs → prioritise the profitable, at-risk group; no evidence of future profit → do not assume it. <b>Prediction = probability, not a guarantee</b>; a risk score does not prove a discount <em>causes</em> retention. Test an offer: % retained after 1 month, comparable customers with vs without it (<b>comparison + outcome + time period</b>); sales or likes do not measure retention. <b>DW only stores/integrates</b>: it does not itself find profitable segments or pick an action → analytics + revenue/cost evidence + managerial judgement/business rules, linked to business goals; BI investment must align with business strategy. <b>Flow</b>: website + store records → clean/integrate (ETL) → customer data warehouse → segment analytics → dashboard → manager's retention decision/action.</p>
-</div>
 
 <div class="bi2">
-<h2>BI2 · DATA &amp; STATISTICS</h2>
-<p><u>Levels of measurement</u> <s>PP</s> <b>Nominal</b> labels only, no order (colour, gender) · <b>Ordinal</b> ranked, gaps unequal (Likert, grades, age brackets) · <b>Interval</b> differences meaningful, <em>no natural zero</em> (year, °C) · <b>Ratio</b> natural zero, ratios meaningful (price, weight, age). Qualitative = nominal/ordinal (discrete/continuous <b>N/A</b>). Quantitative = interval/ratio → <b>discrete</b> = counted (customers, pulse beats) · <b>continuous</b> = measured (time, height, temperature). <b>Time series</b> = one thing at regular time intervals; <b>cross-sectional</b> = many things at one time.</p>
-<p><u>Centre</u> <i>mean x̄ = Σx/n</i> (outliers skew it) · <i>median = (n+1)/2-th sorted</i>; even n → average the 2 middle; not affected by extremes · <i>mode</i> = most frequent (1 = unimodal, 2 = bimodal); good for nominal/ordinal · <i>midrange = (min+max)/2</i>.</p>
-<p><u>Spread</u> <i>range = max − min</i> · <i>s² = Σ(x−x̄)²/(n−1) = [Σx² − (Σx)²/n]/(n−1)</i> · <i>s = √s²</i> (calc: use s<sub>x</sub>/σ<sub>n−1</sub>, <em>not</em> σ<sub>n</sub>) · <i>Q1 = (n+1)/4-th, Q3 = 3(n+1)/4-th</i> sorted value; position not whole → <em>average the two neighbours</em> (2.75th → avg of 2nd &amp; 3rd) · <i>IQR = Q3 − Q1</i>. Larger SD = more risk/variation.</p>
-<div class="x"><s>PP</s> 27 ages sorted: Σx = 809 → x̄ = 29.96; median = 14th = 25; modes 25 &amp; 35 (bimodal); midrange (13+70)/2 = 41.5; Q1 = 7th = 20; Q3 = 21st = 35; IQR 15; s² = [28 595 − 809²/27]/26 = 167.50; s = 12.94. n = 10: Q1 = 2.75th → average of 2nd &amp; 3rd; Q3 = 8.25th → average of 8th &amp; 9th.</div>
-<p><u>Frequency table</u> <s>PP</s> tally each value into its class → <i>relative f = f/n</i> → <i>cumulative f = running total</i> (last = n) → <i>cum. relative = cum f/n</i>. Class width = difference of consecutive lower limits = range ÷ no. of classes (round up); midpoint = (lower+upper)/2. Classes: &lt;50 obs 5–7 · 50–200 7–9 · 200–500 9–10 · 500–1000 10–11. <b>Cumulative chart (ogive)</b>: x = upper class limits, y = cumulative f; join points; never falls; label axes. "≤ k" → read the cumulative f.</p>
-<p><u>Shape</u> symmetric: mean = median = mode · <b>positive/right skew</b> (tail right): mode &lt; median &lt; mean · <b>negative/left skew</b>: mean &lt; median &lt; mode (mean chases the tail). Normal: bell, unimodal; <em>±1 SD 68.27%</em>, <em>±2 SD 95.44%</em>; 95% within ±1.96 SD; basis of t-test, ANOVA.</p>
-<p><u>Statistics</u> = collection, organisation, presentation, interpretation of data. <b>Parameter ↔ Population</b>; <b>Statistic ↔ Sample</b>. Descriptive (summarise: centre, dispersion) vs inferential (estimate: point/interval; hypothesis test; generalise sample → population).</p>
-<p><u>Sampling</u> population; census (everyone); sample; sample unit; <b>sample frame</b> = master list; frame error = list misses people. <b>Probability</b>: known (usually equal) chance → unbiased, representative, can generalise. <b>Non-probability</b>: unknown chance → quicker, cheaper, biased.<br>
-<b>Simple random</b>: random-number table; equal chance. <b>Systematic</b>: list + random start + <i>skip interval = N/n</i> (100 000/1 000 = 100; start 23 → 23, 123, 223). <b>Stratified</b>: strata <em>homogeneous inside, different between</em>; random sample in <em>every</em> stratum (proportional or weight). <b>Cluster</b>: clusters <em>similar to each other, heterogeneous inside</em>; pick a <em>few</em> clusters then census/sample (area sampling; 5 of 30 Park'n Shops) → cheap.<br>
-<b>Convenience</b> (mall intercept) · <b>Quota</b> (48% M / 52% F → 480/520; not random) · <b>Judgment/purposive</b> (test-market city) · <b>Snowball/referral</b> (rare groups).</p>
-<table><tr><th></th><th>Strength</th><th>Weakness</th></tr>
-<tr><td>Conven.</td><td>cheapest, fastest</td><td>selection bias, not representative</td></tr>
-<tr><td>Judgment</td><td>low cost, convenient</td><td>subjective, no generalisation</td></tr>
-<tr><td>Quota</td><td>control characteristics</td><td>selection bias</td></tr>
-<tr><td>Snowball</td><td>rare characteristics</td><td>time-consuming</td></tr>
-<tr><td>SRS</td><td>easily understood, projectable</td><td>frame hard, expensive, lower precision</td></tr>
-<tr><td>Systematic</td><td>easier than SRS, no frame needed</td><td>can ↓ representativeness</td></tr>
-<tr><td>Stratified</td><td>all subpopulations, precision</td><td>choosing strata hard, expensive</td></tr>
-<tr><td>Cluster</td><td>easy, cost-effective</td><td>imprecise, hard to interpret</td></tr></table>
-<p>Non-prob. if exploratory, non-sampling errors larger, homogeneous population; prob. if conclusive, sampling errors larger, heterogeneous. <b>Sample plan</b>: define population → frame → method → size → draw → validate. Larger random sample → smaller margin of error (n 100 ±9.8% · 400 ±4.9% · 1 000 ±3.1% · 10 000 ±1%); margin <em>independent of population size</em>; only a census is perfectly accurate.</p>
-<p><u>Data prep</u> preliminary plan (objectives &amp; stakeholders, data needs &amp; sources, sampling strategy, resources &amp; timeline) → <b>questionnaire checking</b> (reject if incomplete · instructions not followed · little variance · pages missing · after cut-off · unqualified respondent) → <b>editing</b> (return to field · assign missing values · discard respondent) → <b>coding</b> (number per response; codebook) → <b>data cleaning</b> (consistency, missing values) + statistical adjusting (standardisation, re-coding) → select analysis strategy.</p>
-<p><u>Coding/encoding</u> dichotomous 0/1 + data dictionary; <b>ordinal</b> codes must follow the order (0 primary … 3 graduate); nominal order irrelevant; continuous → categories (AGECAT). <b>Ordinal encoding</b> for ordinal; <b>one-hot</b> for nominal (Apple 1000, Orange 0100): + more information, avoids false order; − <em>dimensionality ↑</em> (complex, slow, overfits small samples), sparse/large data.</p>
-<p><u>Big data</u> cannot be stored in a single unit; structured/unstructured; <b>3 Vs volume, velocity, variety</b>. Store: <b>HDFS</b> (chunks + copies on many machines). Process: <b>MapReduce</b> (parallel distributed on a cluster). Hadoop = both.</p>
+<h2>BI2 · DATA AND STATISTICS</h2>
+<h3>Levels of measurement <span class="tag">PP</span></h3>
+<table>
+<tr><th>Level</th><th>Meaning</th><th>Examples</th></tr>
+<tr><td>Nominal</td><td>names only, no order</td><td>colour, gender, ID number</td></tr>
+<tr><td>Ordinal</td><td>ordered, gaps not equal</td><td>grades, poor/fair/good</td></tr>
+<tr><td>Interval</td><td>equal gaps, <span class="x">no true zero</span></td><td>°C, calendar year</td></tr>
+<tr><td>Ratio</td><td>true zero, "twice" works</td><td>price, weight, age</td></tr>
+</table>
+<ul>
+<li>Nominal, ordinal = qualitative → discrete/continuous is <b>N/A</b>.</li>
+<li>Interval, ratio → <b>counted = discrete</b> (customers, pulse beats); <b>measured = continuous</b> (time, height).</li>
+</ul>
+
+<h3>Frequency table <span class="tag">PP</span></h3>
+<span class="f">relative f = f ÷ n <small>(adds up to 1)</small><br>cumulative f = running total <small>(last = n)</small><br>class width = range ÷ number of classes <small>(round up)</small><br>class midpoint = (lower limit + upper limit) ÷ 2</span>
+<ul>
+<li>"k or less" → read the cumulative f. "More than k" → n − that.</li>
+<li>Cumulative chart: x = upper class limits, y = cumulative f. Join the points. It never falls. Label both axes.</li>
+</ul>
+
+<h3>Centre and spread <span class="tag">PP</span> <small>— sort the data first</small></h3>
+<span class="f">mean x̄ = Σx ÷ n<br>median = the (n + 1) ÷ 2-th value <small>(even n: average the 2 middle)</small><br>mode = most frequent value <small>(two modes = bimodal)</small></span>
+<span class="f">range = max − min &nbsp;·&nbsp; midrange = (max + min) ÷ 2<br>Q1 = (n + 1) ÷ 4-th value &nbsp;·&nbsp; Q3 = 3(n + 1) ÷ 4-th value<br>IQR = Q3 − Q1</span>
+<span class="f">s² = <span class="frac"><span>Σx² − (Σx)² ÷ n</span><span>n − 1</span></span> &nbsp;·&nbsp; s = √s²</span>
+<div class="ex"><b>e.g.</b> <span class="tag">PP</span> 27 ages, Σx = 809, Σx² = 28,595: mean = 809 ÷ 27 = <b>29.96</b>; median = 14th value; Q1 = 7th, Q3 = 21st; s² = (28,595 − 809² ÷ 27) ÷ 26 = <b>167.50</b>; s = <b>12.94</b>.<br>n = 10: Q1 = 2.75th → <b>average the 2nd and 3rd</b>; Q3 = 8.25th → average the 8th and 9th.</div>
+<ul>
+<li>Calculator: use <b>σ<sub>n−1</sub></b> (s<sub>x</sub>), <span class="x">not σ<sub>n</sub></span>. MODE SD → value M+ … → S-VAR.</li>
+<li><b>mean &gt; median → positive (right) skew.</b> mean &lt; median → negative (left) skew. Symmetric: mean = median = mode.</li>
+<li>An outlier moves the mean, range, SD. It hardly moves the median, mode, IQR.</li>
+<li>Normal curve: ±1 SD = 68.27%, ±2 SD = 95.44%.</li>
+</ul>
+
+<h3>Sampling</h3>
+<table>
+<colgroup><col><col><col style="width:22%"></colgroup>
+<tr><th>Method</th><th>How</th><th>Weak point</th></tr>
+<tr><th colspan="3">Probability = known chance → can generalise</th></tr>
+<tr><td>Simple random</td><td>equal chance for everyone; needs a full list</td><td>costly</td></tr>
+<tr><td>Systematic</td><td>random start, then every k-th; <b>k = N ÷ n</b></td><td>hidden pattern</td></tr>
+<tr><td>Stratified</td><td>random sample from <b>every</b> group (alike inside)</td><td>strata hard to choose</td></tr>
+<tr><td>Cluster</td><td>a <b>few whole</b> groups, survey them; cheap</td><td>less precise</td></tr>
+<tr><th colspan="3">Non-probability = quick, cheap, biased</th></tr>
+<tr><td>Convenience</td><td>whoever is easy to reach (mall intercept)</td><td>selection bias</td></tr>
+<tr><td>Quota</td><td>fixed proportions, <span class="x">but not random</span></td><td>selection bias</td></tr>
+<tr><td>Judgment</td><td>the researcher chooses (test-market city)</td><td>subjective</td></tr>
+<tr><td>Snowball</td><td>respondents refer others (rare groups)</td><td>slow</td></tr>
+</table>
+<ul>
+<li>Margin of error depends on the <b>sample</b> size, <span class="x">not on the population size</span>: n = 100 ±9.8% · 400 ±4.9% · 1,000 ±3.1%.</li>
+<li>Population → parameter. Sample → statistic. Sample frame = the master list.</li>
+<li>Time series = one thing measured over time. Cross-sectional = many things at one time.</li>
+<li>Data preparation: check questionnaires → edit → code → clean → choose the analysis.</li>
+<li>Coding: ordinal codes follow the order. One-hot encoding is for nominal data; − more dimensions.</li>
+<li>Big data = 3 Vs: volume, velocity, variety. HDFS stores it; MapReduce processes it.</li>
+</ul>
 </div>
 
 <div class="bi3">
-<h2>BI3 · HYPOTHESIS TESTING &amp; A/B TESTING</h2>
-<p>Sample → <b>sampling error</b>; a test asks "significant difference or just error?" Needs a probability sample. Good hypothesis = <b>falsifiable</b>. H0 = "nothing is happening"; seek evidence to <b>reject</b> H0.</p>
-<table><tr><th>Test <s>PP</s></th><th>Use</th><th>H0 / H1</th><th>t and df</th></tr>
-<tr><td><b>One-sample</b></td><td>sample vs gold standard (tissue 100 g, n 30, x̄ 97)</td><td>mean = reference / ≠</td><td><i>t = (x̄ − μ)/(s/√n)</i><br>df = n − 1</td></tr>
-<tr><td><b>Independent</b></td><td>two different groups (drug A vs B; <em>A/B test</em>)</td><td>two group means equal / not equal</td><td><i>t = (x̄₁ − x̄₂)/√(s₁²/n₁ + s₂²/n₂)</i><br>df = n₁ + n₂ − 2</td></tr>
-<tr><td><b>Paired</b></td><td>same subjects twice (before/after diet)</td><td>mean of differences = 0 / ≠ 0</td><td><i>t = (x̄<sub>d</sub> − 0)/(s<sub>d</sub>/√n)</i><br>df = n − 1 (pairs)</td></tr></table>
-<p><u>Steps</u> ① H0, H1 ② choose test ③ α (usually 0.05) ④ compute t ⑤ critical value from t-table (df, α) or p-value ⑥ compare ⑦ <i>|t| &gt; t<sub>crit</sub> (or p &lt; α) → reject H0</i>, else do not reject ⑧ conclusion in the context. "Increase/decrease/better" → one-tailed (H1 &gt; or &lt;); "different" → two-tailed. t larger when mean difference larger; smaller when data more scattered. p-value = how likely the data are under H0. Z-test: large sample, known variance.</p>
-<p><u>t-table</u> two-tailed .05: df 9 <em>2.262</em> · 17 <em>2.110</em> · 20 2.086 · 29 2.045 · ∞ 1.96. One-tailed .05 (= two-tailed .10): df 9 1.833 · 11 1.796 · 17 1.740 · 29 <em>1.699</em>. df missing → next lower df.</p>
-<div class="x"><b>Paired</b> <s>PP</s> 30 students, x̄<sub>d</sub> = 2, s<sub>d</sub> = 1: t = 2/(1/√30) = 2/0.1826 = <b>10.95</b> &gt; 1.699 → reject H0: significant increase. Still unhappy? <b>statistical ≠ practical significance</b> (only +2 points; cost; no control group). <b>Independent</b> (caffeine): 9.778 vs 15.1, SD 4.1164/4.2805, n 9/10: SE = √(4.1164²/9 + 4.2805²/10) = 1.93; t = −5.322/1.93 = −2.758; df 17; 2.758 &gt; 2.11 → reject.</div>
-<p><u>Write-up</u> H0: μ<sub>d</sub> = 0; H1: μ<sub>d</sub> &gt; 0 → "paired t-test, same subjects measured twice" → α = 0.05, df = n − 1 → t = … → critical value … → "since t &gt; critical, reject H0" → "there is significant evidence that …". Not rejecting ≠ proving H0 true.</p>
-<p><u>Errors</u> <b>Type I (α)</b> reject a true H0 (convict the innocent); α = significance level, set by researcher. <b>Type II (β)</b> fail to reject a false H0. <b>Power = 1 − β</b>. α and β inversely related for fixed n. High cost of Type I → smaller α. t/z-tests: only 2 groups, 1 independent variable → <b>ANOVA</b> for several groups.</p>
-<p><u>A/B testing</u> compare two versions (A, B) of a variable (web page, ad, e-mail, feature) on a metric (click-through, conversion); shows <b>causal impact</b>. Use when: clear hypothesis · sufficient sample · reasonable timeframe. <b>Cycle</b>: ① observe &amp; design metrics (visitor records, heatmaps; conversion rate, average order value, subscription rate, CTR) ② construct hypothesis (H0: A and B same conversion rate) ③ sample size (thousands; <b>baseline</b> conversion rate + <b>MDE</b>: 20% &amp; 5% → detect 19%/21%; smaller → underpowered) ④ run (random 50/50, fixed period e.g. 30 days) ⑤ analyse (inputs: visitors, conversions, one/two-sided, confidence; outputs: p-value, relative uplift, observed power) ⑥ act (winner → implement; inconclusive → new hypothesis).<br><b>Beware</b>: 1 statistical vs practical significance (+0.1%) · 2 downstream metrics (upgrade +10% but LTV −30%) · 3 local maximum (one variable at a time) · 4 insufficient sample/time, outlier events (holidays), wrong instrumentation, bugs.</p>
+<h2>BI3 · t-TEST: WHICH TEST, 6 LINES <span class="tag">PP</span></h2>
+<table class="t">
+<colgroup><col style="width:21%"><col style="width:26%"><col style="width:36%"><col style="width:17%"></colgroup>
+<tr><th>Test</th><th>Use when</th><th>t =</th><th>df</th></tr>
+<tr><td>One-sample</td><td>a sample against a standard value</td><td><b><span class="frac"><span>x̄ − μ</span><span>s ÷ √n</span></span></b></td><td>n − 1</td></tr>
+<tr><td>Independent</td><td>two different groups (A/B test)</td><td><b><span class="frac"><span>x̄₁ − x̄₂</span><span>√(s₁²/n₁ + s₂²/n₂)</span></span></b></td><td>n₁ + n₂ − 2</td></tr>
+<tr><td>Paired</td><td>same subjects twice (before, after)</td><td><b><span class="frac"><span>x̄<sub>d</sub></span><span>s<sub>d</sub> ÷ √n</span></span></b></td><td>n − 1 <small>(n = pairs)</small></td></tr>
+</table>
+<ol>
+<li>Name the test and say why (see "Use when").</li>
+<li><b>H0</b>: no difference. <b>H1</b>: there is a difference (≠, or &gt;, or &lt;).</li>
+<li>α = 0.05, df, <b>critical value</b> from the t-table.</li>
+<li>Formula → numbers → t.</li>
+<li><span class="f">|t| &gt; critical value (or p &lt; α) → REJECT H0</span>Otherwise write "do not reject H0".</li>
+<li>Conclusion in the words of the question.</li>
+</ol>
+</div>
+
+<div class="bi3 brk">
+<h2>BI3 · t-VALUES, TAILS, ERRORS</h2>
+<table class="n">
+<tr><th>α = 0.05, df</th><th>9</th><th>11</th><th>17</th><th>20</th><th>29</th><th>∞</th></tr>
+<tr><td>two-tailed</td><td>2.262</td><td>2.201</td><td>2.110</td><td>2.086</td><td>2.045</td><td>1.960</td></tr>
+<tr><td>one-tailed</td><td>1.833</td><td>1.796</td><td>1.740</td><td>1.725</td><td>1.699</td><td>1.645</td></tr>
+</table>
+<ul>
+<li>"different" → <b>two-tailed</b>. "increase, better, less" → <b>one-tailed</b>. df not in the table → use the next lower df.</li>
+</ul>
+<div class="ex"><b>e.g.</b> <span class="tag">PP</span> Paired, 30 students, mean gain 2, SD of gains 1: t = 2 ÷ (1 ÷ √30) = <b>10.95</b>; df 29, one-tailed 1.699; 10.95 &gt; 1.699 → reject H0: the scores increased. Boss still unhappy? <b>Significant is not the same as important</b> (only +2 points; cost).</div>
+<div class="ex"><b>e.g.</b> Independent, means 9.778 and 15.1, SDs 4.1164 and 4.2805, n = 9 and 10: SE = √(4.1164² ÷ 9 + 4.2805² ÷ 10) = 1.93; t = (9.778 − 15.1) ÷ 1.93 = <b>−2.76</b>; df 17, two-tailed 2.110; 2.76 &gt; 2.110 → reject H0.</div>
+<ul>
+<li><b>Type I</b> = reject a TRUE H0 (false alarm). Chance = α.</li>
+<li><b>Type II</b> = fail to reject a FALSE H0 (a miss). Chance = β. <b>Power = 1 − β.</b></li>
+<li>Smaller α → fewer Type I errors but more Type II.</li>
+<li><span class="x">"Do not reject H0" does not prove H0 is true.</span></li>
+<li>p-value = how likely data this extreme are if H0 is true.</li>
+<li>More than two groups → ANOVA.</li>
+</ul>
+
+<h2>BI3 · A/B TESTING</h2>
+<p>Two versions, visitors split <b>at random</b> → shows the <b>causal</b> effect.</p>
+<ol>
+<li>Observe; choose a metric (conversion rate, click-through).</li>
+<li>Hypothesis. H0: A and B convert the same.</li>
+<li>Sample size from the <b>baseline</b> rate and the <b>MDE</b> (smallest change worth detecting). Smaller MDE → bigger sample. Baseline 20%, MDE 5% → detects 19% or 21%.</li>
+<li>Run: random 50/50 split, fixed period.</li>
+<li>Analyse: p-value, relative uplift, power.</li>
+<li>Act: launch the winner, or test a new hypothesis.</li>
+</ol>
+<span class="f">conversion rate = conversions ÷ visitors<br>relative uplift = (rate B − rate A) ÷ rate A</span>
+<ul>
+<li>Beware: statistical ≠ practical significance · downstream metrics · local maximum · test too short, holidays, bugs.</li>
+</ul>
 </div>
 
 <div class="bi4">
-<h2>BI4 · REGRESSION · LOGISTIC · DECISION TREE</h2>
-<p><b>Data mining</b> = discovering patterns, trends, useful information from large data with statistical, mathematical, computational techniques. <b>Classification</b> → discrete label; <b>regression</b> → continuous value (both supervised/predict); <b>clustering</b> → groups, no labels (unsupervised); <b>association</b> → items bought together (co-occurrence ≠ causality). <s>PP</s> items together → association · flier groups → clustering · loan approve/reject → classification · sales forecast → regression/time series · charts → visualisation.</p>
-<p><u>Linear regression</u> y = dependent/response; x = independent/predictor. <i>y = b₀ + b₁x</i> (b₀ intercept, b₁ slope); residual e = y − ŷ; least squares minimises Σe². <i>b₁ = S<sub>xy</sub>/S<sub>xx</sub></i> · <i>b₀ = ȳ − b₁x̄</i> · <i>S<sub>xx</sub> = Σ(x−x̄)² = Σx² − (Σx)²/n</i> · <i>S<sub>xy</sub> = Σ(x−x̄)(y−ȳ) = Σxy − (Σx)(Σy)/n</i>. Table columns: x · y · x² · xy → Σ of each. Steps: scatterplot (linear? outliers? transform?) → estimate → validate (residuals). <b>Never test on the training data</b> (split train/test). Curve fitting: polynomial b₀+b₁x+b₂x², sinusoidal, exponential b₀b₁ˣ. x = time → <b>forecasting</b>.</p>
-<div class="x">Months 1–6, price 5.3, 6.4, 7.5, 5.6, 9.7, 10.2: x̄ 3.5, ȳ 7.45, Σx² 91, Σxy 172.7 → S<sub>xx</sub> = 91 − 21²/6 = 17.5; S<sub>xy</sub> = 172.7 − 21·44.7/6 = 16.25; b₁ = 0.9286; b₀ = 7.45 − 0.9286·3.5 = 4.2; month 7 → 4.2 + 0.9286·7 = <b>10.7</b>.</div>
-<p><u>Fit</u> <b>overfitting</b> = models training data too well incl. noise (train high, test low); <b>underfitting</b> = too general. Imbalanced classes are a problem (fraud). Evaluate by accuracy; false positives/negatives.</p>
-<p><u>Logistic regression</u> = <b>classification</b> (binary Y/N); general linear model family. <i>z = b₀ + b₁x₁ + … </i>; <i>P(Y=1|X) = 1/(1 + e<sup>−z</sup>)</i> (sigmoid, S-curve, 0–1); <i>P(Y=0) = 1 − P</i>; <i>ln(p/(1−p)) = b₀ + b₁x</i>; p ≥ 0.5 → class 1. z = 0 → 0.5 · 1 → 0.731 · −1 → 0.269 · 2 → 0.881. Slide: b₀ −100, b₁ 0.6, height 150 → z = −10 → p = 0.0000454 → not male. Types: binary · multinomial (≥3 unordered) · ordinal (≥3 ordered). Prep: binary output, remove noise/outliers. + linearly separable data; less prone to overfit; coefficient size &amp; direction; easy, efficient. − assumes linearity with log-odds; observations &lt; features → overfit; only discrete outputs.</p>
-<p><u>Decision tree</u> internal node = test on attribute · branch = outcome · leaf = class. Needs attribute-value description, predefined classes, sufficient data. Phases: construction → pruning. <b>ID3</b> (Quinlan 1979): choose best attribute → split → repeat for each child; <b>stop</b> when all instances same class · no more attributes · no more instances. Minimal tree is NP-hard; ID3 is <b>greedy</b>, no optimality guarantee. Occam's razor: simplest hypothesis.</p>
-<p><i>H(S) = −Σ pᵢ log₂ pᵢ</i> (pure = 0; 50/50 = 1) · <i>Gain(S,A) = H(S) − Σ (|Sᵥ|/|S|)·H(Sᵥ)</i> · <b>largest gain = split attribute</b>.</p>
-<table><tr><td>1:1 <b>1</b></td><td>1:2 <b>.918</b></td><td>1:3 <b>.811</b></td><td>1:4 <b>.722</b></td><td>1:5 <b>.650</b></td><td>1:6 <b>.592</b></td></tr>
-<tr><td>1:7 .544</td><td>2:3 <b>.971</b></td><td>2:5 .863</td><td>2:7 .764</td><td>3:4 .985</td><td>3:5 .954</td></tr>
-<tr><td>3:7 .881</td><td>4:5 .991</td><td>5:9 <b>.940</b></td><td>4:10 .863</td><td>6:8 .985</td><td>3:11 .750</td></tr></table>
-<p>−p·log₂p: 1/14 .272 · 2/14 .401 · 3/14 .476 · 4/14 .516 · 5/14 .531 · 6/14 .524 · 9/14 .410 · 1/3 .528 · 2/3 .390 · 1/4 .5 · 3/4 .311 · 1/5 .464 · 2/5 .529 · 3/5 .442 · 4/5 .258</p>
-<div class="x"><b>ID3 method</b> <s>PP×2</s> ① count classes → H(S) ② per value: class counts → entropy ③ weighted sum ④ gain = H(S) − weighted ⑤ biggest gain = root ⑥ draw root, a branch per value, instance IDs; pure branch = leaf.<br>Hiking (4Y/4N, H = 1): Temp Hot 1Y2N .918, Mild 1Y1N 1, Cool 2Y1N .918 → 3/8(.918)+2/8(1)+3/8(.918) = .939 → gain <b>.061</b>; Weather .656 → root: Sunny {1,2,8} No · Overcast {3,7} Yes · Rainy {4,5,6}.<br>buys_computer (9Y/5N, H = .940): age ≤30 2Y3N, 31–40 4Y0N, &gt;40 3Y2N → .694 → gain <b>.246</b> (root); income .029; student .151; credit .048. Credit risk (6h/3m/5l, H = 1.531): income → 0.564 → gain .967 (root).</div>
-<p><u>Continuous attribute</u> sort; candidate thresholds = midpoints where the label changes (48|60 → 54). <u>Overfitting</u> ID3 grows until training data perfectly classified; noise or too few examples; deeper tree → more overfit. <b>Pre-pruning</b>: stop early (fixed depth, min. instances in a subset); risk: attributes weak alone but strong combined. <b>Post-pruning</b>: build full tree, then <b>subtree replacement</b> (subtree → leaf if accuracy not worse) or <b>subtree raising</b> (time-consuming). Boundaries = axis-parallel rectangles. + understandable rules; little computation to classify; continuous &amp; categorical inputs; shows important fields. − not for continuous targets; poor with many classes/small data; expensive to train; non-rectangular regions.</p>
+<h2>BI4 · WHICH TASK? <span class="tag">PP</span></h2>
+<table>
+<tr><td>Classification</td><td>predict a <b>class</b>: approve / reject a loan</td></tr>
+<tr><td>Regression</td><td>predict a <b>number</b>: sales forecast</td></tr>
+<tr><td>Clustering</td><td>find groups, <b>no labels</b>: who gets which flier</td></tr>
+<tr><td>Association</td><td>items bought together (<span class="x">not cause</span>)</td></tr>
+</table>
+<ul>
+<li>First two = supervised (labels). Last two = unsupervised.</li>
+<li><b>Overfitting</b> = learns the training data too well, noise included: training accuracy high, test accuracy low. <span class="x">Never test on the training data.</span></li>
+</ul>
+
+<h2>BI4 · LINEAR REGRESSION</h2>
+<span class="f">ŷ = b₀ + b₁x <small>(b₀ = intercept, b₁ = slope)</small></span>
+<ol>
+<li>Table with columns x, y, x², xy. Add up each column.</li>
+<li><span class="f">S<sub>xx</sub> = Σx² − (Σx)² ÷ n<br>S<sub>xy</sub> = Σxy − (Σx)(Σy) ÷ n</span></li>
+<li><span class="f">b₁ = S<sub>xy</sub> ÷ S<sub>xx</sub> &nbsp;·&nbsp; b₀ = ȳ − b₁x̄</span></li>
+<li>Predict: put the new x into the line.</li>
+</ol>
+<div class="ex"><b>e.g.</b> n = 6, Σx = 21, Σy = 44.7, Σx² = 91, Σxy = 172.7 → S<sub>xx</sub> = 91 − 21² ÷ 6 = 17.5; S<sub>xy</sub> = 172.7 − 21 × 44.7 ÷ 6 = 16.25; b₁ = 0.9286; b₀ = 7.45 − 0.9286 × 3.5 = 4.2; x = 7 → ŷ = 4.2 + 0.9286 × 7 = <b>10.7</b>.</div>
+<ul>
+<li>Slope: when x rises by 1, y changes by b₁ on average.</li>
+<li>Residual = actual y − predicted ŷ. x = time → forecasting.</li>
+<li>Calculator: MODE REG Lin → x , y M+ … → A = b₀, B = b₁.</li>
+</ul>
+
+<h2>BI4 · LOGISTIC REGRESSION <small>= classification</small></h2>
+<span class="f">z = b₀ + b₁x &nbsp;·&nbsp; P(Y = 1) = <span class="frac"><span>1</span><span>1 + e<sup>−z</sup></span></span><br>P ≥ 0.5 (same as z ≥ 0) → class 1</span>
+<table class="n">
+<tr><th>z</th><td>−2</td><td>−1</td><td>0</td><td>1</td><td>2</td></tr>
+<tr><th>P</th><td>0.12</td><td>0.27</td><td>0.50</td><td>0.73</td><td>0.88</td></tr>
+</table>
+<div class="ex"><b>e.g.</b> b₀ = −100, b₁ = 0.6, x = 150 → z = −100 + 0.6 × 150 = −10 → P = 0.00005 → class 0.</div>
+<ul>
+<li>Types: binary · multinomial (3+ classes) · ordinal (3+ ordered classes). Log-odds: ln(p ÷ (1 − p)) = z.</li>
+</ul>
 </div>
 
 <div class="bi5">
-<h2>BI5 · K-MEANS · APRIORI · RECOMMENDERS</h2>
-<p><u>K-means</u> unsupervised; high intra-cluster, low inter-cluster similarity; disjoint, non-hierarchical; an <b>EM</b> algorithm (E = assign, M = update). ① pick K random centroids ② assign each point to the nearest centroid, <i>d = √Σ(xᵢ − mᵢ)²</i> ③ new centroid = mean of its points ④ repeat ②③ until assignments do not change. <b>Elbow</b>: <i>SSE = Σ<sub>clusters</sub> Σ<sub>x</sub> dist(x, c)²</i>; SSE falls as K ↑; choose K at the bend (slide: K = 5). Other: silhouette. <b>Limits</b>: K must be specified; differing sizes/densities/non-globular shapes; outliers skew. Uses: customer segmentation, image segmentation, news/gene clustering, anomaly detection. k-means divisive vs hierarchical agglomerative.</p>
-<div class="x"><b>K = 2</b>: A(1,1) B(2,1) C(4,3) D(5,4) E(1,2) F(4,4); start c₁ = A, c₂ = B. Table: point | d to c₁ | d to c₂ | cluster. Round 1 {A,E} {B,C,D,F} → centroids (1, 1.5), (3.75, 3). Round 2: B → d 1.12 vs 2.66 → moves: {A,B,E} {C,D,F} → (1.33, 1.33), (4.33, 3.67). Round 3: no change → stop. SSE = Σ squared distances to own centroid = 1.33 + 1.33 = 2.67.</div>
-<p><u>Association rules</u> (market basket) X → Y. <i>support(X) = count(X)/N</i> · <i>support(X→Y) = count(X∪Y)/N</i> · <i>confidence(X→Y) = count(X∪Y)/count(X)</i>. Keep rules with s ≥ minsup and c ≥ minconf. Rules from one itemset: same support, different confidence. Two steps: ① frequent itemset generation ② rule generation. d items → 2<sup>d</sup> itemsets; rules <i>3<sup>d</sup> − 2<sup>d+1</sup> + 1</i> (d = 6 → 602). Reduce candidates (M), transactions (N), comparisons (hash tree; 15 candidates → match 9).</p>
-<p><b>Apriori principle</b>: if an itemset is frequent, all its subsets are frequent ⇔ any infrequent subset → itemset not frequent (support is <b>anti-monotone</b>: s(X) ≥ s(Y) for X ⊆ Y). <b>Algorithm</b>: L1 → repeat: <b>join</b> Lk with itself (first k−1 items equal) → C(k+1) → <b>prune</b> candidates with an infrequent k-subset → <b>count</b> (scan DB) → <b>eliminate</b> infrequent → L(k+1). Rules: a k-itemset gives <i>2<sup>k</sup> − 2</i> rules; for the same itemset c(ABC→D) ≥ c(AB→CD) ≥ c(A→BCD). + simple; prunes with Apriori principle. − many candidates/high cost (low minsup, many items); poor on dense data.</p>
-<div class="x"><s>PP</s> 5 transactions, minsup 60% (≥3), minconf 90%. C1: Laptop 4, Headphones 5, T-shirt 1, Coffee 2, Smartphone 1, Jeans 2 → L1 {L}, {H} → C2 {L,H} = 4 (80%) → L2. Rules: L→H 4/4 = <b>100% ✓</b>; H→L 4/5 = 80% ✗. Use: recommend/bundle headphones with laptops, not the reverse. Slide: {A,B,D},{A,C,E},{A,B,C,E},{C,E}, min 2 → L1 A,B,C,E → L2 AB,AC,AE,CE → C3 ABC ✗(BC), ABE ✗(BE), ACE → L3 ACE 2. Milk,Diaper→Beer: s 2/5 = .4, c 2/3 = .67.</div>
-<p><u>Recommender</u> predicts &amp; presents items a user may like; reduces information overload. Provider: sell more, more diverse (long tail), satisfaction, understand users (Netflix 2/3 watched, Amazon 35% sales, Google News +38% clicks).</p>
-<table><tr><th></th><th>Idea</th><th>Weakness</th></tr>
-<tr><td><b>Collaborative</b></td><td>"popular among my peers"; ratings of like-minded users</td><td>needs community; <em>sparsity, cold start</em>; no explanation</td></tr>
-<tr><td><b>Content-based</b></td><td>"more of the same I liked"; item features</td><td>features matter; <em>over-specialise</em></td></tr>
-<tr><td><b>Knowledge-based</b></td><td>"fits my needs"; rules/constraints</td><td>knowledge engineering; hard to scale</td></tr></table>
-<p>Hybrid = combination. Non-personalised = most popular/average (issues: few ratings, rater bias → add uncertainty). Exploitation (top items) vs exploration (try others). <b>Memory-based</b> (kNN, uses rating matrix directly; not scalable) vs <b>model-based</b> (offline model: latent factors, matrix factorisation, RBM).</p>
-<p><b>User-based</b>: similar users. <i>Pearson sim(a,b) = Σ<sub>p</sub>(r<sub>a,p</sub> − r̄<sub>a</sub>)(r<sub>b,p</sub> − r̄<sub>b</sub>) / [√Σ(r<sub>a,p</sub> − r̄<sub>a</sub>)² · √Σ(r<sub>b,p</sub> − r̄<sub>b</sub>)²]</i>, p = items rated by both, −1…1. <i>pred(a,p) = r̄<sub>a</sub> + Σ<sub>b</sub> sim(a,b)(r<sub>b,p</sub> − r̄<sub>b</sub>) / Σ<sub>b</sub> sim(a,b)</i>.<br>
-<b>Item-based</b>: similar items. Cosine <i>a·b/(|a||b|)</i>. <i>Adjusted cosine sim(a,b) = Σ<sub>u</sub>(r<sub>u,a</sub> − r̄<sub>u</sub>)(r<sub>u,b</sub> − r̄<sub>u</sub>) / [√Σ(r<sub>u,a</sub> − r̄<sub>u</sub>)² · √Σ(r<sub>u,b</sub> − r̄<sub>u</sub>)²]</i>, u = users who rated both, r̄<sub>u</sub> = <em>user's</em> mean. <i>pred(u,p) = Σ<sub>i</sub> sim(i,p)·r<sub>u,i</sub> / Σ<sub>i</sub> sim(i,p)</i>.</p>
-<div class="x">Alice 5,3,4,4 (r̄ 4) vs User1 3,1,2,3 (r̄ 2.25): devs (1,−1,0,0)·(.75,−1.25,−.25,.75) = 2; √2·√2.75 = 2.345 → <b>0.85</b>; User2 0.70. pred Item5 = 4 + [.85(3−2.4) + .70(5−3.8)]/1.55 = <b>4.87</b>. Adjusted cosine: Alice 4,5 · Bob 3,2 · Candy 5,4 → devs a (−.5,.5,.5), b (.5,−.5,−.5) → −.75/(.866·.866) = <b>−1</b>.</div>
-<p>Neighbourhood 20–50. Amazon: pre-compute item–item similarities (items more stable than users). <b>Explicit</b> ratings (most precise; users unwilling → sparse) vs <b>implicit</b> (buys, clicks, time; no effort; may be misread). <b>Cold start</b> (new user/item): ask users to rate; use content-based/demographic/non-personalised first; default voting; recursive CF. <b>RBM</b>: 2-layer (visible, hidden), no links within a layer, bipartite; learns latent factors (Sci-Fi vs Oscar). Metrics: MAE/RMSE, precision, half-life utility, novelty, serendipity, coverage, learning rate, confidence, user satisfaction. Issues: profiling/filter bubbles, third-party sharing, GDPR/CCPA, explanation, social navigation.</p>
+<h2>BI5 · K-MEANS <small>clustering, no labels</small></h2>
+<ol>
+<li>Choose K. Take K starting centroids.</li>
+<li><b>Assign</b> each point to its nearest centroid.</li>
+<li><b>Update</b>: new centroid = mean of its points (mean x, mean y).</li>
+<li>Repeat 2–3 until no point changes cluster.</li>
+</ol>
+<span class="f">distance = √((x − c<sub>x</sub>)² + (y − c<sub>y</sub>)²)<br>SSE = Σ (distance of each point to its own centroid)²</span>
+<ul>
+<li>Working table: point | distance to c₁ | distance to c₂ | cluster.</li>
+<li><b>Elbow</b>: plot SSE against K; choose K at the bend. SSE always falls when K rises.</li>
+<li>Limits: K must be given · outliers · odd-shaped clusters.</li>
+</ul>
+<div class="ex"><b>e.g.</b> K = 2. A(1,1) B(2,1) C(4,3) D(5,4) E(1,2) F(4,4); start c₁ = A, c₂ = B.<br>Round 1: {A, E} and {B, C, D, F} → centroids (1, 1.5) and (3.75, 3).<br>Round 2: B is 1.12 from c₁ and 2.66 from c₂ → B moves: {A, B, E} and {C, D, F} → (1.33, 1.33) and (4.33, 3.67).<br>Round 3: no change → stop. SSE = 1.33 + 1.33 = <b>2.67</b>.</div>
+</div>
+
+<div class="bi4 brk">
+<h2>BI4 · ID3 DECISION TREE <span class="tag">PP × 2</span></h2>
+<span class="f">H(S) = −Σ p × log₂p <small>(pure = 0, half-half = 1)</small><br>Gain(A) = H(S) − Σ (|S<sub>v</sub>| ÷ |S|) × H(S<sub>v</sub>)<br>log₂x = log x ÷ log 2</span>
+<ol>
+<li>Count the classes in the whole table → H(S).</li>
+<li>For each value of the attribute: count classes → entropy.</li>
+<li>Weighted entropy = Σ (rows with that value ÷ all rows) × entropy.</li>
+<li>Gain = H(S) − weighted entropy.</li>
+<li>Repeat 2–4 for every attribute. <b>Largest gain = root.</b></li>
+<li>Draw: root, one branch per value, row IDs on each branch. Pure branch → leaf. Not pure → repeat with those rows.</li>
+</ol>
+<div class="ex"><b>e.g.</b> 9 Yes, 5 No → H = 0.940. Age: ≤30 (2Y, 3N) 0.971; 31–40 (4Y, 0N) 0; &gt;40 (3Y, 2N) 0.971 → weighted = 5/14 × 0.971 + 4/14 × 0 + 5/14 × 0.971 = 0.694 → gain = 0.940 − 0.694 = <b>0.246</b>.</div>
+<div class="ex"><b>e.g.</b> <span class="tag">PP</span> 8 rows, 4 Yes, 4 No → H = 1. Weather: Sunny (0Y, 3N) 0; Overcast (2Y, 0N) 0; Rainy (2Y, 1N) 0.918 → weighted = 3/8 × 0.918 = 0.344 → gain <b>0.656</b> (Temperature only 0.061) → root = Weather. Sunny → leaf No. Overcast → leaf Yes. Rainy → split again.</div>
+<table class="e">
+<tr><th colspan="6">Entropy of a node with class counts a : b</th></tr>
+<tr><td>1:1 <b>1.000</b></td><td>1:2 <b>.918</b></td><td>1:3 <b>.811</b></td><td>1:4 <b>.722</b></td><td>1:5 <b>.650</b></td><td>1:6 <b>.592</b></td></tr>
+<tr><td>2:3 <b>.971</b></td><td>2:5 <b>.863</b></td><td>3:4 <b>.985</b></td><td>3:5 <b>.954</b></td><td>3:7 <b>.881</b></td><td>4:5 <b>.991</b></td></tr>
+<tr><td>5:9 <b>.940</b></td><td>1:7 <b>.544</b></td><td>2:7 <b>.764</b></td><td>5:7 <b>.980</b></td><td>1:9 <b>.469</b></td><td>a:0 <b>0</b></td></tr>
+</table>
+<table class="e">
+<tr><th colspan="5">3 or more classes: add the −p × log₂p of each class</th></tr>
+<tr><td>1/14 <b>.272</b></td><td>2/14 <b>.401</b></td><td>3/14 <b>.476</b></td><td>4/14 <b>.516</b></td><td>5/14 <b>.531</b></td></tr>
+<tr><td>6/14 <b>.524</b></td><td>9/14 <b>.410</b></td><td>1/3 <b>.528</b></td><td>2/3 <b>.390</b></td><td>1/4 <b>.500</b></td></tr>
+<tr><td>3/4 <b>.311</b></td><td>1/5 <b>.464</b></td><td>2/5 <b>.529</b></td><td>3/5 <b>.442</b></td><td>4/5 <b>.258</b></td></tr>
+</table>
+<div class="ex"><b>e.g.</b> 14 rows in classes 6 : 3 : 5 → H = 0.524 + 0.476 + 0.531 = <b>1.531</b>.</div>
+<ul>
+<li>Node = a test on an attribute · branch = an outcome · leaf = a class.</li>
+<li>Stop when: all rows are one class · no attribute left · no rows left.</li>
+<li>ID3 is greedy: <span class="x">no guarantee of the smallest tree</span>.</li>
+<li><b>Pre-pruning</b> = stop early (maximum depth, minimum rows). <b>Post-pruning</b> = grow the full tree, then replace a subtree by a leaf, or raise a subtree.</li>
+<li>Number attribute: sort; thresholds = midpoints where the class changes (48 | 60 → 54).</li>
+<li>+ rules are easy to understand; takes numbers and categories. − overfits; weak with many classes or little data.</li>
+</ul>
+</div>
+
+<div class="bi5">
+<h2>BI5 · APRIORI <span class="tag">PP</span></h2>
+<span class="f">support(X → Y) = count(X and Y) ÷ all transactions<br>confidence(X → Y) = count(X and Y) ÷ count(X)</span>
+<ol>
+<li>Minimum count = minimum support × number of transactions.</li>
+<li>C1: count every item → <b>L1</b> = items that reach the minimum.</li>
+<li>C2: all pairs from L1 → count → <b>L2</b>.</li>
+<li>C3: join pairs that share the first item. <b>Prune</b> it if any 2-item subset is not in L2. Count → <b>L3</b>.</li>
+<li>Rules: for each frequent itemset write every X → Y. Keep those with confidence ≥ minimum.</li>
+</ol>
+<div class="ex"><b>e.g.</b> <span class="tag">PP</span> 5 transactions, minimum support 60% → count ≥ 3. Laptop 4, Headphones 5, others ≤ 2 → L1 = {L}, {H}. {L, H} = 4 → support 80%. L → H = 4/4 = <b>100%</b>. H → L = 4/5 = <b>80%</b>.</div>
+<div class="ex"><b>e.g.</b> {A,B,D} {A,C,E} {A,B,C,E} {C,E}, minimum count 2. L1 = A, B, C, E. L2 = AB, AC, AE, CE. C3: ABC ✗ (BC not in L2), ABE ✗ (BE not in L2), ACE ✓ → count 2 → L3 = {A, C, E}.</div>
+<ul>
+<li><b>Apriori principle</b>: if an itemset is frequent, all its subsets are frequent. So an itemset with an infrequent subset cannot be frequent (support never rises when items are added).</li>
+<li>An itemset of k items gives 2<sup>k</sup> − 2 rules (3 items → 6 rules).</li>
+<li><span class="x">confidence(X → Y) ≠ confidence(Y → X)</span>; the support is the same.</li>
+<li><span class="x">Bought together does not mean one causes the other.</span></li>
+<li>+ simple; prunes many candidates. − slow when the minimum support is low or there are many items.</li>
+</ul>
+
+<h2>BI5 · RECOMMENDERS</h2>
+<h3>User-based: find similar USERS (Pearson)</h3>
+<span class="f">sim(a, b) = <span class="frac"><span>Σ (r<sub>a</sub> − r̄<sub>a</sub>)(r<sub>b</sub> − r̄<sub>b</sub>)</span><span>√Σ(r<sub>a</sub> − r̄<sub>a</sub>)² × √Σ(r<sub>b</sub> − r̄<sub>b</sub>)²</span></span><br><small>only the items BOTH users rated; result from −1 to 1</small></span>
+<span class="f">pred(a, p) = r̄<sub>a</sub> + <span class="frac"><span>Σ sim(a, b) × (r<sub>b,p</sub> − r̄<sub>b</sub>)</span><span>Σ sim(a, b)</span></span></span>
+<div class="ex"><b>e.g.</b> Alice 5, 3, 4, 4 (mean 4); User1 3, 1, 2, 3 (mean 2.25). Differences (1, −1, 0, 0) and (0.75, −1.25, −0.25, 0.75). Top = 0.75 + 1.25 = 2. Bottom = √2 × √2.75 = 2.345. sim = <b>0.85</b>. Predict: 4 + [0.85 × (3 − 2.4) + 0.70 × (5 − 3.8)] ÷ (0.85 + 0.70) = <b>4.87</b> (2.4, 3.8 = each neighbour's mean of all their ratings).</div>
+<h3>Item-based: find similar ITEMS (adjusted cosine)</h3>
+<span class="f">Same fraction, but compare two item columns and subtract each <u>USER's</u> mean. <small>Only the users who rated both items.</small></span>
+<span class="f">pred(u, p) = <span class="frac"><span>Σ sim(i, p) × r<sub>u,i</sub></span><span>Σ sim(i, p)</span></span></span>
+<div class="ex"><b>e.g.</b> Items a, b rated by Alice 4, 5 · Bob 3, 2 · Candy 5, 4 (user means 4.5, 2.5, 4.5). Item a: (−0.5, 0.5, 0.5). Item b: (0.5, −0.5, −0.5). Top = −0.75. Bottom = 0.866 × 0.866 = 0.75. sim = <b>−1</b>.</div>
+<ul>
+<li>Use the neighbours with the highest similarity. Recommender types and cold start: see Side 2.</li>
+</ul>
+</div>
+
+</div>
+</div>
+
+<!-- ===================================================== SIDE 2 -->
+<div class="page p2">
+<div class="top"><span class="side">SIDE 2 · THEORY LISTS</span><span class="how"><span><b>Case answer = ANSWER + BECAUSE + a fact from the case.</b> &nbsp; <b>True/False: if F, write ONE sentence saying what is wrong.</b></span></span></div>
+<div class="cols">
+
+<div class="mk">
+<h2>HOW MARKS ARE GIVEN <small>(mid-term key)</small></h2>
+<ul>
+<li><b>1 point = 1 mark.</b> n marks → n numbered points.</li>
+<li><b>True/False = 2 marks.</b> Write T or F. <span class="x">If F: add ONE sentence — what is wrong, and the right fact.</span> T needs no sentence.</li>
+<li>Words that often make it false: <span class="x">guaranteed · must · always · automatically · only · proves · cannot</span>. Two parts, one wrong → F.</li>
+<li><b>"Which TWO statements"</b>: mark each of I–IV true or false first, then pick the pair.</li>
+<li><b>"Respectively"</b>: answer in the same order as the story.</li>
+<li><b>Case</b>: no reason = half marks. Told to choose → choose one. Be concrete (a software name alone = 0). Use only the facts given.</li>
+<li><b>Diagram</b>: labelled boxes + arrows + the whole path.</li>
+<li><b>"How would you test the offer?"</b> → comparison + outcome + time period (share retained after 1 month, similar customers with and without the offer).</li>
+</ul>
 </div>
 
 <div class="bi1">
-<h2>BI1 · BI, DSS, ANALYTICS, AI</h2>
-<p>Decide by subjective opinion vs <b>objective data</b> (find data → analyse → act on insight). Managers need the right information at the right time and place. <b>Simon</b>: <b>Intelligence</b> (examine reality, identify/define problem) → <b>Design</b> (build &amp; validate a model; assumptions, relationships) → <b>Choice</b> (select &amp; test a solution) → <b>Implementation</b> (failure → return to an earlier phase).</p>
-<p><u>DSS framework</u> degree of structure (<b>structured</b> routine · <b>semi-structured</b> · <b>unstructured</b> no standard method) × control (<b>operational</b> · <b>managerial</b> · <b>strategic planning</b>). <u>DSS components</u> <s>PP</s> ① <b>data management</b> (DSS database, DBMS, data directory, query facility) ② <b>model management</b> (model base, MBMS, modelling language, model directory, model execution/integration/command processor) ③ <b>user interface</b> (user is part of the system; web browser, portals, dashboards) ④ <b>knowledge-based management</b>. <em>NOT network management.</em> Evolution: <b>MIS</b> (reports) → <b>DSS</b> (human intellect + computer) → <b>EIS</b> (dashboards, KPIs for executives) → BI/analytics.</p>
-<p><u>BI</u> umbrella term: architectures, tools, databases, analytical tools, applications, methodologies; <b>data → information → decisions → actions</b>; enables interactive (real-time) access, manipulation, analysis. <b>4 components</b>: DW · business analytics · <b>BPM</b> (monitor performance) · user interface (dashboard). <b>DW</b> = <em>subject-oriented, integrated, time-variant, non-volatile</em> collection of data for decision-making. Sources: <b>data mart</b> (subset, single subject) · <b>ODS</b> (customer file updated during operations) · <b>EDW</b> (enterprise-wide). ETL = extract, transform, load. <b>OLTP</b> <s>PP</s> routine transactions, immediate response, inefficient for ad hoc analysis; <b>OLAP</b> analysis of warehoused data, queries, reporting. Trends: big data · customer experience · mobile/voice UI · predictive &amp; prescriptive/ML/AI · cloud · security &amp; privacy.</p>
-<table><tr><th>Analytics</th><th>Question</th><th>Tools</th><th>Use</th></tr>
-<tr><td><b>Descriptive</b></td><td>What happened?</td><td>mean, median, SD, histogram, frequency, dashboards</td><td>almost all</td></tr>
-<tr><td><b>Diagnostic</b></td><td>Where &amp; why?</td><td>A/B testing, cluster &amp; factor analysis, root cause</td><td>many</td></tr>
-<tr><td><b>Predictive</b></td><td>What might happen?</td><td>regression, decision tree, neural nets, forecasting</td><td>small, growing</td></tr>
-<tr><td><b>Prescriptive</b></td><td>What should we do?</td><td>optimisation, fuzzy logic, expert system, generative AI</td><td>not yet widespread</td></tr></table>
-<p>Value and difficulty rise descriptive → prescriptive. <b>Life cycle</b>: discovery → data preparation (ETL) → model planning → build &amp; execute → communicate results → operationalise. <b>Pipeline</b>: collect → transform → store → analyse → present. Focus: customer behaviour · product usage · operational efficiency · business-model innovation. Cases: Humana (predict falls) · Uber (matching, surge, routes) · AXA (Green Score) · HKTVmall (forecast, add-on).</p>
-<p><u>AI</u> mimics how people think, learn, reason (knowledge); <b>analytics</b> processes historical data with statistics (computation). Intelligent agent = small autonomous program that observes &amp; acts (virus scanner). Combine because: predictive bias · models only as good as data/assumptions · incomplete or inconsistent data; AI needs big data. AI + IoT (Nest, vacuum, self-driving). CRM: recommendations, ad targeting, segmentation, sales forecasting, chatbots; Salesforce Einstein prioritises leads.</p>
+<h2>BI1 · DECISIONS, DSS, BI</h2>
+<h3>Simon's 4 phases</h3>
+<ol>
+<li><b>Intelligence</b>: find and define the problem</li>
+<li><b>Design</b>: build a model, list the options</li>
+<li><b>Choice</b>: select and test a solution</li>
+<li><b>Implementation</b>: put it to work (fails → go back)</li>
+</ol>
+<h3>DSS <span class="tag">PP</span></h3>
+<ul>
+<li>4 parts <span class="x">(not network management)</span>:<br>① <b>data management</b>: DSS database, DBMS, data directory, query facility<br>② <b>model management</b>: model base, its management system, modelling language<br>③ <b>user interface</b>: browser, portal, dashboard<br>④ <b>knowledge-based management</b></li>
+<li>Decisions: structured / semi-structured / unstructured × operational / managerial / strategic.</li>
+<li>MIS (reports) → DSS → EIS (dashboards, KPIs for executives) → BI.</li>
+</ul>
+<h3>BI and the data warehouse</h3>
+<ul>
+<li>BI turns <b>data → information → decisions → actions</b>.</li>
+<li>4 parts: data warehouse · business analytics · BPM (monitor performance) · user interface (dashboard).</li>
+<li><b>Data warehouse</b> = subject-oriented, integrated, time-variant, non-volatile.</li>
+<li><span class="x">A warehouse only stores and integrates.</span> Analytics + managerial judgement find the segments and choose the action.</li>
+<li>Data mart = one subject. EDW = whole enterprise. ETL = extract, transform, load.</li>
+</ul>
+<table>
+<tr><td>OLTP <span class="tag">PP</span></td><td>runs routine operations (records a purchase); fast; poor for analysis</td></tr>
+<tr><td>OLAP</td><td>analyses historical data in the warehouse; queries, reports</td></tr>
+</table>
+<h3>4 types of analytics</h3>
+<table>
+<tr><td>Descriptive</td><td>What happened?</td><td>dashboard, mean, charts</td></tr>
+<tr><td>Diagnostic</td><td>Why did it happen?</td><td>A/B test, root cause</td></tr>
+<tr><td>Predictive</td><td>What might happen?</td><td>a probability; regression, tree</td></tr>
+<tr><td>Prescriptive</td><td>What should we do?</td><td>chooses the action</td></tr>
+</table>
+<ul>
+<li>Value and difficulty both rise from descriptive to prescriptive.</li>
+<li>Analytics life cycle: discovery → data preparation → model planning → build → communicate results → operationalise.</li>
+</ul>
+<h3>Flow diagram to draw</h3>
+<div class="ex">Website records + store records → clean / integrate (ETL) → customer data warehouse → segment analytics → dashboard → manager's decision / action</div>
+<ul>
+<li><span class="x">A prediction is a probability, not a guarantee.</span> A risk score does not prove that a discount causes retention.</li>
+<li><span class="x">Revenue is not profit</span> (discounts, returns, cost to serve).</li>
+<li>BI investment must align with the business strategy.</li>
+<li>AI mimics how people think and learn; analytics computes on past data. A model is only as good as its data.</li>
+<li>Cases: Humana (predicts falls) · Uber (matching, surge pricing) · AXA (Green Score) · HKTVmall (forecasts, add-ons).</li>
+</ul>
 </div>
 
-<div class="c1">
-<h2>CRM1 · STRATEGY, PROCESSES, TECHNOLOGY</h2>
-<p>4 Ps = traditional marketing; <b>CRM = contemporary</b>. <u>Definition</u> <s>PP</s> ① a <b>strategic approach</b> concerned with creating improved <b>shareholder value</b> ② through developing <b>appropriate relationships with key customers and customer segments</b> ③ unites <b>relationship marketing strategies and IT</b> to create <b>profitable, long-term relationships</b>. Uses data to understand customers and <b>co-create value</b>; needs <b>cross-functional integration</b> of processes, people, operations, marketing (→ seamless coordination of marketing, sales, service; consistent experience across departments &amp; channels).</p>
-<p><u>5 key processes</u> <s>PP</s> ① <b>Strategy development</b> (business &amp; customer level; mass / segmented / one-to-one) ② <b>Value creation</b> (attributes customers value; high-CLV customers) ③ <b>Multichannel integration</b> ("perfect customer experience" across e-mail, mobile, social, sales staff, outlets, engagement centres) ④ <b>Information management</b> (collect, organise, use data from all <b>touch points</b>) ⑤ <b>Performance assessment</b> (acquisition, retention, win-back, satisfaction, loyalty, profits).</p>
-<p><u>Architecture</u> <s>PP 15m</s> ① <b>Integrated front office</b>: complete customer profiles to marketing, sales, service; engagement centres, SFA, Internet ② <b>BI system</b>: captures all touch points; DW &amp; data marts store/update; data mining → <b>segment the base, attach value, differentiate messages</b> ③ <b>Workflow &amp; business rules</b>: pass BI to front-office staff so they know the value to give each customer ④ <b>Physical links to back office</b> (inventory, accounts receivable) → keep fulfilment promises ⑤ <b>Performance metrics</b>: success of CRM, value of each customer.</p>
-<p><u>CRM investment NOT worthwhile</u> <s>PP 10m</s> (relationships need resources; not all customers are equal) ① <b>transaction-only exchange</b>: discrete, functional product; customer does not value a relationship; a better 4 Ps mix is enough (shoelaces) ② <b>no contact with final customers</b>: manufacturer sells via middlemen → no touch-point data to personalise ③ <b>monopoly / no segmentation</b>: no competitors, customers cannot leave (water, electricity) → retention spending adds little ④ <b>shallow value skew</b>: all customers give similar profit → no key group; cut costs instead. Spare: always-a-share (easy switching) · organisation not ready (culture, no plan/metrics, system unused) · poor data quality. Each = name + why + example.</p>
-<p><u>De-marketing</u> <s>PP</s> weaken or extinguish demand when customers are unprofitable (minimum order size, high admittance charge, charges for unprofitable usage). Selective (specific groups) · ostensible (artificial shortage/by invitation → raises demand) · general (tobacco, alcohol; Patagonia). <u>10 functions</u> identify prospects · acquire · develop · cross-sell · up-sell · manage migration · service · retain · increase loyalty · win back defectors. Hierarchy: strangers → acquaintances → friends → partners. Unwanted: sale-only buyers, frequent returns, complainers, late payers, transactional, dishonest.</p>
-<p><u>History</u> mid–late 1990s: relationship marketing (1990s), market research/TQM (1980s), MRP/ERP, <b>SFA</b> (follow-ups, leads, account history), <b>campaign management</b> (plan, target, schedule, measure), 360° view, direct-response, <b>database marketing</b>. <u>Why now</u> more competitors/quality choices (loyalty = defence) · erosion of traditional media · pace of life · Internet, mobile, social. <u>Org experience</u> manufacturers via middlemen → transaction-oriented 4 Ps → segmentation → one-to-one retention → collaboration.</p>
-<p><u>Barriers</u> corporate culture · employee attitudes · organisational structure · no strategic plan/goals · no integration with business-unit strategies · no performance metrics. Fix: bonuses on retained-customer profitability; top executive support; key influencers; IT + business "receiving team". <b>Poor data quality = single greatest inhibitor</b> (Gartner); contact data erodes <em>33%/yr</em>; ~<em>25%</em> inaccurate. Success: system used? benefits for customers? revenue, acquisition, usage, satisfaction, time to market, campaign effectiveness, margins. <b>Operational</b> (transactions, data collection) · <b>Analytical</b> (analysis) · <b>Social</b> CRM (relationships, engagement).</p>
-<p><u>6-step timeline</u> ① strategic plan, goals, objectives ② impacts on structure (executive, managerial, sales, contact centre) ③ communicate the relationship-marketing philosophy top-down ④ build the CRM platform technology ⑤ organise to expedite (PMO, IT + business teams, manageable tasks) ⑥ programme metrics. <u>CX</u> perceptions &amp; feelings from one-off and cumulative interactions with employees, systems, channels, products. <b>CEM</b> = designing &amp; reacting to interactions to meet/exceed expectations → satisfaction, loyalty, advocacy. <b>Journey map</b> = steps a typical customer goes through (search → website → store → compare → trial → purchase → delivery → service). <s>PP</s> Touch points: browsing → personalised recommendations; purchase → one-click/saved profile; post-purchase → automated updates, chatbot + agent with 360° view.</p>
+<div class="mk">
+<h2>DO NOT SWAP</h2>
+<table class="pair">
+<tr><td><b>Cross-sell</b>: an add-on (mouse)</td><td><b>Up-sell</b>: a better version</td></tr>
+<tr><td><b>Personalisation</b>: the firm does it</td><td><b>Customisation</b>: customer chooses</td></tr>
+<tr><td><b>Predictive</b>: a probability</td><td><b>Prescriptive</b>: which action</td></tr>
+<tr><td><b>Stratified</b>: random in every group</td><td><b>Cluster</b>: a few whole groups</td></tr>
+<tr><td><b>Support</b>: ÷ all transactions</td><td><b>Confidence</b>: ÷ those with X</td></tr>
+<tr><td><b>Type I</b>: reject a true H0</td><td><b>Type II</b>: keep a false H0</td></tr>
+<tr><td><b>Paired</b>: same people twice</td><td><b>Independent</b>: two groups</td></tr>
+<tr><td><b>User-based</b>: similar users</td><td><b>Item-based</b>: similar items</td></tr>
+<tr><td><b>Pre-pruning</b>: stop early</td><td><b>Post-pruning</b>: cut afterwards</td></tr>
+<tr><td><b>Interval</b>: no true zero (°C)</td><td><b>Ratio</b>: true zero (kg)</td></tr>
+<tr><td><b>Efficiency</b>: least cost</td><td><b>Effectiveness</b>: customer value</td></tr>
+<tr><td><b>OLTP</b>: runs daily operations</td><td><b>OLAP</b>: analyses history</td></tr>
+<tr><td><b>Supervised</b>: has labels</td><td><b>Unsupervised</b>: no labels</td></tr>
+<tr><td><b>Linear</b>: predicts a number</td><td><b>Logistic</b>: predicts a class</td></tr>
+<tr><td><b>Statistical</b>: not by chance</td><td><b>Practical</b>: big enough to matter</td></tr>
+<tr><td><b>Primary</b> data: collected first time</td><td><b>Secondary</b>: already exists</td></tr>
+<tr><td><b>Always-a-share</b>: easy to switch</td><td><b>Lost-for-good</b>: costly to switch</td></tr>
+<tr><td><b>Data mart</b>: one subject</td><td><b>EDW</b>: whole enterprise</td></tr>
+<tr><td><b>Explicit</b>: ratings</td><td><b>Implicit</b>: clicks, purchases</td></tr>
+</table>
+</div>
+
+<div class="c1 brk">
+<h2>CRM1 · WHAT CRM IS</h2>
+<h3>Definition of CRM <span class="tag">PP</span></h3>
+<ol>
+<li>a <b>strategic approach</b> to create improved <b>shareholder value</b></li>
+<li>by developing appropriate <b>relationships with key customers and customer segments</b></li>
+<li>it unites <b>relationship marketing strategies and IT</b> → profitable, long-term relationships</li>
+</ol>
+<ul>
+<li>Short form: a strategy integrating <b>people, processes and technology</b>.</li>
+<li><span class="x">Software alone fails.</span> Also needed: strategy, culture, incentives, staff training, cross-functional cooperation.</li>
+</ul>
+<h3>5 key processes <span class="tag">PP</span></h3>
+<ol>
+<li><b>Strategy development</b>: mass, segmented or one-to-one</li>
+<li><b>Value creation</b>: what customers value; high-value customers</li>
+<li><b>Multichannel integration</b>: one experience on every channel (link records with a common customer ID)</li>
+<li><b>Information management</b>: collect, organise, use data from all touch points</li>
+<li><b>Performance assessment</b>: acquisition, retention, win-back, satisfaction, profit</li>
+</ol>
+<h3>Architecture: 5 components <span class="tag">PP 15 marks</span></h3>
+<ol>
+<li><b>Integrated front office</b>: complete customer profile for marketing, sales, service</li>
+<li><b>BI system</b>: captures all touch points; warehouse + data mining → segment the base, attach value, differentiate messages</li>
+<li><b>Workflow and business rules</b>: pass the BI to front-office staff so they know what to offer</li>
+<li><b>Physical links to the back office</b> (inventory, accounts) → keep promises</li>
+<li><b>Performance metrics</b>: success of CRM, value of each customer</li>
+</ol>
+<h3>When CRM is NOT worth it <span class="tag">PP 10 marks</span></h3>
+<table class="w">
+<tr><td>Transaction-only product</td><td>customer wants no relationship; a better 4 Ps mix is enough (shoelaces)</td></tr>
+<tr><td>No contact with final customers</td><td>sells through middlemen → no touch-point data</td></tr>
+<tr><td>Monopoly</td><td>customers cannot leave (water, electricity)</td></tr>
+<tr><td>Shallow value skew</td><td>all customers give similar profit → cut costs instead</td></tr>
+</table>
+<h3>More</h3>
+<ul>
+<li><b>De-marketing</b> <span class="tag">PP</span> = weaken or remove demand from <b>unprofitable</b> customers (minimum order size, extra charges). Kinds: selective · ostensible · general.</li>
+<li><b>Barriers</b>: culture · employee attitudes · structure · no plan or goals · no metrics. <b>Poor data quality = greatest inhibitor.</b> Fix: top-executive support; bonuses on retained-customer profit.</li>
+<li><b>Types</b>: operational (transactions) · analytical (analysis) · social (engagement).</li>
+<li><b>Touch points</b> <span class="tag">PP</span>: browsing → personalised recommendations. Purchase → one-click, saved profile. After → updates, chatbot + agent with the 360° view.</li>
+<li><b>10 functions</b>: identify prospects · acquire · develop · cross-sell · up-sell · manage migration · service · retain · increase loyalty · win back.</li>
+<li><b>Ladder</b>: strangers → acquaintances → friends → partners.</li>
+<li><b>Customer experience (CX)</b> = feelings from all interactions. <b>CEM</b> = designing the interactions to meet or exceed expectations.</li>
+<li><b>6 steps to set up CRM</b>: strategic plan and goals → effect on structure → communicate top-down → build the platform → organise IT + business teams → metrics.</li>
+<li><b>Roots</b>: sales force automation (SFA) · campaign management · database marketing.</li>
+</ul>
 </div>
 
 <div class="c2">
-<h2>CRM2 · RELATIONSHIP MARKETING &amp; SUCCESS</h2>
-<p>Exchanges: <b>discrete/functional/unemotional</b> (shoelaces, office supplies) ↔ <b>continuous/relational/emotional</b> (professional services, sports teams, luxury) = more benefit from RM. Stable relationship = <b>relational</b> <s>PP</s>. <b>Extended product model</b>: product &gt; physical item: maintenance, service, installation, training, warranties, delivery, image.</p>
-<p><u>3 levels of RM</u> <b>L1 pricing incentives</b> (transactional end) · <b>L2 social bonds</b>: personalisation &amp; customisation (relationship end) · <b>L3 structural solutions</b> (FedEx order-tracking terminals). Relationship = trust, commitment, caring, honesty, communication, loyalty, reciprocity.</p>
-<p><u>Customer-centric culture</u> understand the journey · customer feedback in daily routines · executives listen to calls monthly · empower acts of kindness · measure trust &amp; commitment. <u>Human factors</u> leadership · HR capacity · communication · cooperation · quality of front-line staff · expensive CRM skills. <u>Culture blockers</u> rigid reward standards · production orientation · foreign-based executives · "technology is CRM" · little customer involvement · no risk taking · top-down · internal competition. Interactions: manage the journey on every channel, support with information, customer-centric view, touch points, business rules, <b>360° view</b>.</p>
-<p><u>Acquisition</u> likely responders · mass media · free samples for contact data · portals · reduce adverse selection · research-based offer · free switching · word-of-mouth. <u>Retention</u> only profitable customers (2% → 90% of profit) · rewards · <b>programmatic bonds</b> (events, tickets, samples) · <b>humanistic bonds</b> (trained personnel) <s>PP</s> · conversational marketing · moments of truth · preferential treatment · <b>personalisation</b> · <b>customisation</b> · cross-selling · up-selling · <b>managing migration</b> · transactional → relational buyers · profit drivers as segmentation · brand building · online management. <b>Downward migration</b>: dissatisfaction · better attribute mix elsewhere · life-stage change. Prevent <s>PP</s>: proactive monitoring (BI early warning) · relationship strengthening (personal banker, priority, fee waivers, exclusive events). <u>Win-back</u> selling to a lost customer beats a new one · lost through simple mistakes · re-establishing is cheaper · analyse price sensitivity &amp; last purchases.</p>
+<h2>CRM2 · RELATIONSHIP MARKETING</h2>
+<ul>
+<li>Discrete, functional exchange (shoelaces) ↔ <b>continuous, relational, emotional</b> (sports team, luxury) = relationship marketing helps most.</li>
+<li><b>Extended product</b> = physical product + service, training, maintenance, warranty, delivery, image.</li>
+</ul>
+<table>
+<tr><td>Level 1</td><td>pricing incentives</td></tr>
+<tr><td>Level 2</td><td>social bonds (personalisation, customisation)</td></tr>
+<tr><td>Level 3</td><td>structural solutions (ordering system linked to the customer's own system)</td></tr>
+</table>
+<ul>
+<li><b>Retention tools</b>: rewards · programmatic bonds (events, samples) · <b>humanistic bonds</b> (trained staff) <span class="tag">PP</span> · personalisation · customisation · cross-selling · up-selling · managing migration.</li>
+<li><b>Downward migration</b> (buys less) comes from: dissatisfaction · a competitor's better offer · a life-stage change.</li>
+<li><b>Prevent it</b> <span class="tag">PP</span>: proactive monitoring (BI early warning) + relationship strengthening (personal banker, priority, fee waivers).</li>
+<li>Acquisition = new customers. <b>Win-back</b> = customers who left (cheaper than winning a new one).</li>
+<li><b>Journey map</b> = the steps a typical customer goes through: search → compare → buy → delivery → service.</li>
+<li><b>Relationship</b> = trust, commitment, communication, loyalty, reciprocity.</li>
+<li><b>Acquisition tools</b>: mass media · free samples for contact data · word-of-mouth · free switching.</li>
+<li><b>Customer-centric culture</b>: understand the journey · use feedback daily · executives listen to calls · empower staff.</li>
+<li><b>Culture blockers</b>: "technology is CRM" · rigid rewards · top-down · internal competition.</li>
+</ul>
 </div>
 
-<div class="c3">
-<h2>CRM3 · SEGMENTATION, TARGETING, VALUE</h2>
-<p><u>Pareto / iceberg</u> <s>PP</s> top <em>20%</em> of customers = <em>80%</em> of profits (curve peaks ~250% at ~55% of customers → last half destroy value). <b>150–20 rule</b>: top 20% generate up to <em>150%</em> of profits; bottom 20% lose <em>100%</em>. <u>Tiered servicing</u> low-cost methods for the 80% low-profit, high-cost personal service for the 20%. <b>Steep</b> value skew → VIP status, relationships, "surprises". <b>Shallow</b> skew → cut costs (automation, AI) to attract competitors' customers. Tiers <s>PP</s>: T1 premium top 20% (VIP, relationship manager) · T2 standard middle 30% (balanced, cross-sell) · T3 basic bottom 50% (chatbots, self-service).</p>
-<div class="x"><b>Segment case</b> <s>PP 15m</s> ① profit per customer = revenue − cost to serve ② segment profit = customers × that ③ total; % of customers &amp; % of profit ④ rank by profit per customer; accumulate until 20% of customers ⑤ justify: high value + high retention → high CLV → differential (tiered) treatment. TechStyle: VIP 3 000 × 7 300 = 21.9M · Regular 45 000 × 2 350 = 105.75M · Social 52 000 × 820 = 42.64M · Bargain 35 000 × 230 = 8.05M · One-time 15 000 × 30 = 0.45M · total 178.79M. Top 20% = 30 000 = VIP + 27 000 Regular = 85.35M (47.7%); VIP + Regular = 32% of customers, 71.4% of profit. Low-profit segment: <b>migrate</b> (up-sell, loyalty, low-cost channel; future value; avoids bad word-of-mouth) or <b>de-market</b> (fees, minimum order).</div>
-<p>Bricks (stores, kiosks) vs clicks. <b>Always-a-share</b>: easy switching → transaction marketing. <b>Lost-for-good</b>: high switching cost → relationship marketing; artificial lock-in: contracts, prepaid vouchers, year-end discounts, exclusive gifts. <u>No segmentation</u> mass production/marketing, one offering (monopoly: water, electricity; national security, geography, huge investment). <u>4 levels</u> <b>niche</b> (narrow group, distinctive benefits, pays premium, small volume: B&amp;O) · <b>local</b> (neighbourhood) · <b>segment groups</b> · <b>individual</b> = one-to-one <s>PP</s>. <b>Customisation</b> = customer active; <b>personalisation</b> = customer passive. BI for segmentation: data · cost &amp; profit · potential · positioning · evaluation.</p>
-<p><u>STP</u> <b>segment</b> (find needs/groups) → <b>target</b> (choose those you can serve competitively) → <b>position</b> (customer-focused value proposition; a cogent reason to buy) → <b>SCA</b>. Positioning map: price × quality. Reposition when: competitor matches · preferences change · new products/AI · positioning error · survival/younger appeal. Modern org chart = inverted pyramid: customers top, front line, middle, top management.</p>
-<p><u>CPV</u> = total customer <b>benefit</b> (product, services, personnel, image) − total customer <b>cost</b> (monetary, time, energy, psychological) versus perceived alternatives. E1 efficiency (least cost) ↔ E2 effectiveness (CPV); 7 Ps; CPV delivery → SCA. <u>5 BI steps for CPV</u> <s>PP</s> ① ask customers/collect data on attributes &amp; performance levels sought ② classify &amp; cluster the importance of attributes ③ assess company vs competitors on attributes against importance ④ analyse segments ⑤ repeat periodically (values change). Satisfaction: periodic surveys, complaints, follow-up calls; CPQ vs CPP → CPV. <u>CRM + BI help</u> acquire the right customer · craft the right value proposition · institute the best processes · motivate employees.</p>
+<div class="c3 brk">
+<h2>CRM3 · SEGMENTS AND VALUE</h2>
+<ul>
+<li><b>Pareto</b> <span class="tag">PP</span>: top 20% of customers → 80% of profit.</li>
+<li><b>150–20 rule</b>: top 20% → up to 150% of profit; bottom 20% lose 100%.</li>
+<li><b>Tiered servicing</b> <span class="tag">PP</span>: top 20% premium (VIP, relationship manager) · middle 30% standard (cross-sell) · bottom 50% basic (chatbot, self-service).</li>
+<li>Steep value skew → VIP status, relationships. Shallow skew → cut costs, automate.</li>
+</ul>
+<h3>Segment-profit case <span class="tag">PP 15 marks</span></h3>
+<ol>
+<li><span class="f">profit per customer = revenue − cost to serve</span></li>
+<li>× number of customers = segment profit. Add up → total.</li>
+<li>Shares: segment ÷ total, for profit and for customers.</li>
+<li>Top 20%: rank by profit <b>per customer</b>; add customers until 20% of all customers.</li>
+<li>Advise: tiered service; <b>migrate</b> low-profit customers (up-sell, low-cost channel) or <b>de-market</b> (fees, minimum order).</li>
+</ol>
+<div class="ex"><b>e.g.</b> <span class="tag">PP</span> 150,000 customers → top 20% = 30,000 = all 3,000 VIP + 27,000 of the Regular segment: 3,000 × $7,300 + 27,000 × $2,350 = $85.35M = 47.7% of the $178.79M total.</div>
+<h3>5 BI steps for customer-perceived value <span class="tag">PP</span></h3>
+<span class="f">CPV = total customer benefit − total customer cost <small>(vs alternatives)</small></span>
+<p>Benefit = product, services, personnel, image. Cost = money, time, energy, psychological.</p>
+<ol>
+<li>Ask customers: which attributes and performance levels they want</li>
+<li>Classify and cluster the importance of the attributes</li>
+<li>Assess us against competitors on those attributes</li>
+<li>Analyse the segments</li>
+<li>Repeat periodically (values change)</li>
+</ol>
+<h3>More</h3>
+<ul>
+<li><b>Always-a-share</b> = easy switching. <b>Lost-for-good</b> = high switching cost.</li>
+<li>Segmentation levels: niche · local · segment groups · individual = <b>one-to-one</b> <span class="tag">PP</span>.</li>
+<li><b>STP</b>: Segment (find groups) → Target (choose one to serve) → Position (why choose us).</li>
+<li>Niche = a narrow group that pays a premium (B&amp;O). No segmentation = mass marketing (monopoly).</li>
+<li>CRM + BI help to: acquire the right customer · craft the right value proposition · institute the best processes · motivate employees.</li>
+</ul>
 </div>
 
 <div class="c4">
-<h2>CRM4 · DIGITAL: SOCIAL, E-COMMERCE, MOBILE</h2>
-<p>Marketing communications inform, persuade, remind = the "voice" of the company. Traditional mix: advertising · sales promotion · events &amp; experiences · PR &amp; publicity · direct marketing · interactive marketing · word-of-mouth · personal selling. <b>Social computing</b> (collaboration, user-generated content) · <b>Web 2.0/3.0</b> (tools; 3.0 = intelligent/semantic, smarter search, 3D; concerns: security &amp; privacy, net neutrality, language, standards) · <b>social media</b> (user-generated content on Web 2.0) · social network (relationships) vs SNS (services) vs networking (activity). Communities: transaction · purpose/interest · relations/practices · fantasy/role-playing · social networks · virtual worlds. <b>Crowdsourcing</b> = collective problem-solving via an open call. Social media strategy = channel for promotion/awareness; <b>social CRM</b> = use the interactions &amp; data to build individual relationships and engagement.</p>
-<p><u>9 disruption models</u> <s>PP</s> <b>Subscription</b> (lock-in, repeat charge: Netflix) · <b>Free/freemium</b> (sell data/ad eyeballs: Google, Spotify) · <b>Marketplace</b> (buyers meet sellers: eBay, Uber) · <b>Access-over-ownership</b> (lend assets: Zipcar, Airbnb) · <b>Hypermarket</b> (below cost: Amazon) · <b>Experience</b> (superior experience: Tesla, Apple) · <b>Pyramid</b> (resellers: Amazon, Dropbox) · <b>On-demand</b> (instant access, sell time: Uber, TaskRabbit) · <b>Ecosystem</b> (interlocking suite → <em>consumer dependency</em>: Apple, Google). Disrupts: individual life · work · business practices · industry structures · societal systems. Sharing economy = collaborative consumption.</p>
-<p><u>M-commerce attributes</u> ubiquity · convenience &amp; capabilities · interactivity · personalisation · <b>localisation</b> (location-based). <u>LBS</u> location · navigation · tracking · mapping · timing; parts: GPS/location finder, mobile positioning centre, user, device, network, service provider, content provider, GIS, opt-in. Barriers: accuracy (10 ft vs 1 500 ft) · cost-benefit · bandwidth · <b>privacy</b>. Other issues: malware, tracking, standards, battery, BYOD.</p>
+<h2>CRM4 · DIGITAL</h2>
+<table>
+<colgroup><col><col style="width:33%"><col style="width:29%"></colgroup>
+<tr><th>9 models <span class="tag">PP</span></th><th>How it works</th><th>Example</th></tr>
+<tr><td>Subscription</td><td>repeat charge, lock-in</td><td>Netflix</td></tr>
+<tr><td>Free / freemium</td><td>sells ads and data</td><td>Google, Spotify</td></tr>
+<tr><td>Marketplace</td><td>buyers meet sellers</td><td>eBay, Uber</td></tr>
+<tr><td>Access-over-ownership</td><td>lends assets</td><td>Zipcar, Airbnb</td></tr>
+<tr><td>Hypermarket</td><td>sells below cost</td><td>Amazon</td></tr>
+<tr><td>Experience</td><td>superior experience</td><td>Tesla, Apple</td></tr>
+<tr><td>Pyramid</td><td>army of resellers</td><td>Amazon, Dropbox</td></tr>
+<tr><td>On-demand</td><td>instant access</td><td>Uber, TaskRabbit</td></tr>
+<tr><td>Ecosystem</td><td>linked suite → <b>dependency</b></td><td>Apple, Google</td></tr>
+</table>
+<ul>
+<li><b>M-commerce</b>: ubiquity (anywhere) · convenience · interactivity · personalisation · <b>localisation</b> (coupon when near the shop).</li>
+<li>Social media = <b>active participation, user-generated content</b>.</li>
+<li>Social media strategy = a channel for promotion. <b>Social CRM</b> = use the interactions and data to build relationships.</li>
+<li><b>Location-based services</b>: location · navigation · tracking · mapping · timing. Barriers: accuracy · cost · bandwidth · <b>privacy</b>.</li>
+<li>Crowdsourcing = an open call to solve a problem.</li>
+</ul>
 </div>
 
 <div class="c5">
-<h2>CRM5 · MARKETING RESEARCH &amp; SCALES</h2>
-<p><b>Data</b> (raw fact at a time/place) → <b>Information</b> (answers a question; primary or derived) → <b>Knowledge</b> (causal if–then rules) → <b>Expertise</b> (huge integrated knowledge: ChatGPT) → <b>Wisdom</b> (creates new knowledge, predicts). <b>Marketing research</b> = designing, gathering, analysing, reporting data to solve a specific marketing problem: product · promotion · pricing · place research. Families: qualitative · mobile &amp; social · sampling · neuromarketing (brain activity).</p>
-<p><u>Techniques</u> secondary data analysis (existing data) · experience surveys (knowledgeable people) · case analysis · <b>observation</b> (direct/indirect; + natural, real; − small, behaviour changes if aware) · <b>focus groups</b> (moderator, small group, unstructured; new ideas) · surveys (representative samples) · <b>longitudinal</b> (same sample repeatedly over time → changing preferences <s>PP</s>) · experiment (independent → dependent). Interviews: one-to-one, open, deep; − costly, slow, small sample. Primary = collected first time; secondary = already collected.</p>
-<p><u>Life cycle (11)</u> need → define problem → objectives → research design → information types &amp; sources → methods of accessing data → data collection forms → sample plan &amp; size → collect → analyse → communicate insights. <u>Scales</u> nominal (gender, yes/no) · ordinal (rank brands) · interval (1–10 rating, Likert agree–disagree, <b>semantic differential</b> bipolar adjectives) · ratio (age, times bought). Likert → lifestyle/opinion; semantic differential → brand/store image; Stapel −3…+3 → performance.</p>
+<h2>CRM5 · MARKETING RESEARCH</h2>
+<ul>
+<li><b>Data</b> (raw fact) → <b>Information</b> (answers a question) → <b>Knowledge</b> (if–then rules) → Expertise → Wisdom.</li>
+<li>Primary = collected for the first time. Secondary = already exists.</li>
+</ul>
+<table>
+<tr><td>Observation</td><td>watch real behaviour</td></tr>
+<tr><td>Focus group</td><td>moderator + small group; new ideas; <span class="x">not representative</span></td></tr>
+<tr><td>Survey</td><td>representative sample</td></tr>
+<tr><td>Longitudinal <span class="tag">PP</span></td><td><b>same people</b> again and again → changes over time</td></tr>
+<tr><td>Experiment</td><td>change one thing → see the effect</td></tr>
+<tr><td>Interview</td><td>one-to-one, deep, costly</td></tr>
+</table>
+<ul>
+<li>Scales: <b>Likert</b> = agree–disagree (opinions; ordinal in BI2, but CRM5 lists it with interval scales). <b>Semantic differential</b> = opposite adjectives (brand image). <b>Stapel</b> = −3 to +3.</li>
+</ul>
 </div>
-<div class="kit">
-<h2>DO NOT SWAP · MCQ &amp; T/F</h2>
-<p><b>Supervised</b> (labelled: classification, regression) ↔ <b>unsupervised</b> (no labels: clustering, association) · <b>linear</b> regression (continuous y, line, least squares) ↔ <b>logistic</b> (binary class, sigmoid probability) · <b>support</b> (share of ALL transactions) ↔ <b>confidence</b> (share of X-transactions that also hold Y) · <b>user-based</b> (similar users, Pearson) ↔ <b>item-based</b> (similar items, adjusted cosine; still subtract the <em>user's</em> mean) · <b>stratified</b> (random in every stratum) ↔ <b>quota</b> (same proportions, <em>not</em> random) ↔ <b>cluster</b> (a few whole groups) · <b>up-sell</b> (higher-spec model) ↔ <b>cross-sell</b> (compatible add-on) · <b>customisation</b> (shopper actively chooses) ↔ <b>personalisation</b> (automatic, from purchase history) · <b>descriptive</b> (dashboard of what happened) ↔ <b>diagnostic</b> (why) ↔ <b>predictive</b> (a probability of leaving) ↔ <b>prescriptive</b> (which offers, under a budget) · <b>efficiency</b> (least cost) ↔ <b>effectiveness</b> (customer value) · <b>statistical</b> (not chance) ↔ <b>practical</b> significance (big enough to matter) · <b>k-means</b> needs K ↔ <b>tree</b> needs class labels · <b>median, mode, IQR</b> resist outliers ↔ <b>mean, range, SD</b> do not.</p>
+
+<div class="bi5">
+<h2>BI5 · RECOMMENDER TYPES</h2>
+<table>
+<tr><th>Type</th><th>Uses</th><th>Weakness</th></tr>
+<tr><td>Collaborative</td><td>ratings of like-minded users</td><td>cold start, sparse ratings</td></tr>
+<tr><td>Content-based</td><td>features of items I liked</td><td>over-specialises</td></tr>
+<tr><td>Knowledge-based</td><td>rules and stated needs</td><td>hard to build</td></tr>
+</table>
+<ul>
+<li><b>Cold start</b> = new user or item, no ratings yet → ask users to rate; start with content-based or most popular.</li>
+<li>Explicit = ratings (precise, few). Implicit = clicks, purchases.</li>
+<li>Memory-based = uses the rating matrix directly (nearest neighbours). Model-based = learns a model offline (matrix factorisation).</li>
+</ul>
+</div>
+
 </div>
 </div>
 </body>
