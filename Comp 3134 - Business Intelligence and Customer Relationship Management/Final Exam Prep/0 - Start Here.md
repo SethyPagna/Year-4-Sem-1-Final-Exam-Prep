@@ -35,6 +35,7 @@ The weights "may be adjusted". Final exam = 70% of the course grade.
 | [4 - Past Papers Worked Solutions.md](4%20-%20Past%20Papers%20Worked%20Solutions.md) | Every past long question with the answer and where the full working is | Sat 5 Dec |
 | [5 - Calculation Drills.md](5%20-%20Calculation%20Drills.md) | 42 calculation problems with full working, grouped by method (t-tests, ID3, Apriori, k-means, regression and more) | After each BI note. Redo the wrong ones two days later. |
 | [6 - Mid-term Key Review and Last-Day Pack.md](6%20-%20Mid-term%20Key%20Review%20and%20Last-Day%20Pack.md) | This year's mid-term key explained, the marking rules it shows, and new practice in the same style ("which TWO statements", 2-mark True/False, cases, diagrams) | The evening before the exam |
+| [7 - Cheat Sheet Examples Explained.md](7%20-%20Cheat%20Sheet%20Examples%20Explained.md) | Every worked example on the cheat sheet, step by step, with the reason for each step ("because … therefore …") | When a number on the cheat sheet is not clear to you |
 | [Question bank](Question%20bank) | Ten files, one per lecture. Each has 40 MCQ, 25 True/False, 15 short questions, 4 long questions and 6 "understand it" questions, all with explained answers (about 900 questions) | After each note |
 | [Lecture notes](Lecture%20notes) | Ten notes, one per lecture, from zero knowledge | Days 1–7 |
 
